@@ -22,3 +22,7 @@ Operator → command arbiter → per-robot cmd_vel → locomotion policy → joi
 Existing Yertle ROS policy publishes /joint_commands (Float64MultiArray); Isaac bridge subscribes /joint_command (JointState). Verify joint ordering, units, limits and message types before writing an adapter. Use one command authority per robot; stale command → safe stop. Teacher/student distillation is inherited; independent demonstrations and behavior cloning are future work.
 
 Budget target: 500,000–1,000,000 KRW; whether two units fit this budget is unverified. Prototype one unit before committing to a second.
+
+## Custom head deferred / 커스텀 머리 제작 보류
+
+Use the existing Yertle body and original shell for the first robot. The prior custom smart-head design is retired. Prioritize simulation and RL/IL validation, compatible hardware procurement, physical assembly and safe Sim2Real testing. Start a new head design only after the baseline physical robot is completed and its basic locomotion is verified; revalidate physics and transfer after any mechanical modification.
