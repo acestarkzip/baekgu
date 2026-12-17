@@ -1,28 +1,49 @@
-# Project QUAD-SWARM / 개발 로드맵
+# BAEKGU / Project QUAD-SWARM — 병렬 개발 마스터플랜
 
-Goal: AI-powered multi-robot command and control with at least two BAEKGU robots. All stages below are planned, not completed hardware or simulation claims.
+2026-12-17 계획 개정. 제품 릴리스가 아니라 문서 개정이다. 현재 v0.1 초기 개발이며 아래 Phase 번호는 목표/의존관계이지 완료율 또는 릴리스 태그가 아니다.
 
-| Phase | Goal / 목표 | Exit gate / 승인 기준 |
-|---|---|---|
-| v0.1 | Baseline, KR BOM, license review | Original hashes and attribution retained; candidate BOM reviewed; no unverified purchase |
-| v0.2 | URDF → USD, single robot | 12 actuated joints, meshes, axes, limits, mass and contact behavior checked; stable standing |
-| v0.3 | ROS 2 integration | cmd_vel, joint states, IMU, odom, TF; topic types and watchdog tested |
-| v0.4 | Single physical robot | Fit sample, current/thermal limits, servo calibration, stand test and emergency stop |
-| v0.5 | RL and imitation | Reproducible policy training, held-out evaluation and teacher/student observation audit |
-| v0.6 | Sim2Real | Measured actuator model, domain randomization, constrained bench tests, staged gait |
-| v0.7 | Two simulated robots | Namespace and TF isolation; leader/follower, collision and communication-loss tests |
-| v0.8 | Two physical robots | Independent safe stop, separation distance, low-speed supervised demonstration |
-| v0.9 | Command UI | Joystick/mobile input; command arbitration, deadman, telemetry and rosbag recording |
-| v1.0 | Integrated evidence | Repeatable test logs, hardware BOM, known limitations, reproducible portfolio demo |
+## 목표와 범위
 
-## Architecture target / 목표 구조
+SSS Robotics의 Yertle 기반 Hybrid Learning Physical AI Platform: 단일 사족보행 로봇의 재현 가능한 안전 제어, RL/IL, Sim2Real, ROS 2 기반 2대 이상 협력 및 관제. 기존 Yertle 원형 CAD/STL/URDF/펌웨어/코드와 MIT 및 attribution을 보존한다. 백구 전용 머리 초안은 폐기 상태 유지; 실물 1대 조립 및 안전한 기본 보행과 Sim2Real 검증 이후 별도 변경 승인 없이는 재개하지 않는다. 고가 센서, 점프, VLA/음성, 두 번째 전체 부품 구매는 핵심 관문 이전 보류.
 
-Operator → command arbiter → per-robot cmd_vel → locomotion policy → joint target adapter → sim or ESP32 transport. Telemetry feeds odom/TF, IMU, joint states, safety and rosbag. Use /baekgu_01 and /baekgu_02 namespaces with unique TF frame IDs; share simulation /clock deliberately. Namespace does not automatically make TF frame IDs unique. Leader/follower requires state estimation and collision safeguards. No direct real-hardware commands from an unvalidated learned policy.
+## 우선순위 및 의존관계
 
-Existing Yertle ROS policy publishes /joint_commands (Float64MultiArray); Isaac bridge subscribes /joint_command (JointState). Verify joint ordering, units, limits and message types before writing an adapter. Use one command authority per robot; stale command → safe stop. Teacher/student distillation is inherited; independent demonstrations and behavior cloning are future work.
+P0 = 안전/재현성/단일 로봇 필수, P1 = 학습 및 군집 연구, P2 = 확장. 우선순위와 실제 완료 상태는 별개이다.
 
-Budget target: 500,000–1,000,000 KRW; whether two units fit this budget is unverified. Prototype one unit before committing to a second.
+| Phase | 우선 | 작업 | 선행 조건 / 종료 관문 |
+|---|---|---|---|
+| 0 | P0 | Git 기준선, 환경 버전, 원형 파일/라이선스 | G00 |
+| 1 | P0 | URDF→USD, 12관절, 정적 자세와 충돌 | G00 → G01 |
+| 2 | P0 | ROS 2/DDS 인터페이스, 시뮬레이터 어댑터, 로그와 안전 중재 | G00부터 설계; G01 → G02 |
+| 3 | P0 | PyBullet/Isaac Lab 소규모 RL, PPO 기준선, 독립 평가 | G01 → G03; G02와 병행 |
+| 4 | P0 | KR BOM/전원/서보/IMU, 샘플, 단일 실물 조립·교정 및 기초 제어 | G00부터 조사; G04a 샘플 승인 → G04b 전체 조달 승인 → G05 벤치/조립 |
+| 5 | P0 | Real2Sim 보정, 관측 감사, 정책 증류, 안전한 Sim2Real | G02/G03/G05 → G06 |
+| 6 | P1 | 전문가 정책/조이스틱 데이터, BC, LeRobot 어댑터, RL/IL 비교 | 데이터 스키마는 Phase 2부터; 가상 실험 G03 이후; 실물 시연 G05/G06 안전 범위 → G07 |
+| 7 | P1 | 가상 2대 namespace/TF, 위치 추정, leader/follower, 충돌 회피; 실물 2대 | 가상 G02 이후 → G08; 실물 G06/G08 및 별도 예산/2호기 G04/G05 → G09 |
+| 8 | P1 | 조이스틱/모바일 통합 관제 및 텔레메트리 | 기본 deadman/중재는 Phase 2 필수; 통합 UI G08 → G10; 실물 다중 운용 G09 필요 |
+| 9 | P0/P1 | 재현성 및 포트폴리오 | 단계별 기록 즉시; G11 증거 패키지, 미완료는 명시 |
+| 10 | P2 HOLD | 새로운 독자 외형/헤드/비전 등 | G06 후 별도 설계 승인, 재검증 G12; 군집 목표를 지연시키지 않음 |
 
-## Custom head deferred / 커스텀 머리 제작 보류
+임계 경로: G00 → G01/G02/G03 및 G04/G05 병렬 → G06 → 실물 확장. 가상 군집과 가상 IL은 실물 부품 도착을 기다리지 않는다. 대규모 RL은 작은 smoke와 정책 평가 통과 후, 최종 학습은 실측으로 모델 보정한 뒤 수행한다. 실물 1대 MVP는 G06; 2대 통합은 확장 목표이며 실패 시 1대 실물+2대 가상 결과를 구분하여 제출한다. 예산 50–100만원은 목표 범위일 뿐 2대 가능 여부 미확인.
 
-Use the existing Yertle body and original shell for the first robot. The prior custom smart-head design is retired. Prioritize simulation and RL/IL validation, compatible hardware procurement, physical assembly and safe Sim2Real testing. Start a new head design only after the baseline physical robot is completed and its basic locomotion is verified; revalidate physics and transfer after any mechanical modification.
+## 목표 아키텍처 (미구현 부분 포함)
+
+Operator joystick/mobile → command arbiter (deadman, freshness, limits) → per-robot cmd_vel → locomotion policy 또는 기본 제어기 → named joint target adapter → simulation OR ESP32 transport. Telemetry: measured/estimated state 구분 → odom/TF, IMU, joint state, diagnostics → rosbag2/experiment records → offline dataset/IL. 학습기는 물리 액추에이터에 직접 명령하지 않는다. 단일 권한자, 독립 하드웨어 정지, 통신 손실 대응이 우선. ROS 2 계약 상세는 [REQUIREMENTS](REQUIREMENTS.md).
+
+## 일정 (목표이며 확정 약속 아님, KST)
+
+- 2026-12: 원형 검증, 환경 조사, BOM/전원 조사; 시험 학습 우선.
+- 2027-01: 1/5 OpenUSD Associate 시험 이후 USD/ROS 2/소규모 RL 집중; 승인된 샘플만 구매.
+- 2027-02: 단일 실물 부품 검증 및 조립, 기초 제어, 가상 군집/IL 실험.
+- 2027-03: Real2Sim/Sim2Real, 데이터셋/IL, 가상 2대, 조건 충족 시 실물 2대.
+- 2027-04 초: 부트캠프/취업용 재현 가능한 시연과 정직한 결과 보고. 일정 지연 시 안전 관문 생략 금지.
+
+## 실행 문서
+
+- [단계별 기술 요구사항](REQUIREMENTS.md)
+- [정량 검증 기준과 상태](VERIFICATION.md)
+- [맥북·우분투·로봇 역할 및 작업 순서](WORKFLOW.md)
+- [Ubuntu 초기 실행](UBUNTU.md)
+- [기존 원형 출처](../NOTICE.md)
+
+공식 참고 (버전 고정은 G00에서 설치 환경 확인 후): [NVIDIA Isaac Lab Sim2Real](https://docs.nvidia.com/learning/physical-ai/getting-started-with-isaac-lab/2026-10.0/transfer-policies-from-simulation-to-reality/06-conclusion/index.html), [Isaac Sim policy deployment](https://docs.isaacsim.omniverse.nvidia.com/latest/isaac_lab_tutorials/tutorial_policy_deployment.html), [ROS 2 Jazzy ros2_control](https://control.ros.org/jazzy/doc/ros2_control/doc/index.html), [rosbag2](https://github.com/ros2/rosbag2), [LeRobot custom robot API](https://huggingface.co/docs/lerobot/main/api/robots), [LeRobot imitation learning](https://huggingface.co/docs/lerobot/il_robots). 참고 문서는 BAEKGU 검증 결과가 아니다.

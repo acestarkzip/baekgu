@@ -12,3 +12,7 @@ New research modules are planned here. The original Yertle code remains at desig
 - control: operator interface and safety arbitration
 - sim2real: bench calibration and transfer
 - tests: validation plans, scripts and results
+
+## Execution / 실행 기준
+
+See [parallel roadmap](../docs/QUAD-SWARM.md), [requirements](../docs/REQUIREMENTS.md), [verification](../docs/VERIFICATION.md), and [workflow](../docs/WORKFLOW.md). New modules remain planned until actual implementation and evidence exist. Original Yertle body first; no custom head work. Start ROS 2 interface and BOM research in parallel with URDF/USD checks; use small RL smoke before scaling.

@@ -26,3 +26,12 @@ The original source directories remain intact. New BAEKGU work is organized unde
 ## Attribution / 저작권
 
 Original Yertle: Jerome Alexander Graves, Copyright (c) 2022, MIT License. See [LICENSE](LICENSE), [original README](README.yertle.md) and [NOTICE](NOTICE.md). This is an independent derivative, not an official Yertle product. Third-party assets and hardware design rights require separate review. BAEKGU is a project name; trademark clearance has not been performed.
+
+## Development plan / 개발 계획
+
+- [병렬 개발 마스터플랜 / Parallel roadmap](docs/QUAD-SWARM.md)
+- [기술 요구사항 / Technical requirements](docs/REQUIREMENTS.md)
+- [정량 검증대장 / Acceptance gates](docs/VERIFICATION.md)
+- [MacBook · Ubuntu workflow](docs/WORKFLOW.md)
+
+Original Yertle form first. Custom head retired and deferred until the first physical robot and basic Sim2Real are validated. Simulation/ROS 2/RL and hardware procurement research proceed in parallel; no independent runtime PASS is claimed by this documentation update.

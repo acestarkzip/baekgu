@@ -1,0 +1,59 @@
+# BAEKGU 기술 요구사항 / Technical requirements
+
+상태: 설계 목표, 구현 승인 아님. 원본 디렉터리 design/, simulation/, software/, learning/, isaac_lab/, ros2/, paper/, media/는 그대로 유지. 신규 구현은 baekgu/에 분리하고 원본 호출/어댑터를 사용한다. 불가피한 원본 변경은 별도 사용자 승인 및 회귀검증. 모든 요구사항은 [VERIFICATION](VERIFICATION.md)과 연결.
+
+## 현재 구현 및 위험 (소스 존재 여부만)
+
+| 구성 | 원본에서 확인한 파일/상태 | BAEKGU 상태 |
+|---|---|---|
+| CAD/STL/URDF | design/CAD, design/STL, simulation/yertle.urdf + meshes | 원형 존재; 물리 검증 미실시 |
+| CPU RL | learning/yertle_env.py, train.py, smoke_test.py, deploy.py | 상속 코드; 로컬 실행 미검증 |
+| GPU RL | isaac_lab/train.py, play.py, yertle_cfg.py, flat/rough_env_cfg.py | 상속 코드; USD/체크포인트 생성 필요 |
+| 정책 증류 | isaac_lab/distill.py, distill_env_cfg.py | 상속 코드; student에서 base_lin_vel 제거; 관절 관측 추가 감사 필요 |
+| ROS 2 | ros2/yertle_rl, demo_ros2_loop.py, isaac_lab/ros2_bridge.py | 상속 코드; 인터페이스 불일치 |
+| 펌웨어 | software/ESP32/firmware, PCA9685, IMU, UDP/serial | 상속 코드; 실물 안전/빌드 미검증 |
+| Sim2Real | learning/deploy.py | 상속 코드; 일부 상태 추정/zero-fill, 실측 검증 필요 |
+| KR BOM, LeRobot, BC, swarm, 관제 | baekgu/ 하위 계획 문서 | 신규 개발; 미구현 |
+
+원본 문서의 실험 결과는 upstream 결과이며 BAEKGU PASS가 아니다. Go2 연습 학습 역시 Yertle 정책 검증으로 대체할 수 없다.
+
+## R00–R03: 환경·모델·ROS·RL (P0)
+
+- R00: Python/venv, C++ toolchain, git, Ubuntu/ROS distro/RMW, NVIDIA driver/CUDA, Isaac Sim/Lab/PyTorch/rsl_rl, firmware libraries 버전 기록. 기존 드라이버 재설치 금지; 호환 버전 확인 후 pin. 비밀키, 데이터/모델 바이너리 무단 업로드 금지.
+- R01: 원형 URDF의 관절 이름·순서·축·한계·좌표계/단위, 질량/관성/CoG, mesh 경로·크기, collision 및 ground contact를 검사한다. 원본 self-collision 설정과 implicit actuator는 가정이며 실제 값이 아니다. USD 생성은 로컬, 원본 파일 수정 금지.
+- R02: ROS 2 Python(rclpy)에서 실험, C++(rclcpp 및 ESP32 C++)에서 제한·지연 민감 기능을 점진 구현. DDS discovery/RMW/QoS, timestamps, TF, namespace, watchdog, rosbag2, launch/config, unit/integration tests. ros2_control mock은 선택적 오프라인 검증 도구이며 실제 피드백 증거가 아니다.
+- R03: PyBullet smoke → Isaac Lab 1~16 env smoke → 독립 seed 평가 → 필요 시 128/256/512 env benchmark. 성능은 steps/s뿐 아니라 tracking error, fall, limit, 전력/온도 및 VRAM 기록. PPO observation/action/reward, normalization, dt/decimation, seed, checkpoints 및 평가 스크립트 고정. 학습 성공률을 시뮬레이터 타임아웃률로 대체하지 않는다.
+
+### 제안 ROS 2 계약 (미구현)
+
+| 상대 topic (각 /baekgu_01, /baekgu_02) | 메시지 | 의미 |
+|---|---|---|
+| cmd_vel | geometry_msgs/Twist | m/s, rad/s; 수신 시각으로 freshness, arbiter만 최종 발행 |
+| joint_targets | sensor_msgs/JointState | 명령, 12개 이름과 position rad; state와 절대 혼용 금지 |
+| joint_states | sensor_msgs/JointState | 검증된 측정값 또는 명시된 추정값, velocity rad/s |
+| joint_states_estimated | sensor_msgs/JointState | 측정 불가능 시 명령 기반 추정 전용 |
+| imu/data | sensor_msgs/Imu | 실제/가상 구분, SI, orientation/각속도/가속도 유효성 및 covariance |
+| odom | nav_msgs/Odometry | 위치/속도 추정 + covariance; 원본 PWM만으로 실제 위치 보장 금지 |
+| diagnostics | diagnostic_msgs/DiagnosticArray | timestamp, provenance, health, stale/invalid flag |
+| emergency_stop | std_msgs/Bool | 보조 소프트웨어 정지 요청; 물리 정지 회로 대체 아님 |
+
+TF: robot-specific odom → base_link → links, 예 baekgu_01/odom, baekgu_01/base_link. TF frame_id는 namespace로 자동 격리되지 않음. 공용 map은 좌표 변환이 검증된 경우만. /clock은 시뮬레이션만 공통, 실물은 wall/monotonic freshness 별도. QoS: 센서 best-effort/작은 queue를 초기 후보로, 명령 reliable/volatile depth 1 후보; 실제 latency/drop 시험 후 확정. /tf_static transient_local 보존, rosbag QoS 일치 검증. 명령 재생은 실물에서 기본 금지.
+원본 /joint_commands (Float64MultiArray) → 명시적 이름 매핑 → /joint_targets → Isaac /joint_command (JointState) 또는 ESP32 serial/UDP. 순서·라디안/도 변환·부호·오프셋·한계·NaN 검증 후만 전달. 실제 joint feedback 없으면 measured로 게시하지 않는다. odom/TF와 데이터셋에도 provenance 유지.
+
+## R04–R06: hardware 및 Sim2Real (P0)
+
+- R04: 국내 재고/가격/공급사와 모델·치수·혼 spline·베어링·재질·장착 및 전기 사양의 증거 확보; 원본 SPT servo 12개, PCA9685, ESP32, IMU, 2S LiPo는 참고 BOM이지 구매 승인 아님. 서보 전압·동시 peak current, 배선·커넥터·퓨즈/보호·regulator 정격·배터리/충전기 호환성 검토. G04a 개별 샘플 승인 이후 무전원 fit 검증; 전원 안전 검토 전 통전 금지. G04b 전체 조달 승인 전 전체 출력/대량 구매 금지. 입문자는 전원/납땜 감독 및 제조사 안전 지침 준수.
+- R05: 무전원 치수 검사 → 전류 제한 벤치에서 단일 서보 → 단일 다리 → 12관절 무부하 → 지지대 상태 자세 → 감독 하 기본 기구학/저속 제어. 로봇 고유 offsets, hard/soft limit, 방향, current/temperature, 센서 보정 기록. 독립 정지 및 안전 지지대, 정지 후 낙하 대응, 명령 freshness와 재활성화 수동 승인. 안전 부품 정격 확인 전 통전 금지.
+- R06: 실측 질량/CoG, torque-speed 또는 step response, deadband, backlash, saturation, delay, IMU noise/bias, 마찰·전압 변화로 모델 보정. 원본 student는 base linear velocity만 제거하므로 실제 관절 position/velocity를 명령값/0으로 대체하는 deploy.py 경로와 학습 관측의 불일치를 해결한다. 관측 항목별 측정/추정/불가 정의, unavailable 값을 숨기지 않음. feedback servo/외부 측정 도구 필요성 비용 대비 검토 후 결정. 추정 기반 student 재학습 또는 feedback 추가 후 domain randomization. export (TorchScript/ONNX 후보), 입력/출력·normalization·dt 동등성, bench → 지원된 자세 → 저속 직진/회전 → 확대. 실패 시 기본 제어기로 복귀; 실물 온라인 RL 탐색 금지.
+
+## R07: Hybrid Learning / 데이터 (P1)
+
+초기에는 12관절 직접 모방 또는 상위 cmd_vel 수준의 시연 정책을 구분하여 실험한다. Joystick 명령만 기록한 데이터가 관절 전문가 시연이 되는 것은 아니다. 기존 teacher-student 증류와 별도 BC/IL 결과를 구분한다. LeRobot Robot adapter 및 dataset schema는 신규; 별도 Python 환경과 버전 고정. rosbag2 → 변환 → LeRobotDataset, synchronized state/action/time, optional camera; hardware provenance (sim/real, robot ID, measured/estimated, units, calibration, task, episode, policy hash, timestamps, rates, safety intervention). train/val/test는 episode·seed·세션 기준 분리, 프레임 무작위 누출 금지. 시뮬레이션 expert, joystick 상위 명령, 실물 expert를 혼합할 때 source 표기 및 평가 분리. 데이터 라이선스/공개 동의 및 비밀정보 제거. BC 기준선 → RL-only/IL-only/IL+RL 비교; 동일 평가 조건과 실패율 기록. 모방학습은 먼저 가상으로 검증하며 실물에서 무검증 행동 재생 금지.
+
+## R08–R10: swarm 및 관제 (P1)
+
+가상 2대에서 독립 namespace/TF, unique robot ID/UDP endpoint, shared clock, DDS discovery, leader/follower, 상대 위치/상태 추정, 속도 제한, collision separation, leader loss/follower loss를 검증. 이는 중앙집중형 협력 제어의 최소 구현이며 분산 swarm intelligence는 별도 확장. 실제 2대는 G06/G08, 2호기 개별 G04/G05, 예산 승인 이후만. 외부 위치 추정(예: 검증된 fiducial/camera) 또는 적합한 센서가 필요할 수 있으므로 IMU만으로 절대 위치 추정 가정 금지. 대형 오차/지연/최소거리 및 독립 안전정지 실측. 통합 UI는 telemetry, robot selector, deadman, command arbiter, safety state, rosbag 기록. 원격 연결 시 인증/접근제어, 공용 인터넷에 직접 actuator 명령 포트 노출 금지. 음성/VLA/헤드는 보류.
+
+## R11–R12: 증거와 확장
+
+각 단계 코드/실험 로그/영상/환경/seed/설계/비용/실패 사례를 연결한다. 협동로봇 직무의 transferable skills는 ROS 2, C++, 제어/안전, 학습 및 시스템 통합이며 manipulator-specific planning/force control은 별도 학습 과제이다. 헤드는 G06 통과 및 사용자 승인 후 새 디자인만; mount/clearance/무게/CoG/전원/URDF/USD 및 정책 검증을 다시 수행한다.

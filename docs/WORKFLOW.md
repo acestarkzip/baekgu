@@ -1,0 +1,33 @@
+# 개발 환경 및 병렬 작업 / MacBook · Ubuntu · robot
+
+## 역할
+
+| 장치 | 담당 | 금지/주의 |
+|---|---|---|
+| MacBook | Git, 문서, Python/C++ 편집·단위시험, FreeCAD 원형 확인, BOM, 관제 웹 UI, 로그 분석, Ubuntu SSH | Isaac GPU 학습을 여기서 강제 설치하지 않음; 기존 venv 보호; 헤드 재생성 금지 |
+| Ubuntu NVIDIA PC | Isaac Sim/Lab, USD 변환, GPU RL/PyTorch, LeRobot 별도 환경, ROS 2/DDS, rosbag, 가상 군집, 실물 벤치 연동 | driver/CUDA 무조건 재설치 금지; 실물 enable 기본 OFF |
+| Robot 1 | ESP32 C++ firmware, PCA9685 및 IMU 등 검증된 실제 장치, 제한·watchdog·물리 정지 | 실제 사양/전원 승인 전 통전 금지; 추론 호스트/온보드 컴퓨터는 지연·안전 검증 후 선택 |
+| Robot 2 | 독립 ID, 동일 인터페이스, 개별 교정/안전 | 1호기 및 예산 승인 이후 구매 |
+
+## 첫 세션 (읽기 전용)
+
+Mac: `cd ~/baekgu; git remote -v; git branch --show-current; git status --short; git rev-parse HEAD; python3 --version; sw_vers; xcode-select -p`.
+Ubuntu: `cd ~/projects/baekgu; git remote -v; git branch --show-current; git status --short; git rev-parse HEAD; lsb_release -ds; nvidia-smi; python3 --version; ls /opt/ros; ls -l ~/nvidia_dli/IsaacLab/isaaclab.sh`.
+기존 설치 확인 후 ROS distro/RMW, Isaac Lab commit, PyTorch 및 rsl_rl 버전 기록. 설치하지 않은 항목은 NOT_RUN. 둘 다 main이며 작업 트리가 깨끗하고 origin이 BAEKGU인지 확인한 경우에만 `git pull --ff-only origin main`. 아니면 local 변경을 보호하고 중단. 로컬에서 만든 머리 파일은 원본과 구분하여 사용자 휴지통 이동; repo 전체 삭제 금지.
+
+## 실행 순서 (현재 작업 큐)
+
+1. G00 두 장치 환경/commit 일치 확인. 원본 모델 파일 inventory, Python CPU smoke 명령 help 및 의존성 확인.
+2. Ubuntu에서 [UBUNTU](UBUNTU.md) 절차로 URDF→USD, 관절/mesh/physics G01. Mac에서는 동시에 KR BOM 및 CAD 치수, 전기 사양, ROS topic 계약 작성.
+3. ROS mock/실제 시뮬레이션 adapter 구현과 G02; 작은 RL smoke G03 병행. GPU resource 경합 피하려면 GUI/훈련 동시 실행을 피하고 같은 조건으로 벤치마크.
+4. 부품 후보 증거 → G04a 개별 샘플 승인 → 무전원 fit 검증 및 승인된 벤치 검증 → G04b 전체 조달 승인 → 단일 서보/다리 → 조립 G05; 교육/안전 검토. 두 번째 로봇 및 불필요한 센서는 보류.
+5. 실측 결과로 Real2Sim 보정, 정책 평가/증류/export, G06. 가상 IL/군집은 G03/G02 이후 병행.
+6. G07/G08/G09/G10 및 G11. 실제 증거 없는 목표 달성 문구 금지.
+
+## Git/데이터 규율
+
+- main은 안정 기준선. 기능별 branch, 작은 PR, 리뷰 및 테스트 후 병합. 실물 시험은 사람 승인 별도.
+- baekgu/{description,simulation,ros2,control,learning,hardware,firmware,sim2real,swarm,tests} 영역에 신규 작업. 원본은 참조; 변경 필요 시 별도 승인.
+- 동일 경로/환경을 강제하지 않는다. Mac은 CPU-only unit test, Ubuntu는 GPU integration. firmware build, hardware dry-run, powered test를 별개로 기록.
+- 데이터와 checkpoint는 Git에 대량 커밋하지 않고 local/승인된 artifact store에 저장, manifest에는 sha256, 환경, seed, config, license, run ID 및 상대 경로. 생성 USD도 기존 ignore 유지.
+- 각 작업 기록은 [VERIFICATION](VERIFICATION.md)에 연결. 원본 결과, 환경 smoke, BAEKGU simulation, hardware를 구분. 승인 전 실물 명령 실행 금지.
