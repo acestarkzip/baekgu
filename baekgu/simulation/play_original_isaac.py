@@ -9,6 +9,7 @@ import sys
 import time
 from isaaclab.app import AppLauncher
 from yertle_isaac_ik import Geometry, Adapter, LEGS
+from yertle_operator import OperatorGait, MAX_HEIGHT, MAX_TILT
 
 ROOT=Path(__file__).resolve().parents[2]
 ROBOTS=("baekgu","hwanggu","heukgu")
@@ -18,12 +19,13 @@ p.add_argument("--assets",type=Path,required=True)
 p.add_argument("--out",type=Path,required=True)
 p.add_argument("--seconds",type=int,default=15)
 p.add_argument("--view",choices=["front","side","diagonal"],default="front")
+p.add_argument("--control",choices=["auto","keyboard"],default="auto")
 AppLauncher.add_app_launcher_args(p)
 a=p.parse_args()
 out=a.out.resolve()
 paths={n:(a.assets/n/(n+".usd")).resolve() for n in ROBOTS}
-if out.exists() or ROOT==out or ROOT in out.parents or not all(x.is_file() for x in paths.values()) or not 5<=a.seconds<=30:
-    p.error("New external output, existing three colored USDs and 5-30 seconds required")
+if out.exists() or ROOT==out or ROOT in out.parents or not all(x.is_file() for x in paths.values()) or not 5<=a.seconds<=(90 if a.control=="keyboard" else 30) or (a.headless and a.control=="keyboard"):
+    p.error("New external output, colored USDs, auto 5-30s or GUI keyboard 5-90s required")
 geo=Geometry()
 out.mkdir(parents=True)
 app=AppLauncher(a).app
@@ -67,7 +69,7 @@ def run():
              stiffness=25.,damping=.5,effort_limit_sim=3.,velocity_limit_sim=10.)
         robots[n]=Articulation(cfg)
         sensors[n]=ContactSensor(ContactSensorCfg(prim_path=f"/World/{n}/.*",update_period=0.,history_length=0))
-        controllers[n]=Adapter(geo)
+        controllers[n]=OperatorGait(geo) if a.control=="keyboard" else Adapter(geo)
     sim.reset()
     for n,r in robots.items():
         names=list(r.joint_names); bodies=list(sensors[n].body_names)
@@ -86,6 +88,42 @@ def run():
         meta[n]={"names":names,"lo":lo,"hi":hi,"q":q0,"goal":q0.clone(),
                  "feet":{leg:bodies.index(leg+"_shin") for leg in LEGS},
                  "other":[i for i,b in enumerate(bodies) if not b.endswith("_shin")]}
+    operator={"selected":ROBOTS,"speed":1.,"pose":[0.,0.,0.]}
+    keyboard=None
+    if a.control=="keyboard":
+        from isaaclab.devices import Se2Keyboard, Se2KeyboardCfg
+        keyboard=Se2Keyboard(Se2KeyboardCfg(v_x_sensitivity=1.,v_y_sensitivity=1.,omega_z_sensitivity=1.))
+        keyboard.reset()
+        def select(names):
+            operator["selected"]=names
+            operator["pose"]=[0.,0.,0.]
+            keyboard.reset()
+            print("SELECT",names,flush=True)
+        def adjust(index,delta,limit):
+            operator["pose"][index]=max(-limit,min(limit,operator["pose"][index]+delta))
+            print("POSE",operator["pose"],flush=True)
+        def change_speed(delta):
+            operator["speed"]=max(.25,min(1.,operator["speed"]+delta))
+            print("STRIDE_SCALE",operator["speed"],flush=True)
+        def neutralize():
+            keyboard.reset()
+            operator["pose"]=[0.,0.,0.]
+        for key,names in (("B",("baekgu",)),("H",("hwanggu",)),("K",("heukgu",)),("G",ROBOTS)):
+            keyboard.add_callback(key,lambda names=names:select(names))
+        keyboard.add_callback("M",lambda:change_speed(.25))
+        keyboard.add_callback("N",lambda:change_speed(-.25))
+        keyboard.add_callback("Q",lambda:adjust(0,.004,MAX_HEIGHT))
+        keyboard.add_callback("E",lambda:adjust(0,-.004,MAX_HEIGHT))
+        keyboard.add_callback("T",lambda:adjust(1,math.radians(1),MAX_TILT))
+        keyboard.add_callback("Y",lambda:adjust(1,-math.radians(1),MAX_TILT))
+        keyboard.add_callback("U",lambda:adjust(2,math.radians(1),MAX_TILT))
+        keyboard.add_callback("I",lambda:adjust(2,-math.radians(1),MAX_TILT))
+        keyboard.add_callback("P",neutralize)
+        print(keyboard,flush=True)
+        print("B/H/K/G select; M/N stride; Q/E height; T/Y roll; U/I pitch; P neutral",flush=True)
+    commands={n:[0.,0.,0.] for n in ROBOTS}
+    poses={n:[0.,0.,0.] for n in ROBOTS}
+    command_counts={n:dict(forward=0,backward=0,lateral=0,turn=0,stop=0) for n in ROBOTS}
     data={n:dict(samples=0,min_height_m=geo.spawn_z,max_abs_joint_velocity_rad_s=0.,max_tilt_deg=0.,
                  shin_touchdowns=dict.fromkeys(LEGS,0),nonshin_contact_samples=0,forward_m=None,
                  max_pd_proxy_Nm=0.,joint_accel_sum=0.) for n in ROBOTS}
@@ -97,7 +135,7 @@ def run():
         w=csv.writer(f)
         w.writerow(["step","time_s","robot","x_m","y_m","z_m","roll_deg","pitch_deg","max_joint_velocity_rad_s",
                     "shin_contacts","nonshin_contact","joint_accel_rms_rad_s2","pd_proxy_peak_Nm",
-                    "targets_rad_json","joint_pos_rad_json","yaw_deg","body_forward_delta_m","body_forward_total_m"])
+                    "targets_rad_json","joint_pos_rad_json","yaw_deg","body_forward_delta_m","body_forward_total_m","normalized_motion_json","requested_pose_json"])
         for step in range(steps):
             if not app.is_running(): stop="window_closed"; break
             t=step*DT
@@ -105,10 +143,20 @@ def run():
             u=max(0.,min(1.,t-1.))
             amp=u*u*(3.-2.*u)
             if step%4==0:
+                requested=keyboard.advance().tolist() if keyboard is not None and t>=1. else [0.,0.,0.]
                 for n,r in robots.items():
                     m=meta[n]; roll,pitch,_=angles(r.data.root_quat_w[0].tolist())
                     try:
-                        vals=controllers[n].targets(max(0.,t-1.)*.7*360,amp,roll,pitch)
+                        if keyboard is None:
+                            vals=controllers[n].targets(max(0.,t-1.)*.7*360,amp,roll,pitch)
+                        else:
+                            selected=n in operator["selected"]
+                            commands[n]=[float(v)*operator["speed"] for v in requested] if selected else [0.,0.,0.]
+                            poses[n]=operator["pose"].copy() if selected else [0.,0.,0.]
+                            vals=controllers[n].tick(commands[n],poses[n],roll,pitch)
+                            vx,vy,wz=commands[n]
+                            kind="stop" if max(abs(vx),abs(vy),abs(wz))<1e-6 else ("forward" if vx>0 else "backward") if abs(vx)>=max(abs(vy),abs(wz)) else "lateral" if abs(vy)>=abs(wz) else "turn"
+                            command_counts[n][kind]+=1
                     except ValueError as e:
                         stop=n+": "+str(e); break
                     m["goal"]=torch.tensor([[vals[j] for j in m["names"]]],device=r.device)
@@ -170,7 +218,7 @@ def run():
                 if t>=a.seconds/2 and n not in late_start: late_start[n]=x
                 if n in late_start: d["late_forward_m"]=x-late_start[n]
                 w.writerow([count,count*DT,n,x,y,z,roll,pitch,speed,len(contact),int(nonshin),acc,proxy,
-                            json.dumps(dict(zip(m["names"],m["q"][0].tolist()))),json.dumps(dict(zip(m["names"],q[0].tolist()))),math.degrees(yaw),body_delta,heading_sum[n]])
+                            json.dumps(dict(zip(m["names"],m["q"][0].tolist()))),json.dumps(dict(zip(m["names"],q[0].tolist()))),math.degrees(yaw),body_delta,heading_sum[n],json.dumps(commands[n] if keyboard is not None else [amp,0.,0.]),json.dumps(poses[n])])
                 if z<.12 or abs(roll)>45 or abs(pitch)>45 or nonshin:
                     stop=stop or n+":fall_or_nonshin_contact"
                 if ((q<m["lo"]-.02)|(q>m["hi"]+.02)).any().item(): stop=stop or n+":joint_limit"
@@ -183,15 +231,20 @@ def run():
             if not a.headless: time.sleep(max(0.,wall+count*DT-time.monotonic()))
     for n,d in data.items():
         d["joint_accel_rms_rad_s2"]=math.sqrt(d.pop("joint_accel_sum")/max(1,d["samples"]-1))
+        d["command_ticks"]=command_counts[n] if keyboard is not None else None
         d["screen_pass"]=bool(not stop and count==steps and d["samples"]==steps and
             d["max_abs_joint_velocity_rad_s"]<=10.1 and d["max_tilt_deg"]<=25 and
             d["nonshin_contact_samples"]==0 and d["forward_m"] is not None and d["forward_m"]>=.03*(a.seconds-2) and
             d.get("late_forward_m",0.)>=.03*a.seconds/2 and min(d["shin_touchdowns"].values())>=2 and
             d.get("body_forward_m",0.)>=.03*(a.seconds-2))
-    summary={"status":"PASS" if all(d["screen_pass"] for d in data.values()) else "FAIL",
+        if keyboard is not None:
+            # Interactive smoke measures bounded execution, not directional qualification.
+            d["screen_pass"]=bool(not stop and count==steps and d["samples"]==steps and
+                d["max_abs_joint_velocity_rad_s"]<=10.1 and d["max_tilt_deg"]<=25 and d["nonshin_contact_samples"]==0)
+    summary={"status":"PASS" if all(d["screen_pass"] for d in data.values()) and (keyboard is None or any(sum(v for k,v in counts.items() if k!="stop") for counts in command_counts.values())) else "FAIL",
              "scope":"exploratory Isaac Sim original waveform with current URDF IK; not formal qualification",
              "stop":stop,"steps":count,"expected_steps":steps,"dt":DT,"spawn_height_m":geo.spawn_z,
-             "camera_view":a.view,"heading_convention":"URDF front shoulders at positive local X; body_forward_m integrates planar displacement projected onto mid-step yaw",
+             "camera_view":a.view,"control":a.control,"screen_type":"interactive_bounded_smoke_not_direction_validation" if keyboard is not None else "forward_preview", "heading_convention":"URDF front shoulders at positive local X; body_forward_m integrates planar displacement projected onto mid-step yaw",
              "effort_limit_sim_Nm":3.,"velocity_limit_sim_rad_s":10.,"pd_proxy_not_actual_torque":True,
              "assets":{n:{str(f.relative_to(path.parent)):digest(f) for f in sorted(path.parent.rglob("*")) if f.is_file()} for n,path in paths.items()},
              "robots":data,"formal_status":"NOT_VERIFIED","purchase":"HOLD"}
