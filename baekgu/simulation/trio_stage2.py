@@ -1,6 +1,7 @@
 """TRIO simulation-only staged experiment. No hardware IO or G01 certification."""
 import argparse
 import csv
+import faulthandler
 import hashlib
 import json
 import math
@@ -280,6 +281,11 @@ if __name__=="__main__":
         ok=run()
     finally:
         print("CLOSING_APP",flush=True)
-        app.close()
+        # No Replicator capture/workflows in this test; retain full Kit cleanup.
+        faulthandler.dump_traceback_later(30,repeat=True)
+        try:
+            app.close(wait_for_replicator=False,skip_cleanup=False)
+        finally:
+            faulthandler.cancel_dump_traceback_later()
         print("APP_CLOSE_RETURNED",flush=True)
     raise SystemExit(0 if ok else 1)
