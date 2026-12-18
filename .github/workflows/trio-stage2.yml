@@ -50,6 +50,37 @@ jobs:
               (prior/"summary.json").write_text(json.dumps(summary)+" ")
               assert mod.prior_error(root,"joints","control")
               assert not (root/"stand").exists()
+              source = root/"source"
+              (source/"joints").mkdir(parents=True)
+              hashes = {}
+              for n in mod.NAMES:
+                  folder = source/"assets"/n
+                  folder.mkdir(parents=True)
+                  usd = folder/(n+".usd")
+                  usd.write_text(n)
+                  hashes[n] = {usd.name:mod.digest(usd)}
+              (source/"prepare.json").write_text(json.dumps(dict.fromkeys(mod.NAMES,record)))
+              (source/"joints"/"summary.json").write_text(json.dumps({
+                  "mode":"joints","status":"PASS","identity":{"assets":hashes}}))
+              dest = root/"reuse"
+              mod.reuse_prepared(source,dest)
+              assert (dest/"assets").resolve()==(source/"assets").resolve()
+              assert not (dest/"joints").exists()
+              assert json.loads((dest/"reuse.json").read_text())["prior_physics_promoted"] is False
+              (source/"assets"/"baekgu"/"baekgu.usd").write_text("changed")
+              try:
+                  mod.reuse_prepared(source,root/"reject")
+              except ValueError: pass
+              else: raise AssertionError("changed assets accepted")
+              assert not (root/"reject").exists()
+              marker = root/"finish.json"
+              script = "import time; from pathlib import Path; Path("+repr(str(marker))+").write_text("+repr('{"status":"PASS"}')+"); time.sleep(2)"
+              delayed = mod.run_child([sys.executable,"-c",script],root,root/"delayed.log",5,marker,3)
+              assert mod.clean(delayed), delayed
+              marker.unlink()
+              timeout = mod.run_child([sys.executable,"-c",script],root,root/"close_timeout.log",5,marker,.5)
+              assert timeout["shutdown"]=="CLOSE_TIMEOUT_CLEANUP" and not mod.clean(timeout), timeout
+              assert not timeout["group_remaining"], timeout
               ok = mod.run_child([sys.executable, "-c", "print('ok')"], root, root/"ok.log", 5)
               assert mod.clean(ok), ok
               blocked = mod.run_child([sys.executable, "-c", "import time; time.sleep(30)"], root, root/"blocked.log", .5)
