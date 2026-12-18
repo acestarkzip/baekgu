@@ -7,6 +7,8 @@ on:
     paths:
       - 'baekgu/simulation/trio_stage2.py'
       - 'baekgu/simulation/play_original_trio.py'
+      - 'baekgu/simulation/original_yertle_gait.py'
+      - 'baekgu/simulation/replay_legacy_yertle.py'
       - 'baekgu/simulation/trio_forward_cfg.py'
       - 'baekgu/simulation/train_forward_trio.py'
       - 'baekgu/simulation/run_forward_refine.py'
@@ -25,7 +27,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile and run pure Python checks (not Isaac or DDS)
         run: |
-          python3 -m py_compile baekgu/simulation/trio_forward_cfg.py baekgu/simulation/train_forward_trio.py baekgu/simulation/run_forward_refine.py baekgu/simulation/compare_original_trio.py baekgu/simulation/trio_smooth_metrics.py baekgu/simulation/play_original_trio.py baekgu/simulation/trio_stage2.py baekgu/simulation/run_trio_stage2.py baekgu/control/trio_ros_contract.py
+          python3 -m py_compile baekgu/simulation/original_yertle_gait.py baekgu/simulation/replay_legacy_yertle.py baekgu/simulation/trio_forward_cfg.py baekgu/simulation/train_forward_trio.py baekgu/simulation/run_forward_refine.py baekgu/simulation/compare_original_trio.py baekgu/simulation/trio_smooth_metrics.py baekgu/simulation/play_original_trio.py baekgu/simulation/trio_stage2.py baekgu/simulation/run_trio_stage2.py baekgu/control/trio_ros_contract.py
+          python3 baekgu/simulation/original_yertle_gait.py
           python3 baekgu/simulation/trio_smooth_metrics.py
           python3 baekgu/control/trio_ros_contract.py
           python3 baekgu/control/experimental_gait.py
@@ -127,3 +130,19 @@ jobs:
               assert not blocked["group_remaining"] and not mod.clean(blocked), blocked
           print("SUPERVISOR_SMOKE PASS; Kit shutdown NOT_RUN")
           PY
+
+  legacy-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install pybullet==3.2.7
+      - name: Exercise historical PyBullet path (not locomotion certification)
+        run: |
+          OUT=$(mktemp -d)
+          rmdir "$OUT"
+          python baekgu/simulation/replay_legacy_yertle.py --out "$OUT" --legacy-demo --headless --seconds 3
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["reason"]=="completed"; assert len(d["robots"])==3; assert all(r["samples"]==720 for r in d["robots"].values()); assert d["formal_status"]=="NOT_VERIFIED"' "$OUT/summary.json"
