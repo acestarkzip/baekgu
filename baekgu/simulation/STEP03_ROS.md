@@ -8,9 +8,9 @@ Original walk baseline c9a24006 is also unchanged.
 ## Architecture and reuse
 
 - Original isaac_lab/ros2_bridge.py OmniGraph node types, playback tick,
-  simulation time and joint state/clock publisher wiring are reused in
-  trio_isaac_ros.py. One graph and one /clock; each of the three actual
-  articulation roots is discovered by USD ArticulationRootAPI.
+  simulation time and clock publisher wiring are reused in trio_isaac_ros.py.
+  One graph and one native /clock. Joint state publication uses the GPU-safe
+  sidecar path described below, rather than ROS2PublishJointState.
 - The upstream direct joint target subscriber/controller is intentionally not
   attached: OperatorGait from STEP 02 remains the sole writer. No changes to
   its waveform, IK, physics configuration, torque cap or speed cap.
@@ -24,7 +24,7 @@ Original walk baseline c9a24006 is also unchanged.
   No auto-install. Use --ros-setup explicitly if both distributions installed.
   Native bridge must actually initialize; DDS smoke fails if not.
 - /{baekgu,hwanggu,heukgu}/cmd_vel (Twist),
-  /{robot}/joint_states (JointState, native bridge),
+  /{robot}/joint_states (JointState, live Isaac Lab GPU tensors via sidecar),
   /{robot}/odom (Odometry, ground truth relative to world-aligned odom),
   /{robot}/control_state (String JSON, request/normalized actual gait input,
   watchdog counts); global /clock, /tf, /tf_static.
@@ -46,7 +46,7 @@ From a clean unsourced terminal, with existing Isaac Lab and ROS 2 installation:
       --source ~/baekgu_runs/trio_XUyDw1 --out <new external output> \
       --seconds 40 --control ros --view side
 
-Automatic test after native joint_states, clock, odom and TF have arrived:
+Automatic test after joint_states, native clock, odom and TF have arrived:
 1. Send forward command at 10 Hz to one robot for 4 simulated seconds.
 2. Stop sending (no explicit zero) for 2 simulated seconds.
 3. Require addressed robot displacement >=0.07m, other robots <=0.04m,
@@ -83,3 +83,21 @@ If startup still fails, preserve preview.log and ros_sidecar.log; the exact
 underlying loader error is not known from the screenshot alone. No hardware
 or locomotion changes, no install or upgrade, no claim of DDS runtime PASS.
 Reference: https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_ros.html
+
+## GPU joint-state compatibility correction
+
+User screenshot after the domain_id correction shows all three robots and
+TrioROSGraph, with getDofProjectedJointForces reporting expected device 0,
+received device -1. Identical symptom is reported in
+https://github.com/isaac-sim/IsaacSim/issues/237.
+
+Do not change the proven GPU simulation to CPU or change actuator physics.
+Remove only the three native ROS2PublishJointState nodes from the active graph.
+Retain native clock and ROS backend checks. Read live named joint positions
+and velocities from the existing Isaac Lab articulation GPU tensors at 25 Hz,
+serialize to the existing private IPC channel and publish JointState in the
+system ROS sidecar. Effort is intentionally empty (not measured); no invented
+torque or zero substitution. Validate all 12 names, 12 finite positions,
+12 finite velocities and empty effort for each robot. The original upstream
+bridge file stays untouched. Existing 15-topic bag, movement, watchdog and
+cleanup gates are unchanged. Runtime validation on Ubuntu is still required.
