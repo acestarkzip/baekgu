@@ -50,6 +50,23 @@ jobs:
               (prior/"summary.json").write_text(json.dumps(summary)+" ")
               assert mod.prior_error(root,"joints","control")
               assert not (root/"stand").exists()
+              summary["identity"]["shutdown_policy"]="diagnostic_fast"
+              (prior/"summary.json").write_text(json.dumps(summary))
+              diag=dict(record,status="BLOCKED",diagnostic_status="PASS",
+                        shutdown_policy="diagnostic_fast",close_returned=False,
+                        physics_completed_before_close=True,fast_shutdown_requested=True,
+                        summary_sha256=mod.digest(prior/"summary.json"))
+              (prior/"execution.json").write_text(json.dumps(diag))
+              assert mod.diagnostic_pass(diag)
+              assert mod.prior_error(root,"joints","control",True) is None
+              assert mod.prior_error(root,"joints","control") is not None
+              for changed in (dict(exit_code=1),dict(group_remaining=True),dict(physics="FAIL"),
+                              dict(physics_completed_before_close=False),dict(fast_shutdown_requested=False),
+                              dict(shutdown="CLOSE_TIMEOUT_CLEANUP")):
+                  bad=dict(diag,**changed)
+                  assert not mod.diagnostic_pass(bad)
+                  (prior/"execution.json").write_text(json.dumps(bad))
+                  assert mod.prior_error(root,"joints","control",True) is not None
               source = root/"source"
               (source/"joints").mkdir(parents=True)
               hashes = {}
