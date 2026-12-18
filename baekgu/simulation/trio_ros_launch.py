@@ -88,12 +88,13 @@ def stop_group(child):
         return False
     return child.poll()==0
 
-def supervised_ros(command,sim_cmd,lab,out,manual=False):
+def supervised_ros(command,sim_cmd,lab,out,manual=False,joy=None):
     result={"shutdown":"NOT_STARTED","exit_code":None,"group_remaining":False}
     sim_cmd=native_ros_command(command,lab,sim_cmd)
     with tempfile.TemporaryDirectory(prefix="bqros_",dir="/tmp") as ipc:
         args=command+["/usr/bin/python3",str(HERE/"trio_ros_sidecar.py"),"--ipc-dir",ipc,"--out",str(out)]
         if manual: args+=["--manual"]
+        if joy is not None: args+=["--joy",joy]
         with (out/"ros_sidecar.log").open("xb") as log:
             child=subprocess.Popen(args,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
             try:
@@ -116,6 +117,11 @@ def supervised_ros(command,sim_cmd,lab,out,manual=False):
         try:
             s=json.loads((out/"ros_summary.json").read_text())
             result["ros_status"]=s["status"]
+            if joy is not None:
+                report=s.get("joy") or {}
+                result["joy_mode"]=report.get("mode")
+                result["joy_pass"]=report.get("pass",False)
+                result["hardware_gamepad_verified"]=False
             result["ros_summary_sha256"]=digest(out/"ros_summary.json")
         except (OSError,ValueError,KeyError): result["ros_status"]="INCOMPLETE"
     return result
