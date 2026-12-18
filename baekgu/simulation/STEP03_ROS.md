@@ -68,3 +68,18 @@ Static CI compiles integration code and tests private IPC, routing,
 rejected commands and watchdog. Actual Isaac native graph, ROS DDS,
 bag recording and physics have not yet run in this development session.
 No CAD/STL/URDF/firmware, checkpoint or hardware changes. Purchase HOLD.
+
+## Isaac Sim 5.1 startup correction (2026-12-18)
+
+User screenshot showed "ROS2 Bridge startup failed" with an empty stage.
+The earlier launcher relied on automatic internal ROS distro discovery; the
+corrected launcher resolves the installed Isaac package through the existing
+Isaac Lab Python launcher and explicitly supplies the matching bundled
+ROS_DISTRO, RMW_IMPLEMENTATION and LD_LIBRARY_PATH before launching Kit.
+System ROS stays in the separate sidecar. No persistent environment changes.
+The backend's documented get_startup_status() must be true before spawning.
+Look for STEP03_NATIVE_ROS_ENV and STEP03_BRIDGE_BACKEND_READY in the logs.
+If startup still fails, preserve preview.log and ros_sidecar.log; the exact
+underlying loader error is not known from the screenshot alone. No hardware
+or locomotion changes, no install or upgrade, no claim of DDS runtime PASS.
+Reference: https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_ros.html
