@@ -40,6 +40,25 @@ def assess(summary):
         reasons.append("invalid evidence")
     return reasons
 
+def sustained_failures(summary):
+    failures=[]
+    try:
+        duration=(summary["steps"]-summary["expected_steps"]//2)*summary["step_dt"]
+        speed=summary["requested_forward_m_s"]
+        for n in NAMES:
+            r=summary["robots"][n]
+            distance=r["second_half_forward_m"]
+            if duration<=0 or distance is None or not math.isfinite(distance) or distance<.5*speed*duration:
+                failures.append(n+": insufficient sustained forward progress")
+            if r["velocity_tracking_rmse_m_s"]>.075:
+                failures.append(n+": excessive tracking error")
+            late=r["second_half_touchdowns"]
+            if len(late)!=4 or min(late.values())<2:
+                failures.append(n+": insufficient sustained footfalls")
+    except (KeyError,TypeError,ValueError):
+        failures.append("invalid sustained evidence")
+    return failures
+
 def select(summaries):
     eligible={k:s for k,s in summaries.items() if not assess(s)}
     raw=summaries.get("raw")
@@ -71,6 +90,12 @@ def self_test():
     assert assess(m) and select({"raw":s,"mild":m})=="raw"
     s["robots"]["baekgu"]["max_sampled_joint_velocity_rad_s"]=10.2
     assert select({"raw":s,"mild":m}) is None
+    for n in NAMES:
+        m["robots"][n]["second_half_forward_m"]=.8
+        m["robots"][n]["second_half_touchdowns"]=dict.fromkeys(("lf","rf","lb","rb"),3)
+    assert not sustained_failures(m)
+    m["robots"]["heukgu"]["second_half_forward_m"]=0.
+    assert sustained_failures(m)
     print("SMOOTH_METRICS_SELF_TEST PASS (synthetic only)")
 
 if __name__=="__main__":
