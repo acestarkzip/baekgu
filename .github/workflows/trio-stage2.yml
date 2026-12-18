@@ -81,6 +81,21 @@ jobs:
               timeout = mod.run_child([sys.executable,"-c",script],root,root/"close_timeout.log",5,marker,.5)
               assert timeout["shutdown"]=="CLOSE_TIMEOUT_CLEANUP" and not mod.clean(timeout), timeout
               assert not timeout["group_remaining"], timeout
+              import os
+              import signal
+              import threading
+              def interrupt():
+                  os.kill(os.getpid(),signal.SIGINT)
+              timers=[threading.Timer(delay,interrupt) for delay in (.4,.6,.8)]
+              for timer in timers: timer.start()
+              try:
+                  interrupted = mod.run_child([sys.executable,"-c",
+                      "import signal,time; signal.signal(signal.SIGTERM,signal.SIG_IGN); time.sleep(30)"],
+                      root,root/"interrupt.log",10)
+                  assert interrupted["shutdown"]=="INTERRUPTED", interrupted
+                  assert not interrupted["group_remaining"] and not mod.clean(interrupted), interrupted
+              finally:
+                  for timer in timers: timer.cancel(); timer.join()
               ok = mod.run_child([sys.executable, "-c", "print('ok')"], root, root/"ok.log", 5)
               assert mod.clean(ok), ok
               blocked = mod.run_child([sys.executable, "-c", "import time; time.sleep(30)"], root, root/"blocked.log", .5)
