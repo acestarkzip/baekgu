@@ -6,6 +6,7 @@ on:
     branches: [feat/baekgu-colors-g01]
     paths:
       - 'baekgu/simulation/trio_stage2.py'
+      - 'baekgu/simulation/play_original_trio.py'
       - 'baekgu/simulation/run_trio_stage2.py'
       - 'baekgu/control/trio_ros_contract.py'
       - '.github/workflows/trio-stage2.yml'
@@ -19,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile and run pure Python checks (not Isaac or DDS)
         run: |
-          python3 -m py_compile baekgu/simulation/trio_stage2.py baekgu/simulation/run_trio_stage2.py baekgu/control/trio_ros_contract.py
+          python3 -m py_compile baekgu/simulation/play_original_trio.py baekgu/simulation/trio_stage2.py baekgu/simulation/run_trio_stage2.py baekgu/control/trio_ros_contract.py
           python3 baekgu/control/trio_ros_contract.py
           python3 baekgu/control/experimental_gait.py
           python3 - <<'PY'
