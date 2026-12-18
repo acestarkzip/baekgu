@@ -95,6 +95,7 @@ def main():
         feet=[i for i,n in enumerate(sensor.body_names) if n.endswith("_shin")]
         if len(feet)!=4: raise RuntimeError("Expected four shin contact bodies")
         start=robot.data.root_pos_w.detach().clone()
+        midpoint=None
         max_v=torch.zeros(3,device=start.device)
         min_z=start[:,2].clone()
         max_tilt=torch.zeros_like(max_v)
@@ -109,6 +110,7 @@ def main():
         tracking_sq=torch.zeros_like(max_v)
         touchdowns=torch.zeros((3,4),dtype=torch.long,device=start.device)
         nonshin_samples=torch.zeros(3,dtype=torch.long,device=start.device)
+        late_touchdowns=torch.zeros_like(touchdowns)
         other=[i for i in range(len(sensor.body_names)) if i not in feet]
         count=0
         reason="completed"
@@ -143,7 +145,10 @@ def main():
                     force=sensor.data.net_forces_w.norm(dim=-1)
                     contact=force[:,feet]>=1.
                     nonshin=(force[:,other]>=1.).any(dim=1)
-                    if prev_contact is not None: touchdowns+=(contact & ~prev_contact).long()
+                    if prev_contact is not None:
+                        landed=(contact & ~prev_contact).long()
+                        touchdowns+=landed
+                        if step>a.steps//2: late_touchdowns+=landed
                     prev_contact=contact.clone()
                     tilt=torch.rad2deg(torch.acos((-robot.data.projected_gravity_b[:,2]).clamp(-1,1)))
                     command=env.unwrapped.command_manager.get_command("base_velocity")
@@ -159,6 +164,7 @@ def main():
                     tracking_sq+=(vx-command[:,0]).square()
                     nonshin_samples+=nonshin.long()
                     count=step
+                    if step==a.steps//2: midpoint=pos.detach().clone()
                     for i,n in enumerate(NAMES):
                         w.writerow([step,step*dt,n,*pos[i].tolist(),float(vx[i]),float(v[i]),float(tilt[i]),float(delta[i]),int(d[i]),*command[i].tolist(),float(raw_delta[i]),float(accel_sq[i].sqrt()),int(contact[i].sum()),int(nonshin[i])])
                     if d.any().item():
@@ -177,6 +183,8 @@ def main():
                 "lateral_drift_m":float(robot.data.root_pos_w[i,1]-start[i,1]) if not resets[i].item() else None,
                 "shin_touchdowns":dict(zip([sensor.body_names[j] for j in feet],touchdowns[i].tolist())),
                 "nonshin_contact_samples":int(nonshin_samples[i]),
+                "second_half_forward_m":float(robot.data.root_pos_w[i,0]-midpoint[i,0]) if midpoint is not None and not resets[i].item() else None,
+                "second_half_touchdowns":dict(zip([sensor.body_names[j] for j in feet],late_touchdowns[i].tolist())),
                 "resets":int(resets[i])}
         summary={"scope":"original PPO colored preview, not certification", "checkpoint":str(a.checkpoint),
             "checkpoint_sha256":hashlib.sha256(a.checkpoint.read_bytes()).hexdigest(),
@@ -185,6 +193,9 @@ def main():
             "contact_scope":"sampled net normal contact; shin proxy; no contact partner attribution",
             "reason":reason,"robots":results,"purchase":"HOLD","formal_status":"NOT_VERIFIED"}
         summary["screening_failures"]=assess(summary)
+        if a.physics_config=="forward_v1":
+            from trio_smooth_metrics import sustained_failures
+            summary["screening_failures"]+=sustained_failures(summary)
         summary["development_screen"]="PASS" if not summary["screening_failures"] else "FAIL"
         tmp=a.out/"summary.tmp"
         tmp.write_text(json.dumps(summary,indent=2,allow_nan=False))
