@@ -19,7 +19,7 @@ def assets_identity(folder):
 
 def teacher_gate(report,checkpoint,assets):
     from trio_smooth_metrics import assess,sustained_failures
-    if (report.get("policy_task")!="flat" or report.get("step05_profile")!=PROFILE
+    if (digest(checkpoint)==FAILED_LOCAL_SHA or report.get("policy_task")!="flat" or report.get("step05_profile")!=PROFILE
         or report.get("profile")!="raw" or report.get("development_screen")!="PASS"
         or report.get("checkpoint_sha256")!=digest(checkpoint)
         or report.get("asset_identity")!=assets_identity(assets)
@@ -74,6 +74,37 @@ def verify_weights(path,task):
         raise ValueError("Nonfinite weights")
     return digest(path)
 
-if __name__=="__main__":
-    assert len(FAILED_LOCAL_SHA)==64
-    print("STEP05_CONFIG_IMPORT PASS; Isaac runtime NOT_RUN")
+def self_test():
+    import tempfile
+    import copy
+    with tempfile.TemporaryDirectory() as d:
+        root=Path(d)
+        ck=root/"teacher.pt"; ck.write_bytes(b"test weights; not torch")
+        assets=root/"assets"
+        for n in NAMES:
+            (assets/n).mkdir(parents=True)
+            (assets/n/(n+".usd")).write_bytes(n.encode())
+        r=dict(forward_world_x_m=1.8,max_sampled_joint_velocity_rad_s=8.,min_sampled_root_height_m=.2,
+            max_sampled_tilt_deg=8.,joint_accel_rms_rad_s2=10.,velocity_tracking_rmse_m_s=.03,lateral_drift_m=.01,
+            resets=0,nonshin_contact_samples=0,shin_touchdowns=dict.fromkeys(("lf","rf","lb","rb"),6),
+            second_half_forward_m=.9,second_half_touchdowns=dict.fromkeys(("lf","rf","lb","rb"),3))
+        report=dict(policy_task="flat",step05_profile=PROFILE,profile="raw",development_screen="PASS",
+            checkpoint_sha256=digest(ck),asset_identity=assets_identity(assets),steps=600,expected_steps=600,
+            step_dt=.02,requested_forward_m_s=.15,sampled_action_shape=[3,12],reason="completed",
+            robots={n:copy.deepcopy(r) for n in NAMES})
+        teacher_gate(report,ck,assets)
+        for k,v in (("development_screen","FAIL"),("policy_task","student"),("steps",599),("checkpoint_sha256","bad")):
+            bad=copy.deepcopy(report); bad[k]=v
+            try: teacher_gate(bad,ck,assets)
+            except ValueError: pass
+            else: raise AssertionError(k)
+        bad=copy.deepcopy(report); bad["robots"]["heukgu"]["second_half_forward_m"]=0.
+        try: teacher_gate(bad,ck,assets)
+        except ValueError: pass
+        else: raise AssertionError("stationary teacher")
+        ck.write_bytes(b"changed")
+        try: teacher_gate(report,ck,assets)
+        except ValueError: pass
+        else: raise AssertionError("changed weights")
+    print("STEP05_TEACHER_GATE PASS (synthetic evidence; no RL runtime)")
+if __name__=="__main__": self_test()
