@@ -1,4 +1,4 @@
-"""Reuse Yertle's native OmniGraph telemetry, with no joint command writer."""
+"""Reuse Yertle native clock and read joint position/velocity through Isaac Lab GPU tensors."""
 from trio_ros_ipc import ROBOTS, DOMAIN, Commands, bind, drain, send, isolated
 import time
 
@@ -24,9 +24,6 @@ def graph():
     # Deliberately omit its ArticulationController and JointState subscriber:
     # OperatorGait is the sole owner of joint targets.
     import omni.graph.core as og
-    import omni.usd
-    from pxr import Usd, UsdPhysics, Sdf
-    stage=omni.usd.get_context().get_stage()
     nodes=[("OnTick","omni.graph.action.OnPlaybackTick"),
            ("ReadSimTime","isaacsim.core.nodes.IsaacReadSimulationTime"),
            ("Context","isaacsim.ros2.bridge.ROS2Context"),
@@ -36,21 +33,14 @@ def graph():
            ("Context.outputs:context","PublishClock.inputs:context")]
     vals=[("Context.inputs:useDomainIDEnvVar",True),("Context.inputs:domain_id",int(DOMAIN)),
           ("PublishClock.inputs:topicName","/clock")]
-    for n in ROBOTS:
-        root=stage.GetPrimAtPath("/World/"+n)
-        roots=[p.GetPath() for p in Usd.PrimRange(root) if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
-        if len(roots)!=1: raise RuntimeError(f"{n}: expected exactly one articulation root, got {roots}")
-        label="Joint_"+n
-        nodes.append((label,"isaacsim.ros2.bridge.ROS2PublishJointState"))
-        links.extend([("OnTick.outputs:tick",label+".inputs:execIn"),
-                      ("ReadSimTime.outputs:simulationTime",label+".inputs:timeStamp"),
-                      ("Context.outputs:context",label+".inputs:context")])
-        vals.extend([(label+".inputs:targetPrim",[Sdf.Path(str(roots[0]))]),
-                     (label+".inputs:topicName",f"/{n}/joint_states")])
+    # Isaac Sim 5.1 ROS2PublishJointState requests projected joint forces
+    # through a CPU tensor even with GPU PhysX (IsaacSim issue #237).
+    # Keep the native clock; use the same live articulation tensors already
+    # consumed by the proven walking controller for joint telemetry.
     og.Controller.edit({"graph_path":"/TrioROSGraph","evaluator_name":"execution"},
         {og.Controller.Keys.CREATE_NODES:nodes,og.Controller.Keys.CONNECT:links,
          og.Controller.Keys.SET_VALUES:vals})
-    print("STEP03_NATIVE_GRAPH_CREATED: /clock and namespaced joint_states",flush=True)
+    print("STEP03_NATIVE_GRAPH_CREATED: /clock; joint_states via GPU tensor IPC",flush=True)
 
 class SimIPC:
     def __init__(self,directory):
@@ -75,6 +65,8 @@ class SimIPC:
             ang=quat_apply_inverse(quat,state[:,10:13])[0].tolist()
             packet["robots"][n]={"position":state[0,:3].tolist(),"quat_wxyz":quat[0].tolist(),
                 "linear_body":lin,"angular_body":ang,"request":requests[n],
+                "joint_names":list(r.joint_names),"joint_position":r.data.joint_pos[0].tolist(),
+                "joint_velocity":r.data.joint_vel[0].tolist(),
                 "motion":controllers[n].motion.copy(),**self.state[n]}
         if send(self.socket,self.directory,"ros.sock",packet): self.sent+=1
     def close(self):
