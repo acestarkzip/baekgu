@@ -16,6 +16,7 @@ def main():
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--lab",type=Path,default=Path.home()/"nvidia_dli/IsaacLab")
     p.add_argument("--seconds",type=int,default=15)
+    p.add_argument("--view",choices=["front","side","diagonal"],default="front")
     p.add_argument("--headless",action="store_true")
     a=p.parse_args()
     source=a.source.resolve(); out=a.out.resolve(); lab=a.lab.resolve()
@@ -46,7 +47,7 @@ def main():
         out.mkdir(parents=True)
         dest=out/"preview"
         cmd=["bash",str(lab/"isaaclab.sh"),"-p",str(HERE/"play_original_isaac.py"),
-             "--assets",str(assets),"--out",str(dest),"--seconds",str(a.seconds)]
+             "--assets",str(assets),"--out",str(dest),"--seconds",str(a.seconds),"--view",a.view]
         if a.headless: cmd+=["--headless"]
         rec=run_child(cmd,lab,out/"preview.log",300,dest/"summary.json",60)
         rec["physics"]="INCOMPLETE"
