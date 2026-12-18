@@ -22,6 +22,7 @@ p.add_argument("--out",type=Path,required=True)
 p.add_argument("--speed",type=float,default=.15)
 p.add_argument("--steps",type=int,default=600)
 p.add_argument("--profile",choices=["raw","mild","medium"],default="raw")
+p.add_argument("--physics-config",choices=["original","forward_v1"],default="original")
 AppLauncher.add_app_launcher_args(p)
 a=p.parse_args()
 a.checkpoint=a.checkpoint.resolve()
@@ -45,10 +46,14 @@ sys.path.insert(0,str(ROOT))
 import isaac_lab  # noqa: F401
 from isaac_lab.flat_env_cfg import YertleFlatEnvCfg_PLAY
 from isaac_lab.rsl_rl_ppo_cfg import YertleFlatPPORunnerCfg
-from trio_smooth_metrics import filter_parameters
+from trio_smooth_metrics import filter_parameters, assess
+from trio_forward_cfg import apply_forward_v1
 
 def main():
     cfg=YertleFlatEnvCfg_PLAY()
+    if a.physics_config=="forward_v1":
+        if a.profile!="raw": raise ValueError("Refined policy must first be evaluated without filtering")
+        cfg=apply_forward_v1(cfg)
     cfg.scene.num_envs=3
     cfg.scene.replicate_physics=False
     cfg.seed=0
@@ -176,10 +181,14 @@ def main():
         summary={"scope":"original PPO colored preview, not certification", "checkpoint":str(a.checkpoint),
             "checkpoint_sha256":hashlib.sha256(a.checkpoint.read_bytes()).hexdigest(),
             "assets":paths,"requested_forward_m_s":a.speed,"step_dt":dt,"steps":count,
-            "expected_steps":a.steps,"profile":a.profile,"filter_alpha":alpha,"max_action_delta":max_delta,
+            "expected_steps":a.steps,"profile":a.profile,"physics_config":a.physics_config,"filter_alpha":alpha,"max_action_delta":max_delta,
             "contact_scope":"sampled net normal contact; shin proxy; no contact partner attribution",
             "reason":reason,"robots":results,"purchase":"HOLD","formal_status":"NOT_VERIFIED"}
-        (a.out/"summary.json").write_text(json.dumps(summary,indent=2,allow_nan=False))
+        summary["screening_failures"]=assess(summary)
+        summary["development_screen"]="PASS" if not summary["screening_failures"] else "FAIL"
+        tmp=a.out/"summary.tmp"
+        tmp.write_text(json.dumps(summary,indent=2,allow_nan=False))
+        tmp.replace(a.out/"summary.json")
         print(json.dumps(summary,indent=2),flush=True)
     finally:
         context=su.SimulationContext.instance()
