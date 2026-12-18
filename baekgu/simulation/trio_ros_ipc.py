@@ -90,5 +90,19 @@ def self_test():
     assert c.accept("hwanggu",[0,.075,0,0,0,-.25],3.,3.)
     assert c.snapshot(3.)["hwanggu"]["command"]==[0.,.5,-.5]
     assert not c.accept("unknown",[0]*6,3.,3.)
-    print("STEP03_CONTRACT PASS; DDS/Isaac NOT_RUN")
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="bqtest_") as d:
+        one=bind(d,"sim.sock"); two=bind(d,"ros.sock")
+        try:
+            assert send(two,d,"sim.sock",{"robot":"baekgu","values":[.15,0,0,0,0,0],"stamp":3.})
+            pkt=list(drain(one))
+            assert len(pkt)==1 and pkt[0]["robot"]=="baekgu"
+            assert c.accept(pkt[0]["robot"],pkt[0]["values"],pkt[0]["stamp"],3.1)
+            assert c.snapshot(3.2)["baekgu"]["command"]==[1.,0.,0.]
+            assert c.snapshot(3.6)["baekgu"]["reason"]=="watchdog"
+            assert send(one,d,"ros.sock",{"kind":"state","sim_time":3.})
+            assert list(drain(two))==[{"kind":"state","sim_time":3.}]
+        finally:
+            one.close(); two.close()
+    print("STEP03_CONTRACT_AND_LOCAL_IPC PASS; DDS/Isaac NOT_RUN")
 if __name__=="__main__": self_test()
