@@ -37,6 +37,38 @@ def prepare_ros(setup):
     print("STEP03_ROS_PREFLIGHT_OK",setup,flush=True)
     return command
 
+def native_ros_command(command,lab,sim_cmd):
+    """Resolve the exact Isaac Python package before launching Kit.
+    Configure only the Isaac child, not the system ROS recorder.
+    """
+    distro=Path(command[-1]).parent.name
+    probe="""import importlib.util
+from pathlib import Path
+spec=importlib.util.find_spec("isaacsim")
+if spec:
+    for p in spec.submodule_search_locations or []:
+        print("ISAAC_PACKAGE="+str(Path(p).resolve()))
+    if spec.origin:
+        print("ISAAC_PACKAGE="+str(Path(spec.origin).resolve().parent))
+"""
+    r=subprocess.run(["bash",str(lab/"isaaclab.sh"),"-p","-c",probe],
+                     cwd=lab,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=60,check=True)
+    roots=[Path(line.split("=",1)[1]) for line in r.stdout.splitlines() if line.startswith("ISAAC_PACKAGE=")]
+    roots.append(lab/"_isaac_sim")
+    candidates={str((root/"exts"/"isaacsim.ros2.bridge"/distro/"lib").resolve())
+        for root in roots if (root/"exts"/"isaacsim.ros2.bridge"/distro/"lib"/"librmw_fastrtps_cpp.so").is_file()}
+    if len(candidates)!=1:
+        raise RuntimeError("Expected one Isaac Sim 5.1 bundled ROS library directory for "+distro+
+            "; candidates="+repr(sorted(candidates))+"; Isaac roots="+repr([str(x) for x in roots]))
+    lib=next(iter(candidates))
+    # Explicit environment before Python/Kit starts (NVIDIA 5.1 install_ros).
+    paths=[x for x in os.environ.get("LD_LIBRARY_PATH","").split(":") if x and x!=lib]
+    if any("isaacsim.ros2.bridge" in x or "/opt/ros/" in x for x in paths):
+        raise RuntimeError("Conflicting ROS library path in parent terminal")
+    print("STEP03_NATIVE_ROS_ENV",distro,lib,flush=True)
+    return ["env","ROS_DISTRO="+distro,"RMW_IMPLEMENTATION=rmw_fastrtps_cpp",
+            "LD_LIBRARY_PATH="+":".join([*paths,lib])]+sim_cmd
+
 def stop_group(child):
     # Signal only the sidecar first so its recorder can finalize metadata.
     if child.poll() is None:
@@ -58,6 +90,7 @@ def stop_group(child):
 
 def supervised_ros(command,sim_cmd,lab,out,manual=False):
     result={"shutdown":"NOT_STARTED","exit_code":None,"group_remaining":False}
+    sim_cmd=native_ros_command(command,lab,sim_cmd)
     with tempfile.TemporaryDirectory(prefix="bqros_",dir="/tmp") as ipc:
         args=command+["/usr/bin/python3",str(HERE/"trio_ros_sidecar.py"),"--ipc-dir",ipc,"--out",str(out)]
         if manual: args+=["--manual"]
