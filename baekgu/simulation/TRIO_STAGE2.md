@@ -57,3 +57,15 @@ In a third terminal with same environment:
 Stop publisher with Ctrl+C; expected dry-run output stop after 0.5 s. Other robots stay stop. No DDS/ROS runtime verified. Domain isolation is best effort and does not replace physical network isolation.
  
 Planned /{robot}/odom (nav_msgs/Odometry), TF frames {robot}/odom and {robot}/base_link, /{robot}/joint_states, rosbag2 capture; not implemented or published yet. Requested motion categories are not measured velocity tracking. Mixed linear/yaw, lateral or out-of-range input fails to stop. No ROS-to-physics bridge until gait qualification.
+
+## 2026-12-18 shutdown retry
+Operator second joint run: physics PASS, CLOSE_TIMEOUT_CLEANUP, exit -15, no remaining group, close_returned false. This is not normal shutdown. Root cause inside Kit remains unverified.
+Use a new run path, retain all previous output, reuse the exact converted asset directory only if hashes match the source joint summary and all conversions exited normally. This creates a symlink to the original assets; keep the original directory intact. It does not copy prior joint evidence or change the gate. New joint run is required. The default normal-close grace is now 120 s (20/60/120/180 selectable), independent of physics criteria. Headless is recommended for intermediate stages; no forced exit is counted as PASS.
+ 
+    OLD="$HOME/baekgu_runs/trio_XUyDw1"
+    RUN=$(mktemp -d "$HOME/baekgu_runs/trio_XXXXXX")
+    rmdir "$RUN"
+    python3 baekgu/simulation/run_trio_stage2.py prepare --run "$RUN" --reuse-prepared "$OLD"
+    python3 baekgu/simulation/run_trio_stage2.py joints --run "$RUN" --headless
+ 
+Proceed only after new execution.json PASS. No change to simulation script, motor caps, or previous-stage acceptance. No purchase or merge. Actual Kit shutdown still requires local verification.
