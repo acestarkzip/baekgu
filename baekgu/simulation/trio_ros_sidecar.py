@@ -48,6 +48,10 @@ def main():
     def callback(n,msg):
         vals=[msg.linear.x,msg.linear.y,msg.linear.z,msg.angular.x,msg.angular.y,msg.angular.z]
         vals=[v if math.isfinite(v) else None for v in vals]
+        # In Joy mode the local mapper is the sole expected Twist publisher.
+        # Detect graph-visible conflicting writers and send a stop request.
+        if a.joy and node.count_publishers(f"/{n}/cmd_vel")!=1:
+            vals=[0.]*6
         received[n]+=1
         send(sock,a.ipc_dir,"sim.sock",{"robot":n,"values":vals,"stamp":time.monotonic()})
     subs=[node.create_subscription(Twist,f"/{n}/cmd_vel",lambda m,n=n:callback(n,m),qos) for n in ROBOTS]
