@@ -31,16 +31,22 @@ def legacy_models(out):
             limit=j.find("limit")
             if j.get("type")!="revolute" or limit is None:
                 raise ValueError("Unexpected current URDF")
-            changed.append((j,dict(limit.attrib)))
+            changed.append((j.get("name"),list(j).index(limit),limit))
             j.set("type","continuous")
             j.remove(limit)
         if len(changed)!=12: raise ValueError("Expected 12 joints")
         dest=out/(name+"_legacy.urdf")
         tree.write(dest,encoding="utf-8",xml_declaration=True)
-        for j,attrib in changed:
+        # Restore the exact removed XML element, including its tail whitespace.
+        check=ET.parse(dest).getroot()
+        by_name={j.get("name"):j for j in check.findall("joint")}
+        for name_key,index,limit in changed:
+            j=by_name[name_key]
+            if j.get("type")!="continuous" or j.find("limit") is not None:
+                raise ValueError("Unexpected legacy joint structure")
             j.set("type","revolute")
-            ET.SubElement(j,"limit",attrib)
-        if ET.tostring(tree.getroot())!=before:
+            j.insert(index,limit)
+        if ET.tostring(check)!=before:
             raise ValueError("Unexpected non-limit model change")
         evidence[name]={"current_color_sha256":hashlib.sha256(source.read_bytes()).hexdigest(),
                         "legacy_sha256":hashlib.sha256(dest.read_bytes()).hexdigest()}
