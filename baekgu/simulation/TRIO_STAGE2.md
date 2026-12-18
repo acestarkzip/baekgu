@@ -87,3 +87,16 @@ unlocks stand; the normal joints -> stand -> balance -> gait gates remain unchan
 Require APP_CLOSE_RETURNED, exit 0, no remaining process group and status PASS.
 If the probe fails, preserve the tracebacks and do not repeat the full sweep.
 No Ubuntu runtime validation yet. No merge or purchase approval.
+
+## Full extension shutdown verification
+Operator close_probe on 8f52f01: PROCESS_EXITED, exit 0, group_remaining false,
+wall 6.25 s, physics PASS (probe only), close_returned false, status BLOCKED.
+STOP callback workaround eliminated the observed timeout on this probe.
+Isaac Sim 5.1 documents fast_shutdown=True by default, which can exit the
+process before Python executes the post-close marker. The new teardown sets
+/app/fastShutdown=False, checks the runtime setting, and retains skip_cleanup=False.
+This is a candidate fix, not a confirmed explanation of the installed binary.
+Use a fresh run with the same asset reuse source, test close_probe first.
+Only after its execution.json PASS run joints -> stand -> balance -> gait.
+No previous evidence promotion; no acceptance threshold changes.
+Reference: https://docs.isaacsim.omniverse.nvidia.com/5.1.0/py/source/extensions/isaacsim.simulation_app/docs/index.html
