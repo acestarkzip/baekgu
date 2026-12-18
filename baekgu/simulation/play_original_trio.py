@@ -3,6 +3,7 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 from pathlib import Path
 import sys
 
@@ -20,6 +21,7 @@ p.add_argument("--assets",type=Path,required=True)
 p.add_argument("--out",type=Path,required=True)
 p.add_argument("--speed",type=float,default=.15)
 p.add_argument("--steps",type=int,default=600)
+p.add_argument("--profile",choices=["raw","mild","medium"],default="raw")
 AppLauncher.add_app_launcher_args(p)
 a=p.parse_args()
 a.checkpoint=a.checkpoint.resolve()
@@ -43,6 +45,7 @@ sys.path.insert(0,str(ROOT))
 import isaac_lab  # noqa: F401
 from isaac_lab.flat_env_cfg import YertleFlatEnvCfg_PLAY
 from isaac_lab.rsl_rl_ppo_cfg import YertleFlatPPORunnerCfg
+from trio_smooth_metrics import filter_parameters
 
 def main():
     cfg=YertleFlatEnvCfg_PLAY()
@@ -82,6 +85,10 @@ def main():
         if isinstance(obs,tuple): obs=obs[0]
         robot=env.unwrapped.scene["robot"]
         dt=float(env.unwrapped.step_dt)
+        alpha, max_delta=filter_parameters(a.profile,dt,float(cfg.actions.joint_pos.scale))
+        sensor=env.unwrapped.scene["contact_forces"]
+        feet=[i for i,n in enumerate(sensor.body_names) if n.endswith("_shin")]
+        if len(feet)!=4: raise RuntimeError("Expected four shin contact bodies")
         start=robot.data.root_pos_w.detach().clone()
         max_v=torch.zeros(3,device=start.device)
         min_z=start[:,2].clone()
@@ -89,11 +96,20 @@ def main():
         sums=torch.zeros_like(max_v)
         resets=torch.zeros(3,dtype=torch.long,device=start.device)
         previous=None
+        applied=None
+        prev_v=None
+        prev_contact=None
+        acc_sq=torch.zeros_like(max_v)
+        raw_sums=torch.zeros_like(max_v)
+        tracking_sq=torch.zeros_like(max_v)
+        touchdowns=torch.zeros((3,4),dtype=torch.long,device=start.device)
+        nonshin_samples=torch.zeros(3,dtype=torch.long,device=start.device)
+        other=[i for i in range(len(sensor.body_names)) if i not in feet]
         count=0
         reason="completed"
         with (a.out/"trace.csv").open("x",newline="") as f:
             w=csv.writer(f)
-            w.writerow(["step","time_s","robot","x_m","y_m","z_m","vx_body_m_s","joint_speed_max_rad_s","tilt_deg","action_delta_rms","reset","cmd_x","cmd_y","cmd_yaw"])
+            w.writerow(["step","time_s","robot","x_m","y_m","z_m","vx_body_m_s","joint_speed_max_rad_s","tilt_deg","action_delta_rms","reset","cmd_x","cmd_y","cmd_yaw","raw_action_delta_rms","joint_accel_rms_rad_s2","shin_contacts","nonshin_contact"])
             with torch.inference_mode():
                 for step in range(1,a.steps+1):
                     if not app.is_running():
@@ -101,26 +117,45 @@ def main():
                     actions=policy(obs)
                     if not torch.isfinite(actions).all().item():
                         reason="nonfinite_action"; break
-                    delta=torch.zeros_like(max_v) if previous is None else (actions-previous).square().mean(dim=1).sqrt()
+                    raw_delta=torch.zeros_like(max_v) if previous is None else (actions-previous).square().mean(dim=1).sqrt()
                     previous=actions.clone()
-                    obs,_,done,_=env.step(actions)
+                    old=applied
+                    if a.profile=="raw":
+                        applied=actions
+                    else:
+                        if applied is None: applied=torch.zeros_like(actions)
+                        applied=applied+((actions-applied)*alpha).clamp(-max_delta,max_delta)
+                    delta=torch.zeros_like(max_v) if old is None else (applied-old).square().mean(dim=1).sqrt()
+                    obs,_,done,_=env.step(applied)
                     if isinstance(obs,tuple): obs=obs[0]
                     d=done.reshape(-1).bool()
                     pos=robot.data.root_pos_w
                     vx=robot.data.root_lin_vel_b[:,0]
-                    v=robot.data.joint_vel.abs().amax(dim=1)
+                    jv=robot.data.joint_vel
+                    v=jv.abs().amax(dim=1)
+                    accel_sq=torch.zeros_like(max_v) if prev_v is None else ((jv-prev_v)/dt).square().mean(dim=1)
+                    prev_v=jv.clone()
+                    force=sensor.data.net_forces_w.norm(dim=-1)
+                    contact=force[:,feet]>=1.
+                    nonshin=(force[:,other]>=1.).any(dim=1)
+                    if prev_contact is not None: touchdowns+=(contact & ~prev_contact).long()
+                    prev_contact=contact.clone()
                     tilt=torch.rad2deg(torch.acos((-robot.data.projected_gravity_b[:,2]).clamp(-1,1)))
                     command=env.unwrapped.command_manager.get_command("base_velocity")
-                    if not all(torch.isfinite(t).all().item() for t in (pos,vx,v,tilt,command)):
+                    if not all(torch.isfinite(t).all().item() for t in (pos,vx,v,tilt,command,force,accel_sq)):
                         reason="nonfinite_state"; break
                     resets+=d.long()
                     max_v=torch.maximum(max_v,v)
                     min_z=torch.minimum(min_z,pos[:,2])
                     max_tilt=torch.maximum(max_tilt,tilt)
                     sums+=delta
+                    raw_sums+=raw_delta
+                    acc_sq+=accel_sq
+                    tracking_sq+=(vx-command[:,0]).square()
+                    nonshin_samples+=nonshin.long()
                     count=step
                     for i,n in enumerate(NAMES):
-                        w.writerow([step,step*dt,n,*pos[i].tolist(),float(vx[i]),float(v[i]),float(tilt[i]),float(delta[i]),int(d[i]),*command[i].tolist()])
+                        w.writerow([step,step*dt,n,*pos[i].tolist(),float(vx[i]),float(v[i]),float(tilt[i]),float(delta[i]),int(d[i]),*command[i].tolist(),float(raw_delta[i]),float(accel_sq[i].sqrt()),int(contact[i].sum()),int(nonshin[i])])
                     if d.any().item():
                         reason="episode_reset"; break
                     if step%50==0:
@@ -131,10 +166,18 @@ def main():
             results[n]={"forward_world_x_m":float(robot.data.root_pos_w[i,0]-start[i,0]) if not resets[i].item() else None,
                 "max_sampled_joint_velocity_rad_s":float(max_v[i]),"min_sampled_root_height_m":float(min_z[i]),
                 "max_sampled_tilt_deg":float(max_tilt[i]),"mean_action_delta_rms":float(sums[i]/max(count,1)),
+                "raw_action_delta_rms":float(raw_sums[i]/max(count-1,1)),
+                "joint_accel_rms_rad_s2":float((acc_sq[i]/max(count-1,1)).sqrt()),
+                "velocity_tracking_rmse_m_s":float((tracking_sq[i]/max(count,1)).sqrt()),
+                "lateral_drift_m":float(robot.data.root_pos_w[i,1]-start[i,1]) if not resets[i].item() else None,
+                "shin_touchdowns":dict(zip([sensor.body_names[j] for j in feet],touchdowns[i].tolist())),
+                "nonshin_contact_samples":int(nonshin_samples[i]),
                 "resets":int(resets[i])}
         summary={"scope":"original PPO colored preview, not certification", "checkpoint":str(a.checkpoint),
             "checkpoint_sha256":hashlib.sha256(a.checkpoint.read_bytes()).hexdigest(),
             "assets":paths,"requested_forward_m_s":a.speed,"step_dt":dt,"steps":count,
+            "expected_steps":a.steps,"profile":a.profile,"filter_alpha":alpha,"max_action_delta":max_delta,
+            "contact_scope":"sampled net normal contact; shin proxy; no contact partner attribution",
             "reason":reason,"robots":results,"purchase":"HOLD","formal_status":"NOT_VERIFIED"}
         (a.out/"summary.json").write_text(json.dumps(summary,indent=2,allow_nan=False))
         print(json.dumps(summary,indent=2),flush=True)
