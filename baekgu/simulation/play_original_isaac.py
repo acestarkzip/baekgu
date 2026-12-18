@@ -19,13 +19,19 @@ p.add_argument("--assets",type=Path,required=True)
 p.add_argument("--out",type=Path,required=True)
 p.add_argument("--seconds",type=int,default=15)
 p.add_argument("--view",choices=["front","side","diagonal"],default="front")
-p.add_argument("--control",choices=["auto","keyboard"],default="auto")
+p.add_argument("--control",choices=["auto","keyboard","ros"],default="auto")
+p.add_argument("--ipc-dir",type=Path)
 AppLauncher.add_app_launcher_args(p)
 a=p.parse_args()
 out=a.out.resolve()
 paths={n:(a.assets/n/(n+".usd")).resolve() for n in ROBOTS}
-if out.exists() or ROOT==out or ROOT in out.parents or not all(x.is_file() for x in paths.values()) or not 5<=a.seconds<=(90 if a.control=="keyboard" else 30) or (a.headless and a.control=="keyboard"):
+if out.exists() or ROOT==out or ROOT in out.parents or not all(x.is_file() for x in paths.values()) or not 5<=a.seconds<=(90 if a.control!="auto" else 30) or (a.headless and a.control=="keyboard"):
     p.error("New external output, colored USDs, auto 5-30s or GUI keyboard 5-90s required")
+if a.control=="ros":
+    from trio_ros_ipc import isolated
+    isolated()
+    if a.ipc_dir is None: p.error("ROS mode requires private IPC directory")
+elif a.ipc_dir is not None: p.error("--ipc-dir only for ROS mode")
 geo=Geometry()
 out.mkdir(parents=True)
 app=AppLauncher(a).app
@@ -36,6 +42,10 @@ from isaaclab.actuators import ImplicitActuatorCfg
 from isaaclab.sensors import ContactSensor, ContactSensorCfg
 sys.path.insert(0,str(ROOT))
 from isaac_lab.yertle_cfg import YERTLE_CFG
+if a.control=="ros":
+    from trio_isaac_ros import SimIPC, enable, graph
+    enable(app)
+ros_ipc=None
 
 def angles(q):
     w,x,y,z=q
@@ -46,6 +56,7 @@ def angles(q):
 def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def run():
+    global ros_ipc
     sim_cfg=su.SimulationCfg(dt=DT,device=a.device)
     sim_cfg.physx.enable_external_forces_every_iteration=True
     sim=su.SimulationContext(sim_cfg)
@@ -69,7 +80,10 @@ def run():
              stiffness=25.,damping=.5,effort_limit_sim=3.,velocity_limit_sim=10.)
         robots[n]=Articulation(cfg)
         sensors[n]=ContactSensor(ContactSensorCfg(prim_path=f"/World/{n}/.*",update_period=0.,history_length=0))
-        controllers[n]=OperatorGait(geo) if a.control=="keyboard" else Adapter(geo)
+        controllers[n]=OperatorGait(geo) if a.control!="auto" else Adapter(geo)
+    if a.control=="ros":
+        graph()
+        ros_ipc=SimIPC(a.ipc_dir)
     sim.reset()
     for n,r in robots.items():
         names=list(r.joint_names); bodies=list(sensors[n].body_names)
@@ -144,15 +158,16 @@ def run():
             amp=u*u*(3.-2.*u)
             if step%4==0:
                 requested=keyboard.advance().tolist() if keyboard is not None and t>=1. else [0.,0.,0.]
+                ros_requests=ros_ipc.tick(enabled=t>=1.) if ros_ipc is not None else None
                 for n,r in robots.items():
                     m=meta[n]; roll,pitch,_=angles(r.data.root_quat_w[0].tolist())
                     try:
-                        if keyboard is None:
+                        if a.control=="auto":
                             vals=controllers[n].targets(max(0.,t-1.)*.7*360,amp,roll,pitch)
                         else:
                             selected=n in operator["selected"]
-                            commands[n]=[float(v)*operator["speed"] for v in requested] if selected else [0.,0.,0.]
-                            poses[n]=operator["pose"].copy() if selected else [0.,0.,0.]
+                            commands[n]=ros_requests[n] if ros_requests is not None else ([float(v)*operator["speed"] for v in requested] if selected else [0.,0.,0.])
+                            poses[n]=[0.,0.,0.] if ros_requests is not None else (operator["pose"].copy() if selected else [0.,0.,0.])
                             vals=controllers[n].tick(commands[n],poses[n],roll,pitch)
                             vx,vy,wz=commands[n]
                             kind="stop" if max(abs(vx),abs(vy),abs(wz))<1e-6 else ("forward" if vx>0 else "backward") if abs(vx)>=max(abs(vy),abs(wz)) else "lateral" if abs(vy)>=abs(wz) else "turn"
@@ -167,7 +182,7 @@ def run():
                 m["q"]=m["q"]+(m["goal"]-m["q"]).clamp(-4.*DT,4.*DT)
                 r.set_joint_position_target(m["q"])
                 r.write_data_to_sim()
-            sim.step(render=(not a.headless and step%4==0))
+            sim.step(render=(step%4==0 and (not a.headless or ros_ipc is not None)))
             count=step+1
             positions={}
             for n,r in robots.items():
@@ -218,33 +233,35 @@ def run():
                 if t>=a.seconds/2 and n not in late_start: late_start[n]=x
                 if n in late_start: d["late_forward_m"]=x-late_start[n]
                 w.writerow([count,count*DT,n,x,y,z,roll,pitch,speed,len(contact),int(nonshin),acc,proxy,
-                            json.dumps(dict(zip(m["names"],m["q"][0].tolist()))),json.dumps(dict(zip(m["names"],q[0].tolist()))),math.degrees(yaw),body_delta,heading_sum[n],json.dumps(commands[n] if keyboard is not None else [amp,0.,0.]),json.dumps(poses[n])])
+                            json.dumps(dict(zip(m["names"],m["q"][0].tolist()))),json.dumps(dict(zip(m["names"],q[0].tolist()))),math.degrees(yaw),body_delta,heading_sum[n],json.dumps(commands[n] if a.control!="auto" else [amp,0.,0.]),json.dumps(poses[n])])
                 if z<.12 or abs(roll)>45 or abs(pitch)>45 or nonshin:
                     stop=stop or n+":fall_or_nonshin_contact"
                 if ((q<m["lo"]-.02)|(q>m["hi"]+.02)).any().item(): stop=stop or n+":joint_limit"
             if any(math.dist(positions[n],positions[k])<.35 for i,n in enumerate(ROBOTS) for k in ROBOTS[i+1:] if n in positions and k in positions):
                 stop=stop or "inter_robot_separation"
+            if ros_ipc is not None and count%8==0 and not stop:
+                ros_ipc.telemetry(robots,controllers,commands,count*DT)
             if count%200==0:
                 f.flush()
                 print("ISAAC_ORIGINAL",count*DT,{n:round(d["forward_m"] or 0.,3) for n,d in data.items()},flush=True)
             if stop: break
-            if not a.headless: time.sleep(max(0.,wall+count*DT-time.monotonic()))
+            if not a.headless or ros_ipc is not None: time.sleep(max(0.,wall+count*DT-time.monotonic()))
     for n,d in data.items():
         d["joint_accel_rms_rad_s2"]=math.sqrt(d.pop("joint_accel_sum")/max(1,d["samples"]-1))
-        d["command_ticks"]=command_counts[n] if keyboard is not None else None
+        d["command_ticks"]=command_counts[n] if a.control!="auto" else None
         d["screen_pass"]=bool(not stop and count==steps and d["samples"]==steps and
             d["max_abs_joint_velocity_rad_s"]<=10.1 and d["max_tilt_deg"]<=25 and
             d["nonshin_contact_samples"]==0 and d["forward_m"] is not None and d["forward_m"]>=.03*(a.seconds-2) and
             d.get("late_forward_m",0.)>=.03*a.seconds/2 and min(d["shin_touchdowns"].values())>=2 and
             d.get("body_forward_m",0.)>=.03*(a.seconds-2))
-        if keyboard is not None:
+        if a.control!="auto":
             # Interactive smoke measures bounded execution, not directional qualification.
             d["screen_pass"]=bool(not stop and count==steps and d["samples"]==steps and
                 d["max_abs_joint_velocity_rad_s"]<=10.1 and d["max_tilt_deg"]<=25 and d["nonshin_contact_samples"]==0)
-    summary={"status":"PASS" if all(d["screen_pass"] for d in data.values()) and (keyboard is None or any(sum(v for k,v in counts.items() if k!="stop") for counts in command_counts.values())) else "FAIL",
+    summary={"status":"PASS" if all(d["screen_pass"] for d in data.values()) and (a.control=="auto" or any(sum(v for k,v in counts.items() if k!="stop") for counts in command_counts.values())) else "FAIL",
              "scope":"exploratory Isaac Sim original waveform with current URDF IK; not formal qualification",
              "stop":stop,"steps":count,"expected_steps":steps,"dt":DT,"spawn_height_m":geo.spawn_z,
-             "camera_view":a.view,"control":a.control,"screen_type":"interactive_bounded_smoke_not_direction_validation" if keyboard is not None else "forward_preview", "heading_convention":"URDF front shoulders at positive local X; body_forward_m integrates planar displacement projected onto mid-step yaw",
+             "camera_view":a.view,"control":a.control,"screen_type":"ros_physics_smoke_not_dds_validation" if ros_ipc is not None else ("interactive_bounded_smoke_not_direction_validation" if keyboard is not None else "forward_preview"),"ipc_state_packets_sent":ros_ipc.sent if ros_ipc is not None else None, "heading_convention":"URDF front shoulders at positive local X; body_forward_m integrates planar displacement projected onto mid-step yaw",
              "effort_limit_sim_Nm":3.,"velocity_limit_sim_rad_s":10.,"pd_proxy_not_actual_torque":True,
              "assets":{n:{str(f.relative_to(path.parent)):digest(f) for f in sorted(path.parent.rglob("*")) if f.is_file()} for n,path in paths.items()},
              "robots":data,"formal_status":"NOT_VERIFIED","purchase":"HOLD"}
@@ -255,6 +272,7 @@ def run():
 if __name__=="__main__":
     try: ok=run()
     finally:
+        if ros_ipc is not None: ros_ipc.close()
         context=su.SimulationContext.instance()
         if context is not None and hasattr(context,"_disable_app_control_on_stop_handle"):
             context._disable_app_control_on_stop_handle=True
