@@ -32,6 +32,24 @@ jobs:
           spec.loader.exec_module(mod)
           with tempfile.TemporaryDirectory() as d:
               root = Path(d)
+              assert "Missing" in mod.prior_error(root, "joints", "control")
+              prior = root/"joints"
+              prior.mkdir()
+              (prior/"summary.json").write_text("{}")
+              assert "execution.json" in mod.prior_error(root, "joints", "control")
+              import json
+              summary = {"mode":"joints","status":"PASS","identity":{"variant":"control"},
+                         "completed_cases":1,"expected_cases":1}
+              (prior/"summary.json").write_text(json.dumps(summary))
+              record = {"status":"PASS","physics":"PASS","shutdown":"PROCESS_EXITED",
+                        "exit_code":0,"group_remaining":False,"close_returned":True,
+                        "summary_sha256":mod.digest(prior/"summary.json")}
+              (prior/"execution.json").write_text(json.dumps(record))
+              assert mod.prior_error(root,"joints","control") is None
+              assert mod.prior_error(root,"joints","solver")
+              (prior/"summary.json").write_text(json.dumps(summary)+" ")
+              assert mod.prior_error(root,"joints","control")
+              assert not (root/"stand").exists()
               ok = mod.run_child([sys.executable, "-c", "print('ok')"], root, root/"ok.log", 5)
               assert mod.clean(ok), ok
               blocked = mod.run_child([sys.executable, "-c", "import time; time.sleep(30)"], root, root/"blocked.log", .5)
