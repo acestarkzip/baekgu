@@ -31,6 +31,7 @@ def main():
     node=rclpy.create_node("baekgu_trio_ros_adapter")
     sock=bind(a.ipc_dir,"ros.sock")
     qos=QoSProfile(depth=1,reliability=ReliabilityPolicy.RELIABLE,durability=DurabilityPolicy.VOLATILE)
+    joints={n:node.create_publisher(JointState,f"/{n}/joint_states",10) for n in ROBOTS}
     odom={n:node.create_publisher(Odometry,f"/{n}/odom",10) for n in ROBOTS}
     control={n:node.create_publisher(String,f"/{n}/control_state",10) for n in ROBOTS}
     tf=TransformBroadcaster(node)
@@ -59,7 +60,7 @@ def main():
         evidence["clock_last"]=t; evidence["clock"]+=1
     def joint_cb(n,m):
         evidence["joint_states"][n]+=1
-        evidence["joint_names_ok"][n]=(len(m.name)==12 and set(m.name)==expected and len(m.position)==12 and all(math.isfinite(x) for x in m.position))
+        evidence["joint_names_ok"][n]=(len(m.name)==12 and set(m.name)==expected and len(m.position)==12 and len(m.velocity)==12 and len(m.effort)==0 and all(math.isfinite(x) for x in (*m.position,*m.velocity)))
     def odom_cb(n,m):
         if m.header.frame_id==n+"/odom" and m.child_frame_id==n+"/base_link":
             evidence["odom"][n]+=1
@@ -82,6 +83,17 @@ def main():
     def publish(packet):
         ts=stamp(packet["sim_time"]); transforms=[]
         for n,d in packet["robots"].items():
+            j=JointState()
+            j.header.stamp=ts
+            j.header.frame_id=n+"/base_link"
+            j.name=d["joint_names"]
+            j.position=d["joint_position"]
+            j.velocity=d["joint_velocity"]
+            if len(j.name)!=12 or set(j.name)!=expected or len(j.position)!=12 or len(j.velocity)!=12 or not all(math.isfinite(v) for v in (*j.position,*j.velocity)):
+                raise RuntimeError(f"{n}: invalid live GPU joint data")
+            # JointState permits empty effort when unavailable. Never fake force values.
+            j.effort=[]
+            joints[n].publish(j)
             m=Odometry(); m.header.stamp=ts; m.header.frame_id=n+"/odom"; m.child_frame_id=n+"/base_link"
             x,y,z=d["position"]; w,qx,qy,qz=d["quat_wxyz"]
             m.pose.pose.position.x=x; m.pose.pose.position.y=y; m.pose.pose.position.z=z
@@ -165,6 +177,7 @@ def main():
         passed=(not a.manual and error is None and len(phases)==3 and all(x["pass"] for x in phases) and bag_ok and telemetry_ok)
         result={"status":"PASS" if passed else "NOT_VERIFIED" if a.manual and not error else "FAIL",
                 "scope":"DDS isolation and watchdog smoke; odom is simulated ground truth, TF base frames only",
+                "joint_state_source":"Isaac Lab live GPU position and velocity via IPC; effort unavailable",
                 "error":error,"manual":a.manual,"packets":packets,"latest_sim_time":latest_sim,
                 "received_cmd_vel":received,"telemetry":evidence,"tests":phases,"bag_counts":counts,
                 "bag_ok":bag_ok,"bag_exit_code":bag.returncode,"bag_forced":bag_forced,"telemetry_ok":telemetry_ok,"formal_status":"NOT_VERIFIED","purchase":"HOLD"}
