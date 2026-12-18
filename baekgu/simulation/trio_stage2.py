@@ -310,6 +310,16 @@ if __name__=="__main__":
                 raise RuntimeError("Unsupported STOP callback API; shutdown not certified")
             context._disable_app_control_on_stop_handle=True
             print("STOP_RENDER_CALLBACK_DISABLED_FOR_SHUTDOWN",flush=True)
+        # Isaac Sim 5.1 defaults to fastShutdown=True, which can terminate
+        # Python before close returns. Require full extension teardown.
+        import carb
+        settings=carb.settings.get_settings()
+        app.set_setting("/app/fastShutdown",False)
+        if isinstance(getattr(app,"config",None),dict):
+            app.config["fast_shutdown"]=False
+        if settings.get("/app/fastShutdown") is not False:
+            raise RuntimeError("Could not disable fast shutdown")
+        print("FULL_EXTENSION_SHUTDOWN_REQUESTED",flush=True)
         # No Replicator capture/workflows in this test; retain full Kit cleanup.
         faulthandler.dump_traceback_later(30,repeat=True)
         try:
