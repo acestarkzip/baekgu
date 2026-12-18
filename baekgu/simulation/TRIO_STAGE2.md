@@ -69,3 +69,21 @@ Use a new run path, retain all previous output, reuse the exact converted asset 
     python3 baekgu/simulation/run_trio_stage2.py joints --run "$RUN" --headless
  
 Proceed only after new execution.json PASS. No change to simulation script, motor caps, or previous-stage acceptance. No purchase or merge. Actual Kit shutdown still requires local verification.
+
+## STOP callback diagnosis and close-only probe
+Latest operator run: joint sweep physics PASS; four 30 s traceback dumps inside
+SimulationContext._app_control_on_stop_handle_fn -> render, called by SimulationApp.close.
+120 s close timeout; exit -15; group_remaining false. Keep this evidence blocked.
+Before close, set the existing instance's _disable_app_control_on_stop_handle flag
+only at teardown, after measurements are complete; do not change the installed SDK.
+This private API workaround is version-sensitive. Full Kit cleanup remains enabled.
+Run close_probe in a fresh run with verified reused assets. It initializes the same
+three fixed articulations and advances 120 steps, then tries the normal close.
+Its PASS is a shutdown diagnostic only, not a 36-joint or G01 PASS. It never
+unlocks stand; the normal joints -> stand -> balance -> gait gates remain unchanged.
+ 
+    python3 baekgu/simulation/run_trio_stage2.py close_probe --run "$RUN" --headless
+ 
+Require APP_CLOSE_RETURNED, exit 0, no remaining process group and status PASS.
+If the probe fails, preserve the tracebacks and do not repeat the full sweep.
+No Ubuntu runtime validation yet. No merge or purchase approval.
