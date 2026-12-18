@@ -20,7 +20,7 @@ def group_exists(pid):
     try: os.killpg(pid,0); return True
     except ProcessLookupError: return False
 
-def run_child(cmd,cwd,log,deadline_s,summary=None):
+def run_child(cmd,cwd,log,deadline_s,summary=None,close_grace_s=120):
     record={"shutdown":"UNKNOWN"}
     with log.open("xb") as f, log.open("rb") as reader:
         child=subprocess.Popen(cmd,cwd=cwd,stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
@@ -36,8 +36,9 @@ def run_child(cmd,cwd,log,deadline_s,summary=None):
                     try:
                         if json.loads(summary.read_text())["status"] in ("PASS","FAIL"):
                             completed=time.monotonic()
+                            print(f"RESULT_SAVED; allowing {close_grace_s}s for normal shutdown",flush=True)
                     except (OSError,ValueError,KeyError): pass
-                if completed is not None and time.monotonic()-completed>20:
+                if completed is not None and time.monotonic()-completed>close_grace_s:
                     record["shutdown"]="CLOSE_TIMEOUT_CLEANUP"; break
                 if time.monotonic()-start>deadline_s:
                     record["shutdown"]="RUN_TIMEOUT_CLEANUP"; break
@@ -56,7 +57,8 @@ def run_child(cmd,cwd,log,deadline_s,summary=None):
                         if not group_exists(child.pid): break
                         time.sleep(.1)
                     if not group_exists(child.pid): break
-            record.update(group_remaining=group_exists(child.pid),exit_code=child.poll())
+            record.update(group_remaining=group_exists(child.pid),exit_code=child.poll(),
+                          close_grace_s=close_grace_s,wall_seconds=round(time.monotonic()-start,2))
             data=reader.read()
             if data: print(data.decode(errors="replace"),end="",flush=True)
     return record
@@ -85,6 +87,36 @@ def prior_error(run, previous, variant):
         return f"{previous}: invalid evidence; preserve files and use a new run."
     return None
 
+def reuse_prepared(source, dest):
+    """Reuse exact original asset paths, never copy or promote prior physics results."""
+    source=source.resolve()
+    if dest.exists() or source==dest or source in dest.parents:
+        raise ValueError("New independent run directory required")
+    prep=json.loads((source/"prepare.json").read_text())
+    summary=json.loads((source/"joints"/"summary.json").read_text())
+    if set(prep)!=set(NAMES) or not all(clean(x) for x in prep.values()):
+        raise ValueError("Source conversion not verified")
+    if summary["mode"]!="joints" or summary["status"]!="PASS":
+        raise ValueError("Source joint physics evidence not PASS")
+    expected=summary["identity"]["assets"]
+    actual={}
+    for n in NAMES:
+        folder=source/"assets"/n
+        if not (folder/f"{n}.usd").is_file():
+            raise ValueError(f"Missing {n} USD")
+        actual[n]={str(f.relative_to(folder)):digest(f)
+                   for f in sorted(folder.rglob("*")) if f.is_file()}
+    if actual!=expected:
+        raise ValueError("Source asset hash mismatch")
+    dest.mkdir(parents=True,exist_ok=False)
+    (dest/"assets").symlink_to((source/"assets").resolve(),target_is_directory=True)
+    (dest/"prepare.json").write_text(json.dumps(prep,indent=2))
+    (dest/"reuse.json").write_text(json.dumps({"source":str(source),
+        "source_prepare_sha256":digest(source/"prepare.json"),
+        "source_joint_summary_sha256":digest(source/"joints"/"summary.json"),
+        "assets":actual,"prior_physics_promoted":False},indent=2))
+    print("TRIO_PREPARE PASS (verified asset reuse only)",flush=True)
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("stage",choices=["prepare","joints","stand","balance","gait"])
@@ -93,7 +125,10 @@ def main():
     p.add_argument("--variant",choices=["control","solver"],default="control")
     p.add_argument("--trials",type=int,choices=[1,10],default=10)
     p.add_argument("--headless",action="store_true")
+    p.add_argument("--reuse-prepared",type=Path,help="prepare only: reuse hashed assets from previous joint physics PASS")
+    p.add_argument("--close-grace",type=int,choices=[20,60,120,180],default=120)
     a=p.parse_args()
+    if a.reuse_prepared and a.stage!="prepare": p.error("--reuse-prepared only applies to prepare")
     run=a.run.resolve(); lab=a.lab.resolve()
     if ROOT==run or ROOT in run.parents or not (lab/"isaaclab.sh").is_file():
         p.error("External run dir and existing Isaac Lab required")
@@ -112,6 +147,10 @@ def main():
         launcher=["bash",str(lab/"isaaclab.sh"),"-p"]
         if a.stage=="prepare":
             if run.exists(): p.error(f"Run already exists: {run}; choose a new run path")
+            if a.reuse_prepared:
+                try: reuse_prepared(a.reuse_prepared,run)
+                except (OSError,ValueError,KeyError,TypeError) as exc: p.error(str(exc))
+                return 0
             run.mkdir(parents=True,exist_ok=False)
             models=run/"models"; assets=run/"assets"; assets.mkdir()
             r=subprocess.run([sys.executable,str(HERE/"generate_colors.py"),"--color","all","--out",str(models)],check=True)
@@ -143,7 +182,7 @@ def main():
                       "--mode",a.stage,"--variant",a.variant,"--trials",str(a.trials)]
         if prev: cmd+=["--prior",str(run/prev)]
         if a.headless: cmd+=["--headless"]
-        rec=run_child(cmd,lab,run/f"{a.stage}.log",1800,out/"summary.json")
+        rec=run_child(cmd,lab,run/f"{a.stage}.log",1800,out/"summary.json",a.close_grace)
         out.mkdir(exist_ok=True)
         rec["close_returned"]="APP_CLOSE_RETURNED" in (run/f"{a.stage}.log").read_text(errors="replace")
         rec["physics"]="INCOMPLETE"
