@@ -135,7 +135,7 @@ def reuse_prepared(source, dest):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("stage",choices=["prepare","joints","stand","balance","gait"])
+    p.add_argument("stage",choices=["prepare","close_probe","joints","stand","balance","gait"])
     p.add_argument("--run",type=Path,required=True)
     p.add_argument("--lab",type=Path,default=Path.home()/"nvidia_dli/IsaacLab")
     p.add_argument("--variant",choices=["control","solver"],default="control")
@@ -205,7 +205,7 @@ def main():
         try:
             summary=json.loads((out/"summary.json").read_text())
             rec["summary_sha256"]=digest(out/"summary.json")
-            expected={"joints":1,"stand":a.trials,"balance":4,"gait":1}[a.stage]
+            expected={"close_probe":1,"joints":1,"stand":a.trials,"balance":4,"gait":1}[a.stage]
             valid=summary["mode"]==a.stage and summary["identity"]["variant"]==a.variant and summary["completed_cases"]==expected and summary["expected_cases"]==expected
             rec["physics"]="PASS" if valid and summary["status"]=="PASS" else "FAIL" if summary["status"]=="FAIL" else "INCOMPLETE"
         except (OSError,ValueError,KeyError): pass
