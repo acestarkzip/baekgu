@@ -143,7 +143,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install pybullet==3.2.7
+      - run: python -m pip install numpy==1.26.4 pybullet==3.2.7
       - name: Exercise historical PyBullet path (not locomotion certification)
         run: |
           OUT=$(mktemp -d)
