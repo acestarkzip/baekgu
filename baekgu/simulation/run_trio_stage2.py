@@ -21,6 +21,18 @@ def group_exists(pid):
     except ProcessLookupError: return False
 
 def run_child(cmd,cwd,log,deadline_s,summary=None,close_grace_s=120):
+    # Keep subsequent Ctrl+C from interrupting process-group cleanup.
+    interrupted=False
+    def request_stop(signum, frame):
+        nonlocal interrupted
+        interrupted=True
+    old_handler=signal.signal(signal.SIGINT,request_stop)
+    try:
+        return _run_child(cmd,cwd,log,deadline_s,summary,close_grace_s,lambda:interrupted)
+    finally:
+        signal.signal(signal.SIGINT,old_handler)
+
+def _run_child(cmd,cwd,log,deadline_s,summary,close_grace_s,interrupted):
     record={"shutdown":"UNKNOWN"}
     with log.open("xb") as f, log.open("rb") as reader:
         child=subprocess.Popen(cmd,cwd=cwd,stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
@@ -30,6 +42,10 @@ def run_child(cmd,cwd,log,deadline_s,summary=None,close_grace_s=120):
             while True:
                 data=reader.read()
                 if data: print(data.decode(errors="replace"),end="",flush=True)
+                if interrupted():
+                    record["shutdown"]="INTERRUPTED"
+                    print("INTERRUPTED; cleaning only this process group",flush=True)
+                    break
                 if child.poll() is not None:
                     record["shutdown"]="PROCESS_EXITED"; break
                 if summary and summary.exists() and completed is None:
