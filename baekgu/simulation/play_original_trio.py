@@ -17,6 +17,7 @@ ROOT=Path(__file__).resolve().parents[2]
 NAMES=("baekgu","hwanggu","heukgu")
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument("--checkpoint",type=Path,required=True)
+p.add_argument("--policy-task",choices=["flat","rough","student"],help="Opt-in STEP05 original task and capped simulation profile")
 p.add_argument("--assets",type=Path,required=True)
 p.add_argument("--out",type=Path,required=True)
 p.add_argument("--speed",type=float,default=.15)
@@ -36,6 +37,11 @@ if a.out.exists() or a.out==ROOT or ROOT in a.out.parents:
 paths=[str((a.assets/n/(n+".usd")).resolve()) for n in NAMES]
 if not all(Path(x).is_file() for x in paths):
     p.error("Three color USDs required, converted with upstream merge-joints option")
+if a.policy_task and (a.profile!="raw" or a.physics_config!="original" or a.steps!=600 or a.speed!=.15):
+    p.error("STEP05 uses raw 600 steps at .15 m/s; no profile sweeps")
+if a.policy_task:
+    from step05_policy_cfg import verify_weights
+    verified_sha=verify_weights(a.checkpoint,a.policy_task)
 a.out.mkdir(parents=True)
 app=AppLauncher(a).app
 
@@ -50,7 +56,14 @@ from trio_smooth_metrics import filter_parameters, assess
 from trio_forward_cfg import apply_forward_v1
 
 def main():
-    cfg=YertleFlatEnvCfg_PLAY()
+    if a.policy_task:
+        from step05_policy_cfg import configuration, assets_identity, PROFILE
+        cfg,agent,gymid,Runner=configuration(a.policy_task,play=True)
+    else:
+        cfg=YertleFlatEnvCfg_PLAY()
+        agent=YertleFlatPPORunnerCfg()
+        gymid="Isaac-Velocity-Flat-Yertle-Play-v0"
+        Runner=OnPolicyRunner
     if a.physics_config=="forward_v1":
         if a.profile!="raw": raise ValueError("Refined policy must first be evaluated without filtering")
         cfg=apply_forward_v1(cfg)
@@ -79,12 +92,11 @@ def main():
     cfg.episode_length_s=max(cfg.episode_length_s,a.steps*cfg.sim.dt*cfg.decimation+2.)
     cfg.viewer.eye=(4.5,4.5,2.6)
     cfg.viewer.lookat=(0.,0.,.2)
-    agent=YertleFlatPPORunnerCfg()
-    env=gym.make("Isaac-Velocity-Flat-Yertle-Play-v0",cfg=cfg)
+    env=gym.make(gymid,cfg=cfg)
     env=RslRlVecEnvWrapper(env,clip_actions=getattr(agent,"clip_actions",None))
     try:
-        runner=OnPolicyRunner(env,agent.to_dict(),log_dir=None,device=agent.device)
-        runner.load(str(a.checkpoint))
+        runner=Runner(env,agent.to_dict(),log_dir=None,device=agent.device)
+        runner.load(str(a.checkpoint),load_optimizer=False) if a.policy_task else runner.load(str(a.checkpoint))
         policy=runner.get_inference_policy(device=env.unwrapped.device)
         obs=env.get_observations()
         if isinstance(obs,tuple): obs=obs[0]
@@ -95,9 +107,11 @@ def main():
         feet=[i for i,n in enumerate(sensor.body_names) if n.endswith("_shin")]
         if len(feet)!=4: raise RuntimeError("Expected four shin contact bodies")
         start=robot.data.root_pos_w.detach().clone()
+        z_offset=env.unwrapped.scene.env_origins[:,2] if a.policy_task=="rough" else torch.zeros_like(start[:,2])
+        action_shape=None
         midpoint=None
         max_v=torch.zeros(3,device=start.device)
-        min_z=start[:,2].clone()
+        min_z=start[:,2].clone()-z_offset
         max_tilt=torch.zeros_like(max_v)
         sums=torch.zeros_like(max_v)
         resets=torch.zeros(3,dtype=torch.long,device=start.device)
@@ -122,6 +136,9 @@ def main():
                     if not app.is_running():
                         reason="window_closed"; break
                     actions=policy(obs)
+                    action_shape=list(actions.shape)
+                    if action_shape!=[3,12]:
+                        reason="unexpected_action_shape"; break
                     if not torch.isfinite(actions).all().item():
                         reason="nonfinite_action"; break
                     raw_delta=torch.zeros_like(max_v) if previous is None else (actions-previous).square().mean(dim=1).sqrt()
@@ -156,7 +173,7 @@ def main():
                         reason="nonfinite_state"; break
                     resets+=d.long()
                     max_v=torch.maximum(max_v,v)
-                    min_z=torch.minimum(min_z,pos[:,2])
+                    min_z=torch.minimum(min_z,pos[:,2]-z_offset)
                     max_tilt=torch.maximum(max_tilt,tilt)
                     sums+=delta
                     raw_sums+=raw_delta
@@ -193,7 +210,14 @@ def main():
             "contact_scope":"sampled net normal contact; shin proxy; no contact partner attribution",
             "reason":reason,"robots":results,"purchase":"HOLD","formal_status":"NOT_VERIFIED"}
         summary["screening_failures"]=assess(summary)
-        if a.physics_config=="forward_v1":
+        if a.policy_task:
+            summary.update(policy_task=a.policy_task,step05_profile=PROFILE,asset_identity=assets_identity(a.assets.resolve()),
+                sampled_action_shape=action_shape,effort_limit_sim_Nm=3.,velocity_limit_sim_rad_s=10.,
+                height_reference="terrain env origin" if a.policy_task=="rough" else "world ground",
+                scope="STEP05 raw original policy exploratory forward screen; not ROS control or hardware certification")
+            if summary["checkpoint_sha256"]!=verified_sha: summary["screening_failures"].append("checkpoint changed during run")
+            if a.policy_task=="rough": summary["screening_failures"].append("rough preview diagnostic only; no terrain-specific qualification")
+        if a.physics_config=="forward_v1" or a.policy_task:
             from trio_smooth_metrics import sustained_failures
             summary["screening_failures"]+=sustained_failures(summary)
         summary["development_screen"]="PASS" if not summary["screening_failures"] else "FAIL"
