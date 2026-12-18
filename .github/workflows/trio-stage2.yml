@@ -1,0 +1,173 @@
+name: TRIO stage 2 static checks
+on:
+  push:
+    branches: [feat/baekgu-trio-stage2]
+  pull_request:
+    branches: [feat/baekgu-colors-g01]
+    paths:
+      - 'baekgu/simulation/trio_stage2.py'
+      - 'baekgu/simulation/play_original_trio.py'
+      - 'baekgu/simulation/original_yertle_gait.py'
+      - 'baekgu/simulation/yertle_isaac_ik.py'
+      - 'baekgu/simulation/yertle_operator.py'
+      - 'baekgu/simulation/trio_ros_*.py'
+      - 'baekgu/simulation/trio_joy_*.py'
+      - 'baekgu/simulation/step05_policy_cfg.py'
+      - 'baekgu/simulation/run_step05_policy.py'
+      - 'baekgu/simulation/train_step05_policy.py'
+      - 'baekgu/simulation/trio_isaac_ros.py'
+      - 'baekgu/simulation/play_original_isaac.py'
+      - 'baekgu/simulation/run_original_isaac.py'
+      - 'baekgu/simulation/replay_legacy_yertle.py'
+      - 'baekgu/simulation/trio_forward_cfg.py'
+      - 'baekgu/simulation/train_forward_trio.py'
+      - 'baekgu/simulation/run_forward_refine.py'
+      - 'baekgu/simulation/compare_original_trio.py'
+      - 'baekgu/simulation/trio_smooth_metrics.py'
+      - 'baekgu/simulation/run_trio_stage2.py'
+      - 'baekgu/control/trio_ros_contract.py'
+      - '.github/workflows/trio-stage2.yml'
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run pure Python checks (not Isaac or DDS)
+        run: |
+          python3 -m py_compile baekgu/simulation/step05_policy_cfg.py baekgu/simulation/run_step05_policy.py baekgu/simulation/train_step05_policy.py baekgu/simulation/trio_joy_router.py baekgu/simulation/trio_joy_ros.py baekgu/simulation/trio_ros_ipc.py baekgu/simulation/trio_isaac_ros.py baekgu/simulation/trio_ros_sidecar.py baekgu/simulation/trio_ros_launch.py baekgu/simulation/yertle_operator.py baekgu/simulation/yertle_isaac_ik.py baekgu/simulation/play_original_isaac.py baekgu/simulation/run_original_isaac.py baekgu/simulation/original_yertle_gait.py baekgu/simulation/replay_legacy_yertle.py baekgu/simulation/trio_forward_cfg.py baekgu/simulation/train_forward_trio.py baekgu/simulation/run_forward_refine.py baekgu/simulation/compare_original_trio.py baekgu/simulation/trio_smooth_metrics.py baekgu/simulation/play_original_trio.py baekgu/simulation/trio_stage2.py baekgu/simulation/run_trio_stage2.py baekgu/control/trio_ros_contract.py
+          python3 baekgu/simulation/original_yertle_gait.py
+          python3 baekgu/simulation/yertle_isaac_ik.py
+          python3 baekgu/simulation/yertle_operator.py
+          python3 baekgu/simulation/trio_ros_ipc.py
+          python3 baekgu/simulation/trio_joy_router.py
+          python3 baekgu/simulation/step05_policy_cfg.py
+          python3 - <<'PY'
+          import sys, tempfile
+          from pathlib import Path
+          sys.path.insert(0, 'baekgu/simulation')
+          from run_step05_policy import inventory
+          with tempfile.TemporaryDirectory() as d:
+              p=Path(d); (p/'model_9.pt').write_bytes(b'a'); (p/'model_10.pt').write_bytes(b'b')
+              r=inventory(p); assert r['runs'][0]['latest'].endswith('model_10.pt') and r['runs'][0]['count']==2
+              assert not r['automatic_training']
+          PY
+          python3 baekgu/simulation/trio_smooth_metrics.py
+          python3 baekgu/control/trio_ros_contract.py
+          python3 baekgu/control/experimental_gait.py
+          python3 - <<'PY'
+          import importlib.util
+          import sys
+          import tempfile
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location("supervisor", "baekgu/simulation/run_trio_stage2.py")
+          mod = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+          with tempfile.TemporaryDirectory() as d:
+              root = Path(d)
+              assert "Missing" in mod.prior_error(root, "joints", "control")
+              prior = root/"joints"
+              prior.mkdir()
+              (prior/"summary.json").write_text("{}")
+              assert "execution.json" in mod.prior_error(root, "joints", "control")
+              import json
+              summary = {"mode":"joints","status":"PASS","identity":{"variant":"control"},
+                         "completed_cases":1,"expected_cases":1}
+              (prior/"summary.json").write_text(json.dumps(summary))
+              record = {"status":"PASS","physics":"PASS","shutdown":"PROCESS_EXITED",
+                        "exit_code":0,"group_remaining":False,"close_returned":True,
+                        "summary_sha256":mod.digest(prior/"summary.json")}
+              (prior/"execution.json").write_text(json.dumps(record))
+              assert mod.prior_error(root,"joints","control") is None
+              assert mod.prior_error(root,"joints","solver")
+              (prior/"summary.json").write_text(json.dumps(summary)+" ")
+              assert mod.prior_error(root,"joints","control")
+              assert not (root/"stand").exists()
+              summary["identity"]["shutdown_policy"]="diagnostic_fast"
+              (prior/"summary.json").write_text(json.dumps(summary))
+              diag=dict(record,status="BLOCKED",diagnostic_status="PASS",
+                        shutdown_policy="diagnostic_fast",close_returned=False,
+                        physics_completed_before_close=True,fast_shutdown_requested=True,
+                        summary_sha256=mod.digest(prior/"summary.json"))
+              (prior/"execution.json").write_text(json.dumps(diag))
+              assert mod.diagnostic_pass(diag)
+              assert mod.prior_error(root,"joints","control",True) is None
+              assert mod.prior_error(root,"joints","control") is not None
+              for changed in (dict(exit_code=1),dict(group_remaining=True),dict(physics="FAIL"),
+                              dict(physics_completed_before_close=False),dict(fast_shutdown_requested=False),
+                              dict(shutdown="CLOSE_TIMEOUT_CLEANUP")):
+                  bad=dict(diag,**changed)
+                  assert not mod.diagnostic_pass(bad)
+                  (prior/"execution.json").write_text(json.dumps(bad))
+                  assert mod.prior_error(root,"joints","control",True) is not None
+              source = root/"source"
+              (source/"joints").mkdir(parents=True)
+              hashes = {}
+              for n in mod.NAMES:
+                  folder = source/"assets"/n
+                  folder.mkdir(parents=True)
+                  usd = folder/(n+".usd")
+                  usd.write_text(n)
+                  hashes[n] = {usd.name:mod.digest(usd)}
+              (source/"prepare.json").write_text(json.dumps(dict.fromkeys(mod.NAMES,record)))
+              (source/"joints"/"summary.json").write_text(json.dumps({
+                  "mode":"joints","status":"PASS","identity":{"assets":hashes}}))
+              dest = root/"reuse"
+              mod.reuse_prepared(source,dest)
+              assert (dest/"assets").resolve()==(source/"assets").resolve()
+              assert not (dest/"joints").exists()
+              assert json.loads((dest/"reuse.json").read_text())["prior_physics_promoted"] is False
+              (source/"assets"/"baekgu"/"baekgu.usd").write_text("changed")
+              try:
+                  mod.reuse_prepared(source,root/"reject")
+              except ValueError: pass
+              else: raise AssertionError("changed assets accepted")
+              assert not (root/"reject").exists()
+              marker = root/"finish.json"
+              script = "import time; from pathlib import Path; Path("+repr(str(marker))+").write_text("+repr('{"status":"PASS"}')+"); time.sleep(2)"
+              delayed = mod.run_child([sys.executable,"-c",script],root,root/"delayed.log",5,marker,3)
+              assert mod.clean(delayed), delayed
+              marker.unlink()
+              timeout = mod.run_child([sys.executable,"-c",script],root,root/"close_timeout.log",5,marker,.5)
+              assert timeout["shutdown"]=="CLOSE_TIMEOUT_CLEANUP" and not mod.clean(timeout), timeout
+              assert not timeout["group_remaining"], timeout
+              import os
+              import signal
+              import threading
+              def interrupt():
+                  os.kill(os.getpid(),signal.SIGINT)
+              timers=[threading.Timer(delay,interrupt) for delay in (.4,.6,.8)]
+              for timer in timers: timer.start()
+              try:
+                  interrupted = mod.run_child([sys.executable,"-c",
+                      "import signal,time; signal.signal(signal.SIGTERM,signal.SIG_IGN); time.sleep(30)"],
+                      root,root/"interrupt.log",10)
+                  assert interrupted["shutdown"]=="INTERRUPTED", interrupted
+                  assert not interrupted["group_remaining"] and not mod.clean(interrupted), interrupted
+              finally:
+                  for timer in timers: timer.cancel(); timer.join()
+              ok = mod.run_child([sys.executable, "-c", "print('ok')"], root, root/"ok.log", 5)
+              assert mod.clean(ok), ok
+              blocked = mod.run_child([sys.executable, "-c", "import time; time.sleep(30)"], root, root/"blocked.log", .5)
+              assert blocked["shutdown"] == "RUN_TIMEOUT_CLEANUP", blocked
+              assert not blocked["group_remaining"] and not mod.clean(blocked), blocked
+          print("SUPERVISOR_SMOKE PASS; Kit shutdown NOT_RUN")
+          PY
+
+  legacy-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4 pybullet==3.2.7
+      - name: Exercise historical PyBullet path (not locomotion certification)
+        run: |
+          OUT=$(mktemp -d)
+          rmdir "$OUT"
+          python baekgu/simulation/replay_legacy_yertle.py --out "$OUT" --legacy-demo --headless --seconds 3
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["reason"]=="completed"; assert len(d["robots"])==3; assert all(r["samples"]==720 for r in d["robots"].values()); assert d["formal_status"]=="NOT_VERIFIED"' "$OUT/summary.json"
