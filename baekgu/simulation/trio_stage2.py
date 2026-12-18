@@ -18,7 +18,7 @@ DT = 1 / 120
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("--assets", type=Path, required=True)
 p.add_argument("--out", type=Path, required=True)
-p.add_argument("--mode", choices=["joints", "stand", "balance", "gait"], required=True)
+p.add_argument("--mode", choices=["close_probe", "joints", "stand", "balance", "gait"], required=True)
 p.add_argument("--variant", choices=["control", "solver"], default="control")
 p.add_argument("--prior", type=Path)
 p.add_argument("--trials", type=int, choices=[1, 10], default=10)
@@ -72,7 +72,7 @@ def angles(q):
             math.atan2(2*(w*z+x*y),1-2*(y*y+z*z)))
 
 def run():
-    fixed = a.mode == "joints"
+    fixed = a.mode in ("joints", "close_probe")
     sim = su.SimulationContext(su.SimulationCfg(dt=DT, device=a.device))
     sim.set_camera_view([2.3, 2.3, 1.35], [0, 0, .2])
     ground = su.GroundPlaneCfg()
@@ -111,6 +111,27 @@ def run():
         if not fixed and (set(bodies)!=set(r.body_names) or not other):
             raise RuntimeError(f"{n}: incomplete contact coverage")
         meta[n] = dict(names=names,q0=q0,lo=lo,hi=hi,bodies=bodies,feet=feet,other=other)
+    if a.mode == "close_probe":
+        # Short representative startup/step/close test, never joint qualification.
+        for _ in range(120):
+            if not app.is_running():
+                raise RuntimeError("Probe interrupted")
+            for n,r in robots.items():
+                r.set_joint_position_target(meta[n]["q0"])
+                r.write_data_to_sim()
+            sim.step()
+            for r in robots.values():
+                r.update(DT)
+                if not torch.isfinite(r.data.joint_pos).all().item():
+                    raise RuntimeError("Probe nonfinite")
+        summary=dict(mode=a.mode,status="PASS",identity=identity,completed_cases=1,
+            expected_cases=1,sim_steps=120,scope="shutdown probe only; no physics qualification",
+            full_g01="NOT_VERIFIED",purchase="HOLD")
+        tmp=out/"summary.tmp"
+        tmp.write_text(json.dumps(summary,indent=2,allow_nan=False))
+        tmp.replace(out/"summary.json")
+        print("CLOSE_PROBE_STEPS_DONE; no joint qualification",flush=True)
+        return True
     cases = ["joint_sweep"] if fixed else list(range(a.trials)) if a.mode=="stand" else list(LEGS) if a.mode=="balance" else ["forward"]
     results = []
     for case in cases:
@@ -281,6 +302,14 @@ if __name__=="__main__":
         ok=run()
     finally:
         print("CLOSING_APP",flush=True)
+        # Shutdown-only workaround for the standalone STOP callback render loop.
+        # Do not stop or clear physics before the callback is disabled.
+        context=su.SimulationContext.instance()
+        if context is not None:
+            if not hasattr(context,"_disable_app_control_on_stop_handle"):
+                raise RuntimeError("Unsupported STOP callback API; shutdown not certified")
+            context._disable_app_control_on_stop_handle=True
+            print("STOP_RENDER_CALLBACK_DISABLED_FOR_SHUTDOWN",flush=True)
         # No Replicator capture/workflows in this test; retain full Kit cleanup.
         faulthandler.dump_traceback_later(30,repeat=True)
         try:
