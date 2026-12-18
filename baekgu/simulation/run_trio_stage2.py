@@ -64,6 +64,27 @@ def run_child(cmd,cwd,log,deadline_s,summary=None):
 def clean(record):
     return record["shutdown"]=="PROCESS_EXITED" and record["exit_code"]==0 and not record["group_remaining"]
 
+def prior_error(run, previous, variant):
+    """Reject incomplete evidence before launching Kit or creating stage output."""
+    folder=run/previous
+    for name in ("summary.json","execution.json"):
+        if not (folder/name).is_file():
+            return f"Missing {folder/name}; previous stage incomplete. Preserve evidence and use a new run."
+    try:
+        summary=json.loads((folder/"summary.json").read_text())
+        execution=json.loads((folder/"execution.json").read_text())
+        expected={"joints":1,"stand":10,"balance":4}[previous]
+        if not (summary["mode"]==previous and summary["status"]=="PASS"
+                and summary["identity"]["variant"]==variant
+                and summary["completed_cases"]==expected and summary["expected_cases"]==expected
+                and execution["status"]=="PASS" and execution["physics"]=="PASS"
+                and clean(execution) and execution["close_returned"] is True
+                and execution["summary_sha256"]==digest(folder/"summary.json")):
+            return f"{previous}: evidence not PASS or variant/hash mismatch; do not advance."
+    except (OSError, ValueError, KeyError, TypeError):
+        return f"{previous}: invalid evidence; preserve files and use a new run."
+    return None
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("stage",choices=["prepare","joints","stand","balance","gait"])
@@ -90,6 +111,7 @@ def main():
                 p.error("Existing known simulation process "+proc.name+"; close it normally")
         launcher=["bash",str(lab/"isaaclab.sh"),"-p"]
         if a.stage=="prepare":
+            if run.exists(): p.error(f"Run already exists: {run}; choose a new run path")
             run.mkdir(parents=True,exist_ok=False)
             models=run/"models"; assets=run/"assets"; assets.mkdir()
             r=subprocess.run([sys.executable,str(HERE/"generate_colors.py"),"--color","all","--out",str(models)],check=True)
@@ -106,13 +128,17 @@ def main():
             print("TRIO_PREPARE PASS (conversion only)",flush=True)
             return 0
         if not run.is_dir(): p.error("Run prepare first")
-        prep=json.loads((run/"prepare.json").read_text())
+        try: prep=json.loads((run/"prepare.json").read_text())
+        except (OSError,ValueError): p.error("Preparation evidence missing or invalid; choose a new run")
         if set(prep)!=set(NAMES) or not all(clean(x) for x in prep.values()):
             p.error("Preparation incomplete")
         # Each attempt is immutable; retry in a fresh run directory.
         out=run/a.stage
         if out.exists() or (run/f"{a.stage}.log").exists(): p.error("Stage already attempted; use new run directory")
         prev={"stand":"joints","balance":"stand","gait":"balance"}.get(a.stage)
+        if prev:
+            error=prior_error(run,prev,a.variant)
+            if error: p.error(error)
         cmd=launcher+[str(HERE/"trio_stage2.py"),"--assets",str(run/"assets"),"--out",str(out),
                       "--mode",a.stage,"--variant",a.variant,"--trials",str(a.trials)]
         if prev: cmd+=["--prior",str(run/prev)]
@@ -130,7 +156,9 @@ def main():
         except (OSError,ValueError,KeyError): pass
         rec["status"]="PASS" if rec["physics"]=="PASS" and clean(rec) and rec["close_returned"] else "BLOCKED"
         rec["purchase"]="HOLD"
-        (out/"execution.json").write_text(json.dumps(rec,indent=2))
+        tmp=out/"execution.tmp"
+        tmp.write_text(json.dumps(rec,indent=2))
+        tmp.replace(out/"execution.json")
         print(json.dumps(rec,indent=2),flush=True)
         return 0 if rec["status"]=="PASS" else 1
 
