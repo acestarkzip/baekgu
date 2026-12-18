@@ -100,3 +100,26 @@ Use a fresh run with the same asset reuse source, test close_probe first.
 Only after its execution.json PASS run joints -> stand -> balance -> gait.
 No previous evidence promotion; no acceptance threshold changes.
 Reference: https://docs.isaacsim.omniverse.nvidia.com/5.1.0/py/source/extensions/isaacsim.simulation_app/docs/index.html
+
+## Separate development lane after native teardown crash
+Operator full close probe at 37739b5: APP_CLOSE_RETURNED, then native segmentation fault,
+wrapper exit 1, no residual group, wall 11.01 s, overall BLOCKED. Do not promote.
+Explicit --diagnostic-fast uses documented Kit fast shutdown with skip_cleanup=False,
+preserves the STOP callback workaround, and records diagnostic_status separately.
+It requires completed physics, pre-close success marker, fast-policy marker,
+exit 0, no residual group, matching summary hash/identity, and all existing
+stage gates (36 joints, ten 30 s stands, four balance cases, crawl).
+Formal status remains BLOCKED even when diagnostic_status=PASS; full cleanup,
+full G01 and purchase approval remain unverified. Never mix full and diagnostic
+evidence. A failed stage stops the sequence. No old physics record promotion.
+Use a fresh run and verified asset reuse; default control variant unchanged.
+For a separate solver experiment select --variant solver consistently on all
+four stages; 8/2 solver iterations, not a validated improvement.
+ 
+    python3 baekgu/simulation/run_trio_stage2.py joints --run "$RUN" --headless --diagnostic-fast
+    python3 baekgu/simulation/run_trio_stage2.py stand --run "$RUN" --trials 10 --headless --diagnostic-fast
+    python3 baekgu/simulation/run_trio_stage2.py balance --run "$RUN" --headless --diagnostic-fast
+    python3 baekgu/simulation/run_trio_stage2.py gait --run "$RUN" --diagnostic-fast
+ 
+These commands are sequential only if each previous command exits 0.
+Full native teardown is a separate unresolved blocker. No SDK modification or merge.
