@@ -5,8 +5,19 @@ import time
 def enable(app):
     isolated()
     from isaacsim.core.utils.extensions import enable_extension
+    import os
+    import omni.kit.app
+    print("STEP03_BRIDGE_START",os.environ.get("ROS_DISTRO"),os.environ.get("RMW_IMPLEMENTATION"),flush=True)
     enable_extension("isaacsim.ros2.bridge")
     app.update()
+    manager=omni.kit.app.get_app().get_extension_manager()
+    if not manager.is_extension_enabled("isaacsim.ros2.bridge"):
+        raise RuntimeError("ROS2 Bridge extension did not enable; inspect native loader messages")
+    from isaacsim.ros2.bridge import _ros2_bridge
+    interface=_ros2_bridge.acquire_ros2_bridge_interface()
+    if not interface.get_startup_status():
+        raise RuntimeError("ROS2 Bridge backend startup failed; inspect ROS_DISTRO and bundled library loader")
+    print("STEP03_BRIDGE_BACKEND_READY",flush=True)
 
 def graph():
     # Same node types and tick/time connections as isaac_lab/ros2_bridge.py.
