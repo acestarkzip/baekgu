@@ -18,10 +18,14 @@ def main():
     p.add_argument("--seconds",type=int,default=15)
     p.add_argument("--view",choices=["front","side","diagonal"],default="front")
     p.add_argument("--headless",action="store_true")
-    p.add_argument("--control",choices=["auto","keyboard"],default="auto")
+    p.add_argument("--control",choices=["auto","keyboard","ros"],default="auto")
+    p.add_argument("--ros-setup",type=Path)
+    p.add_argument("--ros-manual",action="store_true")
     a=p.parse_args()
+    if a.control!="ros" and (a.ros_setup or a.ros_manual): p.error("ROS options require --control ros")
     if a.headless and a.control=="keyboard": p.error("Keyboard mode requires GUI")
-    if not 5<=a.seconds<=(90 if a.control=="keyboard" else 30): p.error("Invalid preview duration")
+    if not 5<=a.seconds<=(90 if a.control!="auto" else 30): p.error("Invalid preview duration")
+    if a.control=="ros" and not a.ros_manual and a.seconds<30: p.error("Automatic ROS test requires at least 30 seconds")
     source=a.source.resolve(); out=a.out.resolve(); lab=a.lab.resolve()
     if out.exists() or out==ROOT or ROOT in out.parents or not (lab/"isaaclab.sh").is_file():
         p.error("New external output and existing Isaac Lab required")
@@ -41,18 +45,25 @@ def main():
     with (lockdir/"servo.lock").open("a") as lock:
         try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError: p.error("Another BAEKGU simulation running")
-        known={"train.py","play.py","train_forward_trio.py","play_original_trio.py","play_original_isaac.py","trio_stage2.py","replay_legacy_yertle.py","isaac-sim","isaac-sim.sh","convert_urdf.py"}
+        known={"train.py","play.py","train_forward_trio.py","play_original_trio.py","play_original_isaac.py","trio_stage2.py","replay_legacy_yertle.py","trio_ros_sidecar.py","isaac-sim","isaac-sim.sh","convert_urdf.py"}
         for proc in Path("/proc").iterdir():
             if not proc.name.isdigit(): continue
             try: args=(proc/"cmdline").read_bytes().split(b"\0")
             except OSError: continue
             if any(Path(os.fsdecode(x)).name in known for x in args): p.error("Close existing simulation PID "+proc.name)
+        if a.control=="ros":
+            from trio_ros_launch import prepare_ros, supervised_ros
+            try: ros_command=prepare_ros(a.ros_setup)
+            except (ValueError,OSError) as e: p.error(str(e))
         out.mkdir(parents=True)
         dest=out/"preview"
         cmd=["bash",str(lab/"isaaclab.sh"),"-p",str(HERE/"play_original_isaac.py"),
              "--assets",str(assets),"--out",str(dest),"--seconds",str(a.seconds),"--view",a.view,"--control",a.control]
         if a.headless: cmd+=["--headless"]
-        rec=run_child(cmd,lab,out/"preview.log",600 if a.control=="keyboard" else 300,dest/"summary.json",60)
+        if a.control=="ros":
+            rec=supervised_ros(ros_command,cmd,lab,out,a.ros_manual)
+        else:
+            rec=run_child(cmd,lab,out/"preview.log",600 if a.control=="keyboard" else 300,dest/"summary.json",60)
         rec["physics"]="INCOMPLETE"
         try:
             s=json.loads((dest/"summary.json").read_text())
@@ -61,7 +72,9 @@ def main():
                 rec["summary_sha256"]=digest(dest/"summary.json")
         except (OSError,ValueError,KeyError): pass
         rec["development_status"]="PASS" if clean(rec) and rec["physics"]=="PASS" else "BLOCKED"
-        rec["screen_type"]="interactive_bounded_smoke_not_direction_validation" if a.control=="keyboard" else "forward_preview"
+        rec["screen_type"]="ros_dds_and_physics_smoke" if a.control=="ros" else ("interactive_bounded_smoke_not_direction_validation" if a.control=="keyboard" else "forward_preview")
+        if a.control=="ros" and (rec.get("ros_status")!="PASS" or not rec.get("ros_sidecar_clean") or rec.get("ros_group_remaining")):
+            rec["development_status"]="BLOCKED"
         rec["formal_status"]="NOT_VERIFIED"
         rec["purchase"]="HOLD"
         (out/"execution.json").write_text(json.dumps(rec,indent=2))
