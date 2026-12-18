@@ -104,7 +104,7 @@ def main():
         nonlocal stop
         stop=True
     signal.signal(signal.SIGINT,finish); signal.signal(signal.SIGTERM,finish)
-    phases=[]; phase=0; start=None; initial=None; last=None; last_tx=0.; packets=0; latest_sim=0.; error=None
+    phases=[]; phase=0; start=None; initial=None; settled=None; last=None; last_tx=0.; packets=0; latest_sim=0.; error=None
     try:
         (a.ipc_dir/"ready").write_text("READY")
         print("STEP03_ROS_READY domain=76; bag recording; "+("manual" if a.manual else "automatic per-robot test"),flush=True)
@@ -119,7 +119,7 @@ def main():
             if start is None:
                 ready=(evidence["clock"]>0 and all(evidence["joint_names_ok"].values()) and all(evidence["odom"].values()) and all(evidence["tf"].values()) and all(evidence["tf_static"].values()))
                 if latest_sim<3. or not ready: continue
-                start=latest_sim
+                start=latest_sim; settled=None
                 initial={n:last["robots"][n]["position"][:2] for n in ROBOTS}
                 n=ROBOTS[phase]
                 print("STEP03_TEST_START",n,flush=True)
@@ -127,38 +127,47 @@ def main():
             # Publish only to one robot. No explicit zero at phase end: exercise watchdog.
             if elapsed<4. and now-last_tx>=.1:
                 msg=Twist(); msg.linear.x=.15; pubs[n].publish(msg); last_tx=now
+            if 5.3<=elapsed<6. and settled is None:
+                settled=last["robots"][n]["position"][:2]
             if elapsed>=6.:
                 d=last["robots"]
                 displacement={k:math.dist(initial[k],d[k]["position"][:2]) for k in ROBOTS}
                 watch=d[n]["reason"]=="watchdog" and d[n]["expired"]>=1 and max(map(abs,d[n]["motion"]))<.02
                 isolated_motion=displacement[n]>=.07 and all(displacement[k]<=.04 for k in ROBOTS if k!=n)
+                drift=None if settled is None else math.dist(settled,d[n]["position"][:2])
+                physical_stop=drift is not None and drift<=.025
                 result={"robot":n,"displacement_m":displacement,"watchdog":watch,"isolation":isolated_motion,
-                        "received":d[n]["received"],"pass":bool(watch and isolated_motion and d[n]["received"]>0)}
+                        "post_watchdog_drift_m":drift,"physical_stop":physical_stop,
+                        "received":d[n]["received"],"pass":bool(watch and isolated_motion and physical_stop and d[n]["received"]>0)}
                 phases.append(result); print("STEP03_TEST_RESULT",json.dumps(result),flush=True)
                 phase+=1; start=None
     except Exception as exc:
         error=repr(exc); print("STEP03_ROS_ERROR",error,flush=True)
     finally:
         for pub in pubs.values(): pub.publish(Twist())
+        bag_forced=False
         if bag.poll() is None:
             bag.send_signal(signal.SIGINT)
             try: bag.wait(timeout=20)
-            except subprocess.TimeoutExpired: bag.terminate(); bag.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                bag_forced=True; bag.terminate()
+                try: bag.wait(timeout=5)
+                except subprocess.TimeoutExpired: bag.kill(); bag.wait(timeout=5)
         bag_log.close()
         counts={}
         try:
             info=yaml.safe_load((a.out/"rosbag"/"metadata.yaml").read_text())["rosbag2_bagfile_information"]
             counts={x["topic_metadata"]["name"]:x["message_count"] for x in info["topics_with_message_count"]}
         except (OSError,ValueError,KeyError,TypeError): pass
-        bag_ok=all(counts.get(t,0)>0 for t in topics)
-        telemetry_ok=(evidence["clock"]>0 and evidence["clock_monotonic"] and all(evidence["joint_names_ok"].values()) and
+        bag_ok=not bag_forced and bag.returncode==0 and all(counts.get(t,0)>0 for t in topics)
+        telemetry_ok=(evidence["clock"]>0 and evidence["clock_last"]>0 and evidence["clock_monotonic"] and all(evidence["joint_names_ok"].values()) and
             all(all(evidence[k].values()) for k in ("joint_states","odom","tf","tf_static")))
         passed=(not a.manual and error is None and len(phases)==3 and all(x["pass"] for x in phases) and bag_ok and telemetry_ok)
         result={"status":"PASS" if passed else "NOT_VERIFIED" if a.manual and not error else "FAIL",
                 "scope":"DDS isolation and watchdog smoke; odom is simulated ground truth, TF base frames only",
                 "error":error,"manual":a.manual,"packets":packets,"latest_sim_time":latest_sim,
                 "received_cmd_vel":received,"telemetry":evidence,"tests":phases,"bag_counts":counts,
-                "bag_ok":bag_ok,"telemetry_ok":telemetry_ok,"formal_status":"NOT_VERIFIED","purchase":"HOLD"}
+                "bag_ok":bag_ok,"bag_exit_code":bag.returncode,"bag_forced":bag_forced,"telemetry_ok":telemetry_ok,"formal_status":"NOT_VERIFIED","purchase":"HOLD"}
         tmp=a.out/"ros_summary.tmp"; tmp.write_text(json.dumps(result,indent=2,allow_nan=False)); tmp.replace(a.out/"ros_summary.json")
         print(json.dumps(result,indent=2),flush=True)
         sock.close(); node.destroy_node(); rclpy.shutdown()
