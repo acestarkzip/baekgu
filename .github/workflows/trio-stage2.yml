@@ -1,0 +1,41 @@
+name: TRIO stage 2 static checks
+on:
+  push:
+    branches: [feat/baekgu-trio-stage2]
+  pull_request:
+    branches: [feat/baekgu-colors-g01]
+    paths:
+      - 'baekgu/simulation/trio_stage2.py'
+      - 'baekgu/simulation/run_trio_stage2.py'
+      - 'baekgu/control/trio_ros_contract.py'
+      - '.github/workflows/trio-stage2.yml'
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run pure Python checks (not Isaac or DDS)
+        run: |
+          python3 -m py_compile baekgu/simulation/trio_stage2.py baekgu/simulation/run_trio_stage2.py baekgu/control/trio_ros_contract.py
+          python3 baekgu/control/trio_ros_contract.py
+          python3 baekgu/control/experimental_gait.py
+          python3 - <<'PY'
+          import importlib.util
+          import sys
+          import tempfile
+          from pathlib import Path
+          spec = importlib.util.spec_from_file_location("supervisor", "baekgu/simulation/run_trio_stage2.py")
+          mod = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(mod)
+          with tempfile.TemporaryDirectory() as d:
+              root = Path(d)
+              ok = mod.run_child([sys.executable, "-c", "print('ok')"], root, root/"ok.log", 5)
+              assert mod.clean(ok), ok
+              blocked = mod.run_child([sys.executable, "-c", "import time; time.sleep(30)"], root, root/"blocked.log", .5)
+              assert blocked["shutdown"] == "RUN_TIMEOUT_CLEANUP", blocked
+              assert not blocked["group_remaining"] and not mod.clean(blocked), blocked
+          print("SUPERVISOR_SMOKE PASS; Kit shutdown NOT_RUN")
+          PY
