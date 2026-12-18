@@ -44,7 +44,6 @@ sys.path.insert(0,str(ROOT))
 from isaac_lab.yertle_cfg import YERTLE_CFG
 if a.control=="ros":
     from trio_isaac_ros import SimIPC, enable, graph
-    enable(app)
 ros_ipc=None
 
 def angles(q):
@@ -57,6 +56,7 @@ def digest(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def run():
     global ros_ipc
+    if a.control=="ros": enable(app)
     sim_cfg=su.SimulationCfg(dt=DT,device=a.device)
     sim_cfg.physx.enable_external_forces_every_iteration=True
     sim=su.SimulationContext(sim_cfg)
@@ -271,6 +271,12 @@ def run():
 
 if __name__=="__main__":
     try: ok=run()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        sys.stderr.flush()
+        print("PREVIEW_RUNTIME_ERROR; see traceback above",flush=True)
+        ok=False
     finally:
         if ros_ipc is not None: ros_ipc.close()
         context=su.SimulationContext.instance()
