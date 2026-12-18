@@ -21,6 +21,7 @@ p.add_argument("--out", type=Path, required=True)
 p.add_argument("--mode", choices=["close_probe", "joints", "stand", "balance", "gait"], required=True)
 p.add_argument("--variant", choices=["control", "solver"], default="control")
 p.add_argument("--prior", type=Path)
+p.add_argument("--diagnostic-fast", action="store_true", help="Exploratory physics only; never full shutdown certification")
 p.add_argument("--trials", type=int, choices=[1, 10], default=10)
 AppLauncher.add_app_launcher_args(p)
 a = p.parse_args()
@@ -37,7 +38,7 @@ if not all(path.is_file() for path in paths.values()):
 fingerprint = {n: {str(f.relative_to(path.parent)): digest(f)
                    for f in sorted(path.parent.rglob("*")) if f.is_file()}
                for n, path in paths.items()}
-identity = dict(assets=fingerprint, variant=a.variant, code=digest(Path(__file__)),
+identity = dict(assets=fingerprint, variant=a.variant, shutdown_policy="diagnostic_fast" if a.diagnostic_fast else "full", code=digest(Path(__file__)),
                 gait_code=digest(ROOT / "baekgu/control/experimental_gait.py"),
                 cfg_code=digest(ROOT / "isaac_lab/yertle_cfg.py"))
 previous = {"stand": "joints", "balance": "stand", "gait": "balance"}.get(a.mode)
@@ -46,8 +47,9 @@ if previous:
         p.error("Prior stage required")
     prior = json.loads((a.prior / "summary.json").read_text())
     execution = json.loads((a.prior / "execution.json").read_text())
+    gate_ok = (execution.get("status") == "BLOCKED" and execution.get("diagnostic_status") == "PASS" and execution.get("shutdown_policy") == "diagnostic_fast") if a.diagnostic_fast else execution.get("status") == "PASS"
     if (prior.get("mode") != previous or prior.get("status") != "PASS"
-        or prior.get("identity") != identity or execution.get("status") != "PASS"
+        or prior.get("identity") != identity or not gate_ok
         or execution.get("summary_sha256") != digest(a.prior / "summary.json")):
         p.error("Prior stage failed, incomplete, or identity mismatch")
     if previous == "stand" and prior.get("completed_cases") != 10:
@@ -300,6 +302,8 @@ def run():
 if __name__=="__main__":
     try:
         ok=run()
+        if ok:
+            print("TRIO_PHYSICS_COMPLETED_BEFORE_CLOSE",flush=True)
     finally:
         print("CLOSING_APP",flush=True)
         # Shutdown-only workaround for the standalone STOP callback render loop.
@@ -314,12 +318,14 @@ if __name__=="__main__":
         # Python before close returns. Require full extension teardown.
         import carb
         settings=carb.settings.get_settings()
-        app.set_setting("/app/fastShutdown",False)
+        # Only the explicitly requested development lane may use Kit fast exit.
+        # Never skip cleanup or relabel a fast exit as full extension teardown.
+        app.set_setting("/app/fastShutdown",a.diagnostic_fast)
         if isinstance(getattr(app,"config",None),dict):
-            app.config["fast_shutdown"]=False
-        if settings.get("/app/fastShutdown") is not False:
-            raise RuntimeError("Could not disable fast shutdown")
-        print("FULL_EXTENSION_SHUTDOWN_REQUESTED",flush=True)
+            app.config["fast_shutdown"]=a.diagnostic_fast
+        if settings.get("/app/fastShutdown") != a.diagnostic_fast:
+            raise RuntimeError("Could not apply shutdown policy")
+        print("DIAGNOSTIC_FAST_SHUTDOWN_REQUESTED" if a.diagnostic_fast else "FULL_EXTENSION_SHUTDOWN_REQUESTED",flush=True)
         # No Replicator capture/workflows in this test; retain full Kit cleanup.
         faulthandler.dump_traceback_later(30,repeat=True)
         try:
