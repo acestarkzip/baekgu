@@ -14,7 +14,9 @@ def main():
     p.add_argument("--ipc-dir",type=Path,required=True)
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--manual",action="store_true")
+    p.add_argument("--joy",choices=["synthetic","gamepad"])
     a=p.parse_args()
+    if a.manual and a.joy: p.error("Choose manual Twist or Joy, not both")
     isolated()
     import rclpy
     from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, qos_profile_sensor_data
@@ -50,6 +52,11 @@ def main():
         send(sock,a.ipc_dir,"sim.sock",{"robot":n,"values":vals,"stamp":time.monotonic()})
     subs=[node.create_subscription(Twist,f"/{n}/cmd_vel",lambda m,n=n:callback(n,m),qos) for n in ROBOTS]
     pubs={n:node.create_publisher(Twist,f"/{n}/cmd_vel",qos) for n in ROBOTS}
+    joy=None
+    if a.joy:
+        from trio_joy_ros import JoyControl
+        from trio_joy_router import JOY_TOPIC, STATE_TOPIC
+        joy=JoyControl(node,pubs,qos,a.joy=="synthetic")
     evidence={"clock":0,"clock_last":-1.,"clock_monotonic":True,
               "joint_states":dict.fromkeys(ROBOTS,0),"joint_names_ok":dict.fromkeys(ROBOTS,False),
               "odom":dict.fromkeys(ROBOTS,0),"tf":dict.fromkeys(ROBOTS,0),"tf_static":dict.fromkeys(ROBOTS,0)}
@@ -109,6 +116,7 @@ def main():
             control[n].publish(status)
         tf.sendTransform(transforms)
     topics=["/clock","/tf","/tf_static"]+[f"/{n}/{t}" for n in ROBOTS for t in ("cmd_vel","joint_states","odom","control_state")]
+    if joy is not None: topics += [JOY_TOPIC,STATE_TOPIC]
     bag_log=(a.out/"rosbag.log").open("xb")
     bag=subprocess.Popen(["ros2","bag","record","-o",str(a.out/"rosbag"),*topics],stdout=bag_log,stderr=subprocess.STDOUT)
     stop=False
@@ -119,13 +127,19 @@ def main():
     phases=[]; phase=0; start=None; initial=None; settled=None; last=None; last_tx=0.; packets=0; latest_sim=0.; error=None
     try:
         (a.ipc_dir/"ready").write_text("READY")
-        print("STEP03_ROS_READY domain=76; bag recording; "+("manual" if a.manual else "automatic per-robot test"),flush=True)
+        print("STEP03_ROS_READY domain=76; bag recording; "+("joy "+a.joy if joy is not None else ("manual" if a.manual else "automatic per-robot test")),flush=True)
         while not stop:
             if bag.poll() is not None: raise RuntimeError("rosbag record terminated early")
             rclpy.spin_once(node,timeout_sec=.01)
             for packet in drain(sock):
                 if packet.get("kind")!="state": continue
                 publish(packet); last=packet; packets+=1; latest_sim=packet["sim_time"]
+            if joy is not None:
+                joy.poll()
+                ready=(evidence["clock"]>0 and all(evidence["joint_names_ok"].values()) and
+                       all(evidence["odom"].values()) and all(evidence["tf"].values()) and all(evidence["tf_static"].values()))
+                joy.advance_test(last,ready)
+                continue
             if a.manual or last is None or phase>=3: continue
             now=time.monotonic()
             if start is None:
@@ -175,7 +189,12 @@ def main():
         telemetry_ok=(evidence["clock"]>0 and evidence["clock_last"]>0 and evidence["clock_monotonic"] and all(evidence["joint_names_ok"].values()) and
             all(all(evidence[k].values()) for k in ("joint_states","odom","tf","tf_static")))
         passed=(not a.manual and error is None and len(phases)==3 and all(x["pass"] for x in phases) and bag_ok and telemetry_ok)
-        result={"status":"PASS" if passed else "NOT_VERIFIED" if a.manual and not error else "FAIL",
+        joy_result=joy.summary() if joy is not None else None
+        if joy is not None:
+            passed=bool(joy_result["pass"] and error is None and bag_ok and telemetry_ok)
+        unscored=(a.manual or a.joy=="gamepad") and error is None
+        result={"status":"PASS" if passed else "NOT_VERIFIED" if unscored else "FAIL",
+                "joy":joy_result,
                 "scope":"DDS isolation and watchdog smoke; odom is simulated ground truth, TF base frames only",
                 "joint_state_source":"Isaac Lab live GPU position and velocity via IPC; effort unavailable",
                 "error":error,"manual":a.manual,"packets":packets,"latest_sim_time":latest_sim,
@@ -184,6 +203,6 @@ def main():
         tmp=a.out/"ros_summary.tmp"; tmp.write_text(json.dumps(result,indent=2,allow_nan=False)); tmp.replace(a.out/"ros_summary.json")
         print(json.dumps(result,indent=2),flush=True)
         sock.close(); node.destroy_node(); rclpy.shutdown()
-    return 0 if passed or (a.manual and error is None) else 1
+    return 0 if passed or unscored else 1
 
 if __name__=="__main__": raise SystemExit(main())
