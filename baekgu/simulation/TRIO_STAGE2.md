@@ -1,0 +1,59 @@
+# BAEKGU TRIO stage 2 — simulation only
+Baseline: PR #1 head 97cec0a9316dedd258e07a7cf21e238dd8ddf1e2. Original CAD/STL/URDF/firmware and v05 diagnostics unchanged. User screenshot confirms three shell colors rendered, not movement. Prior v041 stand failed speed (10.371/10.356 rad/s) despite low RMS. No purchase or merge.
+ 
+## Ubuntu run (Isaac Lab 2.3.2 / Sim 5.1)
+Close all Isaac Sim windows and other tests first. No Mac installation. New detached worktree protects current checkout; do not overwrite evidence. Use the same variant (control 4/0 or solver 8/2) through all stages. Default control; solver is a separate experiment, not an approved fix.
+ 
+    cd ~/projects/baekgu
+    git fetch origin feat/baekgu-trio-stage2
+    mkdir -p ~/baekgu_runs
+    WT=$(mktemp -d "$HOME/baekgu_runs/trio_src_XXXXXX")
+    git worktree add --detach "$WT" FETCH_HEAD
+    cd "$WT"
+    python3 -m py_compile baekgu/simulation/trio_stage2.py baekgu/simulation/run_trio_stage2.py baekgu/control/trio_ros_contract.py
+    python3 baekgu/control/trio_ros_contract.py
+    python3 baekgu/control/experimental_gait.py
+    RUN=$(mktemp -d "$HOME/baekgu_runs/trio_XXXXXX")
+    rmdir "$RUN"
+    python3 baekgu/simulation/run_trio_stage2.py prepare --run "$RUN"
+    python3 baekgu/simulation/run_trio_stage2.py joints --run "$RUN"
+ 
+Only after joints execution.json PASS:
+ 
+    python3 baekgu/simulation/run_trio_stage2.py stand --run "$RUN" --trials 10
+ 
+Only after stand execution.json PASS:
+ 
+    python3 baekgu/simulation/run_trio_stage2.py balance --run "$RUN"
+ 
+Only after balance execution.json PASS:
+ 
+    python3 baekgu/simulation/run_trio_stage2.py gait --run "$RUN"
+ 
+GUI default; optional --headless for diagnostics. For a one-trial exploratory stand use --trials 1 (cannot unlock balance, use a new run for 10). Each stage writes summary.json, trace CSV, execution.json, console log; do not reuse failed directories. If no summary exists inspect console log. Ctrl+C invokes supervisor cleanup of its own child process group, not arbitrary external processes. A close timeout is BLOCKED even when physics passes. Convert attempts also require normal process exit. Shared servo.lock prevents concurrent cooperative supervisors; process scan is best effort, not a global GPU lock. Runtime APIs and performance unverified.
+ 
+## Criteria
+- 36 individually actuated joints: 12 per robot; +0.10 rad target, delta >=0.04, final error <=0.05, other robots' maximum final joint delta <=0.05 rad. This is fixed-base final response isolation, not full dynamic independence.
+- Free stand: 3600 samples/robot/trial at 120 Hz including landing; 10 trials all three must pass; RMS roll and pitch <=5 deg, final 1 s height range <=0.02 m, no height below 0.12 m, no abs tilt >45 deg, no measured joint speed >10.1 rad/s, joint hard-limit tolerance 0.02 rad. 3 Nm cap, 10 rad/s configured cap, Kp25 Kd0.5, original nominal pose. No threshold relaxation.
+- Contact gate: all mapped links measured; non-shin >=1 N stops; four-shin support >=95% after 2 s. Shin contact is a proxy, no toe geometry or collision partner identification, self-collision disabled as before. Pairwise base separation >=0.35 m diagnostic only.
+- Balance: four separate 7 s leg-lift cases; central hold >=80% three other shins supported and lifted shin unloaded; final 1 s >=95% four-support. RMS <=10 deg, drift <=0.02 m and same speed/stop thresholds.
+- Gait: 15 s simultaneous crawl forward (2 s settle, 10 s ramped walk, 3 s recover), phase offset 0/.2/.4 s; each >=0.03 m displacement along initial heading, final 1 s >=95% support, RMS <=10 deg, same speed/stop thresholds. Not leader-follower, no navigation or RL.
+- PD demand saturation and net normal magnitudes logged, not measured drive torque. No physical torque, thermal, motor qualification or full G01 PASS. Asset identity hashes each converted directory; external USD dependencies are not recursively resolved. Prior stage summary and normal shutdown required.
+ 
+## ROS 2 dry-run foundation
+No ROS installation or hardware communication. Existing ROS 2 environment only, separate from simulator, optional isolated domain:
+ 
+    export ROS_DOMAIN_ID=76 ROS_LOCALHOST_ONLY=1
+    python3 baekgu/control/trio_ros_contract.py --ros-probe
+ 
+In another terminal source the existing ROS 2 setup, export the same environment, run:
+ 
+    ros2 topic echo /trio_preview/baekgu/requested_motion
+ 
+In a third terminal with same environment:
+ 
+    ros2 topic pub -r 10 /baekgu/cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.1}, angular: {z: 0.0}}'
+ 
+Stop publisher with Ctrl+C; expected dry-run output stop after 0.5 s. Other robots stay stop. No DDS/ROS runtime verified. Domain isolation is best effort and does not replace physical network isolation.
+ 
+Planned /{robot}/odom (nav_msgs/Odometry), TF frames {robot}/odom and {robot}/base_link, /{robot}/joint_states, rosbag2 capture; not implemented or published yet. Requested motion categories are not measured velocity tracking. Mixed linear/yaw, lateral or out-of-range input fails to stop. No ROS-to-physics bridge until gait qualification.
