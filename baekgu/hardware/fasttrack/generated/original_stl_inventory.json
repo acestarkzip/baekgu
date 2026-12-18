@@ -1,0 +1,317 @@
+[
+  {
+    "path": "design/STL/Frame/Electronics_Mounting_Plate.stl",
+    "qty": 1,
+    "git_blob_sha": "fd2c97e5db3d533ded68e278bb4694a230c6f908",
+    "sha256": "19610e7c5981620aa0da3a8abab28205f66f6e2ca6fbf86d92cf1cae4d16f6f9",
+    "bbox_mm": [
+      106.5,
+      150.0,
+      5.0
+    ],
+    "facets": 1756,
+    "solid": true,
+    "volume_mm3": 48758.469,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Frame/Inner_Shoulder_Frame.stl",
+    "qty": 2,
+    "git_blob_sha": "c5247fdc73c18eb2199aaaaef6069d6971fdfa17",
+    "sha256": "6f2f23bd759c2f224869af94c91da850a6b55217b6d1f1d2964f1f1d146f4fed",
+    "bbox_mm": [
+      110.0,
+      70.0,
+      5.0
+    ],
+    "facets": 4608,
+    "solid": true,
+    "volume_mm3": 17674.576,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Frame/Left_Servo_Mount.stl",
+    "qty": 2,
+    "git_blob_sha": "c2d60da8ecdcd14154f6458129397562a1d9dfa1",
+    "sha256": "a5afa9c2c5ac8796ac41b6455e3a239d4b8b9a85900f74e944fd4d2441ebc6b7",
+    "bbox_mm": [
+      19.0,
+      52.0,
+      56.400002
+    ],
+    "facets": 3724,
+    "solid": false,
+    "volume_mm3": 17528.244,
+    "gate": "HOLD_NON_SOLID"
+  },
+  {
+    "path": "design/STL/Frame/Lower_Shoulder_Frame.stl",
+    "qty": 2,
+    "git_blob_sha": "29c0de89ecc82cebc93eea4b75ff9987945d7167",
+    "sha256": "c9b1a3e4623a65f5e8f71bb82f19874870c8a65c5b7e301f11f56eff992bae40",
+    "bbox_mm": [
+      20.0,
+      70.000076,
+      12.000002
+    ],
+    "facets": 3080,
+    "solid": true,
+    "volume_mm3": 13480.013,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Frame/Outer_Shoulder_Frame.stl",
+    "qty": 2,
+    "git_blob_sha": "a633ffa372471a1c091dccedb27a312165fadb60",
+    "sha256": "1c09fa416e942b165ce0e769226a74a218f2ed96c29ff34ba3427c89d4dd6760",
+    "bbox_mm": [
+      110.0,
+      70.0,
+      5.0
+    ],
+    "facets": 2056,
+    "solid": true,
+    "volume_mm3": 25223.877,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Frame/Right_Servo_Mount.stl",
+    "qty": 2,
+    "git_blob_sha": "47dac1df8d38a40dc28870bfeb2c53df2e34b860",
+    "sha256": "6e2e7aab5f867e53383442aeabeb378b792365f8414628c426933e4d055734b2",
+    "bbox_mm": [
+      19.0,
+      52.0,
+      56.400002
+    ],
+    "facets": 3724,
+    "solid": false,
+    "volume_mm3": 17528.256,
+    "gate": "HOLD_NON_SOLID"
+  },
+  {
+    "path": "design/STL/Frame/Servo_Mount_Top_Bracket.stl",
+    "qty": 4,
+    "git_blob_sha": "ab5e36f8f37107b20828ed4ac1bafd1b63f7d123",
+    "sha256": "8efea1be01e58f47000bab9b7f91af34b6777dd0b18b95c2bd8ff3d3daff21fc",
+    "bbox_mm": [
+      19.0,
+      5.799999,
+      56.400002
+    ],
+    "facets": 442,
+    "solid": true,
+    "volume_mm3": 4928.083,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Frame/Side_Body_Beam.stl",
+    "qty": 2,
+    "git_blob_sha": "f42aa0eedc5941aa1247f6bc7584fa189a90ae77",
+    "sha256": "2475a4e8f21d6bba6e9262433519e557dc90690ab1b79f021d40b5f8e56a5e55",
+    "bbox_mm": [
+      6.5,
+      150.0,
+      24.999996
+    ],
+    "facets": 2452,
+    "solid": true,
+    "volume_mm3": 12246.802,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Frame/Upper_Shoulder_Frame.stl",
+    "qty": 2,
+    "git_blob_sha": "69ca043d3260d1044c4183fb24d4f880961ed089",
+    "sha256": "895bf7f0ec9a150c073bf53dcc713bd364210c128e58d3f302540b8f771e11b9",
+    "bbox_mm": [
+      39.999998,
+      69.992218,
+      12.0
+    ],
+    "facets": 3326,
+    "solid": true,
+    "volume_mm3": 21966.906,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Legs/Femur.stl",
+    "qty": 4,
+    "git_blob_sha": "0953a5440b7f705dc9f03174155849d597f7c010",
+    "sha256": "c01c7d0aafebed0ca82e2dd70cb202bd312c750600b638a21d409d3d2da7a819",
+    "bbox_mm": [
+      14.825,
+      151.01,
+      26.02
+    ],
+    "facets": 1596,
+    "solid": true,
+    "volume_mm3": 33584.262,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Legs/Femur_Servo_Connector.stl",
+    "qty": 4,
+    "git_blob_sha": "236ee620216e36b7fbc184a5cce35a98a8373c41",
+    "sha256": "5b926264fbbf486ab21870006df8f8bb28f1ce0c390b50fc5b6e54a4c6b11e4f",
+    "bbox_mm": [
+      6.325,
+      27.993734,
+      27.996866
+    ],
+    "facets": 1976,
+    "solid": true,
+    "volume_mm3": 1690.409,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Legs/Inner_Tibia.stl",
+    "qty": 4,
+    "git_blob_sha": "cec4f498777c2ea35f92c24a3d11b2194acaf075",
+    "sha256": "db1613daf872cc0b478d7b6b0d8c83ab6616b5fac2c8fb0c5d19a47136329d8d",
+    "bbox_mm": [
+      14.375,
+      104.204342,
+      134.805096
+    ],
+    "facets": 2156,
+    "solid": true,
+    "volume_mm3": 17159.896,
+    "gate": "QUOTE_ONLY"
+  },
+  {
+    "path": "design/STL/Legs/Left_Shoulder.stl",
+    "qty": 2,
+    "git_blob_sha": "e95113a1c65fc393f6564d8ef242d2c7bf55a18a",
+    "sha256": "af4681303716b019df57256a031fbb57361a746fa03b6889847301c182f3b5ec",
+    "bbox_mm": [
+      50.413429,
+      55.30513,
+      26.0
+    ],
+    "facets": 6412,
+    "solid": true,
+    "volume_mm3": 12847.12,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Legs/Long_Link.stl",
+    "qty": 4,
+    "git_blob_sha": "f81dd27cb26ddc4fe991454eb2693792e75bc739",
+    "sha256": "bd1d90aba2905da0c90131de237690506c1140c78e8567ec338b4d10de757418",
+    "bbox_mm": [
+      7.029916,
+      137.961563,
+      10.0
+    ],
+    "facets": 596,
+    "solid": true,
+    "volume_mm3": 6331.272,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Legs/Outer_Tibia.stl",
+    "qty": 4,
+    "git_blob_sha": "49f04f7b4328ede86d9650f010315963e9d0033e",
+    "sha256": "b8c6bfa636a3e006579bc3ed1e4979993bfe9a0fa74ddb5b29c4e7f07c9fe53f",
+    "bbox_mm": [
+      14.375,
+      104.204342,
+      134.805096
+    ],
+    "facets": 2484,
+    "solid": true,
+    "volume_mm3": 17008.072,
+    "gate": "QUOTE_ONLY"
+  },
+  {
+    "path": "design/STL/Legs/Right_Shoulder.stl",
+    "qty": 2,
+    "git_blob_sha": "564265f60581af43037d158efc35fbc19a2a584e",
+    "sha256": "c0d8e5c162fcbc25c1c9234df9d09a7f3244c3ccefdc4827c03644f7c502df52",
+    "bbox_mm": [
+      50.413431,
+      55.305132,
+      26.0
+    ],
+    "facets": 6616,
+    "solid": true,
+    "volume_mm3": 12847.105,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Legs/Short_Link.stl",
+    "qty": 4,
+    "git_blob_sha": "3af3a31d87a5ce424c73bdbd9b562ecb2873ec20",
+    "sha256": "abf2a2db2a80896769737722fda63eb1acb29aba413a8af01abb067586711dcd",
+    "bbox_mm": [
+      7.0,
+      10.0,
+      35.280001
+    ],
+    "facets": 1148,
+    "solid": true,
+    "volume_mm3": 1563.27,
+    "gate": "HOLD_INTERFACE"
+  },
+  {
+    "path": "design/STL/Shell/Back_Shell.stl",
+    "qty": 1,
+    "git_blob_sha": "58396453988a5a00241e27bb00a8dd4642e2dda0",
+    "sha256": "5a4d6d00054245844454a286ac1414463d0c628fb69d68c764068eac1bc4c7ca",
+    "bbox_mm": [
+      114.0,
+      74.0,
+      68.75
+    ],
+    "facets": 3038,
+    "solid": true,
+    "volume_mm3": 41821.895,
+    "gate": "QUOTE_ONLY"
+  },
+  {
+    "path": "design/STL/Shell/Bottom_Shell.stl",
+    "qty": 1,
+    "git_blob_sha": "8d80d37b90e9b8abb364619fb18a3945e26a4c4b",
+    "sha256": "f85dd8b96471bbe38f77ae54ced0f3a589a6bf1086845aeba6a1eab5191f7311",
+    "bbox_mm": [
+      114.000008,
+      207.5,
+      42.000002
+    ],
+    "facets": 7930,
+    "solid": true,
+    "volume_mm3": 53097.66,
+    "gate": "QUOTE_ONLY"
+  },
+  {
+    "path": "design/STL/Shell/Front_Shell.stl",
+    "qty": 1,
+    "git_blob_sha": "cc43e7a0e6056484dd9a31a96aa83f6581adc9f7",
+    "sha256": "06184a5156bda42bcddf9f2f2c74c86e1ab328844c48606536c764fe68c87986",
+    "bbox_mm": [
+      114.0,
+      74.0,
+      50.250001
+    ],
+    "facets": 4784,
+    "solid": true,
+    "volume_mm3": 29720.709,
+    "gate": "QUOTE_ONLY"
+  },
+  {
+    "path": "design/STL/Shell/Top_Shell.stl",
+    "qty": 1,
+    "git_blob_sha": "541080188e0f65dd4719c1cca8ba55213ca647d2",
+    "sha256": "3ab05fa36401e6a1c8e5d77ab093f092cf194e7aa2fdc3fa37a1ccc86d76ef1f",
+    "bbox_mm": [
+      114.0,
+      207.5,
+      42.0
+    ],
+    "facets": 4504,
+    "solid": true,
+    "volume_mm3": 56337.387,
+    "gate": "QUOTE_ONLY"
+  }
+]
