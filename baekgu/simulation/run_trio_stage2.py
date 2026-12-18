@@ -82,7 +82,12 @@ def _run_child(cmd,cwd,log,deadline_s,summary,close_grace_s,interrupted):
 def clean(record):
     return record["shutdown"]=="PROCESS_EXITED" and record["exit_code"]==0 and not record["group_remaining"]
 
-def prior_error(run, previous, variant):
+def diagnostic_pass(record):
+    return (record.get("shutdown_policy")=="diagnostic_fast" and record.get("physics")=="PASS"
+            and clean(record) and record.get("physics_completed_before_close") is True
+            and record.get("fast_shutdown_requested") is True)
+
+def prior_error(run, previous, variant, diagnostic_fast=False):
     """Reject incomplete evidence before launching Kit or creating stage output."""
     folder=run/previous
     for name in ("summary.json","execution.json"):
@@ -92,11 +97,12 @@ def prior_error(run, previous, variant):
         summary=json.loads((folder/"summary.json").read_text())
         execution=json.loads((folder/"execution.json").read_text())
         expected={"joints":1,"stand":10,"balance":4}[previous]
+        gate_ok=(execution.get("status")=="BLOCKED" and execution.get("diagnostic_status")=="PASS" and diagnostic_pass(execution)) if diagnostic_fast else (execution["status"]=="PASS" and execution["physics"]=="PASS" and clean(execution) and execution["close_returned"] is True)
         if not (summary["mode"]==previous and summary["status"]=="PASS"
                 and summary["identity"]["variant"]==variant
                 and summary["completed_cases"]==expected and summary["expected_cases"]==expected
-                and execution["status"]=="PASS" and execution["physics"]=="PASS"
-                and clean(execution) and execution["close_returned"] is True
+                and gate_ok
+                and summary["identity"].get("shutdown_policy","full")==("diagnostic_fast" if diagnostic_fast else "full")
                 and execution["summary_sha256"]==digest(folder/"summary.json")):
             return f"{previous}: evidence not PASS or variant/hash mismatch; do not advance."
     except (OSError, ValueError, KeyError, TypeError):
@@ -141,6 +147,7 @@ def main():
     p.add_argument("--variant",choices=["control","solver"],default="control")
     p.add_argument("--trials",type=int,choices=[1,10],default=10)
     p.add_argument("--headless",action="store_true")
+    p.add_argument("--diagnostic-fast",action="store_true",help="Separate development lane; formal certification remains BLOCKED")
     p.add_argument("--reuse-prepared",type=Path,help="prepare only: reuse hashed assets from previous joint physics PASS")
     p.add_argument("--close-grace",type=int,choices=[20,60,120,180],default=120)
     a=p.parse_args()
@@ -192,30 +199,36 @@ def main():
         if out.exists() or (run/f"{a.stage}.log").exists(): p.error("Stage already attempted; use new run directory")
         prev={"stand":"joints","balance":"stand","gait":"balance"}.get(a.stage)
         if prev:
-            error=prior_error(run,prev,a.variant)
+            error=prior_error(run,prev,a.variant,a.diagnostic_fast)
             if error: p.error(error)
         cmd=launcher+[str(HERE/"trio_stage2.py"),"--assets",str(run/"assets"),"--out",str(out),
                       "--mode",a.stage,"--variant",a.variant,"--trials",str(a.trials)]
         if prev: cmd+=["--prior",str(run/prev)]
         if a.headless: cmd+=["--headless"]
+        if a.diagnostic_fast: cmd+=["--diagnostic-fast"]
         rec=run_child(cmd,lab,run/f"{a.stage}.log",1800,out/"summary.json",a.close_grace)
         out.mkdir(exist_ok=True)
-        rec["close_returned"]="APP_CLOSE_RETURNED" in (run/f"{a.stage}.log").read_text(errors="replace")
+        log_lines=(run/f"{a.stage}.log").read_text(errors="replace").splitlines()
+        rec["close_returned"]="APP_CLOSE_RETURNED" in log_lines
+        rec["shutdown_policy"]="diagnostic_fast" if a.diagnostic_fast else "full"
+        rec["physics_completed_before_close"]="TRIO_PHYSICS_COMPLETED_BEFORE_CLOSE" in log_lines
+        rec["fast_shutdown_requested"]="DIAGNOSTIC_FAST_SHUTDOWN_REQUESTED" in log_lines
         rec["physics"]="INCOMPLETE"
         try:
             summary=json.loads((out/"summary.json").read_text())
             rec["summary_sha256"]=digest(out/"summary.json")
             expected={"close_probe":1,"joints":1,"stand":a.trials,"balance":4,"gait":1}[a.stage]
-            valid=summary["mode"]==a.stage and summary["identity"]["variant"]==a.variant and summary["completed_cases"]==expected and summary["expected_cases"]==expected
+            valid=summary["mode"]==a.stage and summary["identity"]["variant"]==a.variant and summary["completed_cases"]==expected and summary["expected_cases"]==expected and summary["identity"].get("shutdown_policy")==rec["shutdown_policy"]
             rec["physics"]="PASS" if valid and summary["status"]=="PASS" else "FAIL" if summary["status"]=="FAIL" else "INCOMPLETE"
         except (OSError,ValueError,KeyError): pass
-        rec["status"]="PASS" if rec["physics"]=="PASS" and clean(rec) and rec["close_returned"] else "BLOCKED"
+        rec["status"]="PASS" if not a.diagnostic_fast and rec["physics"]=="PASS" and clean(rec) and rec["close_returned"] else "BLOCKED"
+        rec["diagnostic_status"]=("PASS" if diagnostic_pass(rec) else "BLOCKED") if a.diagnostic_fast else "NOT_RUN"
         rec["purchase"]="HOLD"
         tmp=out/"execution.tmp"
         tmp.write_text(json.dumps(rec,indent=2))
         tmp.replace(out/"execution.json")
         print(json.dumps(rec,indent=2),flush=True)
-        return 0 if rec["status"]=="PASS" else 1
+        return 0 if (rec["diagnostic_status"]=="PASS" if a.diagnostic_fast else rec["status"]=="PASS") else 1
 
 if __name__=="__main__":
     raise SystemExit(main())
