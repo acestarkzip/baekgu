@@ -1,0 +1,138 @@
+"""Linux system-Python supervisor. Exclusive servo lock and process-group cleanup."""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+ROOT=Path(__file__).resolve().parents[2]
+HERE=Path(__file__).resolve().parent
+NAMES=("baekgu","hwanggu","heukgu")
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def group_exists(pid):
+    try: os.killpg(pid,0); return True
+    except ProcessLookupError: return False
+
+def run_child(cmd,cwd,log,deadline_s,summary=None):
+    record={"shutdown":"UNKNOWN"}
+    with log.open("xb") as f, log.open("rb") as reader:
+        child=subprocess.Popen(cmd,cwd=cwd,stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
+        start=time.monotonic()
+        completed=None
+        try:
+            while True:
+                data=reader.read()
+                if data: print(data.decode(errors="replace"),end="",flush=True)
+                if child.poll() is not None:
+                    record["shutdown"]="PROCESS_EXITED"; break
+                if summary and summary.exists() and completed is None:
+                    try:
+                        if json.loads(summary.read_text())["status"] in ("PASS","FAIL"):
+                            completed=time.monotonic()
+                    except (OSError,ValueError,KeyError): pass
+                if completed is not None and time.monotonic()-completed>20:
+                    record["shutdown"]="CLOSE_TIMEOUT_CLEANUP"; break
+                if time.monotonic()-start>deadline_s:
+                    record["shutdown"]="RUN_TIMEOUT_CLEANUP"; break
+                time.sleep(.25)
+        except KeyboardInterrupt:
+            record["shutdown"]="INTERRUPTED"
+        finally:
+            if group_exists(child.pid):
+                if record["shutdown"]=="PROCESS_EXITED": record["shutdown"]="RESIDUAL_GROUP_CLEANUP"
+                for sig,wait in ((signal.SIGCONT,0),(signal.SIGTERM,5),(signal.SIGKILL,3)):
+                    try: os.killpg(child.pid,sig)
+                    except ProcessLookupError: break
+                    end=time.monotonic()+wait
+                    while time.monotonic()<end:
+                        child.poll()
+                        if not group_exists(child.pid): break
+                        time.sleep(.1)
+                    if not group_exists(child.pid): break
+            record.update(group_remaining=group_exists(child.pid),exit_code=child.poll())
+            data=reader.read()
+            if data: print(data.decode(errors="replace"),end="",flush=True)
+    return record
+
+def clean(record):
+    return record["shutdown"]=="PROCESS_EXITED" and record["exit_code"]==0 and not record["group_remaining"]
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("stage",choices=["prepare","joints","stand","balance","gait"])
+    p.add_argument("--run",type=Path,required=True)
+    p.add_argument("--lab",type=Path,default=Path.home()/"nvidia_dli/IsaacLab")
+    p.add_argument("--variant",choices=["control","solver"],default="control")
+    p.add_argument("--trials",type=int,choices=[1,10],default=10)
+    p.add_argument("--headless",action="store_true")
+    a=p.parse_args()
+    run=a.run.resolve(); lab=a.lab.resolve()
+    if ROOT==run or ROOT in run.parents or not (lab/"isaaclab.sh").is_file():
+        p.error("External run dir and existing Isaac Lab required")
+    lockdir=Path.home()/".cache/baekgu"; lockdir.mkdir(parents=True,exist_ok=True)
+    with (lockdir/"servo.lock").open("a") as lock:
+        try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError: p.error("Another BAEKGU servo/TRIO supervisor is running")
+        known={"servo_screen_v03.py","servo_screen_v04.py","servo_screen_v041.py","servo_screen_v05.py",
+               "trio_stage2.py","g01_smoke.py","g01_contact_gait.py","trio_preview.py","convert_urdf.py","isaac-sim.sh","isaac-sim"}
+        for proc in Path("/proc").iterdir():
+            if not proc.name.isdigit(): continue
+            try: args=(proc/"cmdline").read_bytes().split(b"\0")
+            except OSError: continue
+            if any(Path(os.fsdecode(x)).name in known for x in args):
+                p.error("Existing known simulation process "+proc.name+"; close it normally")
+        launcher=["bash",str(lab/"isaaclab.sh"),"-p"]
+        if a.stage=="prepare":
+            run.mkdir(parents=True,exist_ok=False)
+            models=run/"models"; assets=run/"assets"; assets.mkdir()
+            r=subprocess.run([sys.executable,str(HERE/"generate_colors.py"),"--color","all","--out",str(models)],check=True)
+            records={}
+            for n in NAMES:
+                dest=assets/n; dest.mkdir()
+                cmd=launcher+["scripts/tools/convert_urdf.py",str(models/f"{n}.urdf"),str(dest/f"{n}.usd"),
+                    "--joint-stiffness","100.0","--joint-damping","1.0","--joint-target-type","position","--headless"]
+                rec=run_child(cmd,lab,run/f"convert_{n}.log",300)
+                records[n]=rec
+                (run/"prepare.json").write_text(json.dumps(records,indent=2))
+                if not clean(rec) or not (dest/f"{n}.usd").is_file():
+                    raise SystemExit("Conversion incomplete; use a new run directory")
+            print("TRIO_PREPARE PASS (conversion only)",flush=True)
+            return 0
+        if not run.is_dir(): p.error("Run prepare first")
+        prep=json.loads((run/"prepare.json").read_text())
+        if set(prep)!=set(NAMES) or not all(clean(x) for x in prep.values()):
+            p.error("Preparation incomplete")
+        # Each attempt is immutable; retry in a fresh run directory.
+        out=run/a.stage
+        if out.exists() or (run/f"{a.stage}.log").exists(): p.error("Stage already attempted; use new run directory")
+        prev={"stand":"joints","balance":"stand","gait":"balance"}.get(a.stage)
+        cmd=launcher+[str(HERE/"trio_stage2.py"),"--assets",str(run/"assets"),"--out",str(out),
+                      "--mode",a.stage,"--variant",a.variant,"--trials",str(a.trials)]
+        if prev: cmd+=["--prior",str(run/prev)]
+        if a.headless: cmd+=["--headless"]
+        rec=run_child(cmd,lab,run/f"{a.stage}.log",1800,out/"summary.json")
+        out.mkdir(exist_ok=True)
+        rec["close_returned"]="APP_CLOSE_RETURNED" in (run/f"{a.stage}.log").read_text(errors="replace")
+        rec["physics"]="INCOMPLETE"
+        try:
+            summary=json.loads((out/"summary.json").read_text())
+            rec["summary_sha256"]=digest(out/"summary.json")
+            expected={"joints":1,"stand":a.trials,"balance":4,"gait":1}[a.stage]
+            valid=summary["mode"]==a.stage and summary["identity"]["variant"]==a.variant and summary["completed_cases"]==expected and summary["expected_cases"]==expected
+            rec["physics"]="PASS" if valid and summary["status"]=="PASS" else "FAIL" if summary["status"]=="FAIL" else "INCOMPLETE"
+        except (OSError,ValueError,KeyError): pass
+        rec["status"]="PASS" if rec["physics"]=="PASS" and clean(rec) and rec["close_returned"] else "BLOCKED"
+        rec["purchase"]="HOLD"
+        (out/"execution.json").write_text(json.dumps(rec,indent=2))
+        print(json.dumps(rec,indent=2),flush=True)
+        return 0 if rec["status"]=="PASS" else 1
+
+if __name__=="__main__":
+    raise SystemExit(main())
