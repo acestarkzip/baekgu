@@ -21,8 +21,11 @@ def main():
     p.add_argument("--control",choices=["auto","keyboard","ros"],default="auto")
     p.add_argument("--ros-setup",type=Path)
     p.add_argument("--ros-manual",action="store_true")
+    p.add_argument("--ros-joy",choices=["synthetic","gamepad"])
     a=p.parse_args()
-    if a.control!="ros" and (a.ros_setup or a.ros_manual): p.error("ROS options require --control ros")
+    if a.control!="ros" and (a.ros_setup or a.ros_manual or a.ros_joy): p.error("ROS options require --control ros")
+    if a.ros_manual and a.ros_joy: p.error("Choose manual Twist or Joy, not both")
+    if a.ros_joy=="synthetic" and a.seconds<45: p.error("Synthetic Joy test requires at least 45 seconds")
     if a.headless and a.control=="keyboard": p.error("Keyboard mode requires GUI")
     if not 5<=a.seconds<=(90 if a.control!="auto" else 30): p.error("Invalid preview duration")
     if a.control=="ros" and not a.ros_manual and a.seconds<30: p.error("Automatic ROS test requires at least 30 seconds")
@@ -61,7 +64,7 @@ def main():
              "--assets",str(assets),"--out",str(dest),"--seconds",str(a.seconds),"--view",a.view,"--control",a.control]
         if a.headless: cmd+=["--headless"]
         if a.control=="ros":
-            rec=supervised_ros(ros_command,cmd,lab,out,a.ros_manual)
+            rec=supervised_ros(ros_command,cmd,lab,out,a.ros_manual,a.ros_joy)
         else:
             rec=run_child(cmd,lab,out/"preview.log",600 if a.control=="keyboard" else 300,dest/"summary.json",60)
         rec["physics"]="INCOMPLETE"
@@ -75,6 +78,9 @@ def main():
         rec["screen_type"]="ros_dds_and_physics_smoke" if a.control=="ros" else ("interactive_bounded_smoke_not_direction_validation" if a.control=="keyboard" else "forward_preview")
         if a.control=="ros" and (rec.get("ros_status")!="PASS" or not rec.get("ros_sidecar_clean") or rec.get("ros_group_remaining")):
             rec["development_status"]="BLOCKED"
+        if a.ros_joy:
+            rec["screen_type"]="step04_joy_dds_physics_smoke"
+            if rec.get("joy_mode")!=a.ros_joy or not rec.get("joy_pass"): rec["development_status"]="BLOCKED"
         rec["formal_status"]="NOT_VERIFIED"
         rec["purchase"]="HOLD"
         (out/"execution.json").write_text(json.dumps(rec,indent=2))
