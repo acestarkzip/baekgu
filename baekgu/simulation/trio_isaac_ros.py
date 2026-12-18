@@ -34,7 +34,7 @@ def graph():
     links=[("OnTick.outputs:tick","PublishClock.inputs:execIn"),
            ("ReadSimTime.outputs:simulationTime","PublishClock.inputs:timeStamp"),
            ("Context.outputs:context","PublishClock.inputs:context")]
-    vals=[("Context.inputs:useDomainIDEnvVar",True),("Context.inputs:domainId",int(DOMAIN)),
+    vals=[("Context.inputs:useDomainIDEnvVar",True),("Context.inputs:domain_id",int(DOMAIN)),
           ("PublishClock.inputs:topicName","/clock")]
     for n in ROBOTS:
         root=stage.GetPrimAtPath("/World/"+n)
