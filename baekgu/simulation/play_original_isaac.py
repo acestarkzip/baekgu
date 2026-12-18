@@ -17,6 +17,7 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument("--assets",type=Path,required=True)
 p.add_argument("--out",type=Path,required=True)
 p.add_argument("--seconds",type=int,default=15)
+p.add_argument("--view",choices=["front","side","diagonal"],default="front")
 AppLauncher.add_app_launcher_args(p)
 a=p.parse_args()
 out=a.out.resolve()
@@ -46,7 +47,8 @@ def run():
     sim_cfg=su.SimulationCfg(dt=DT,device=a.device)
     sim_cfg.physx.enable_external_forces_every_iteration=True
     sim=su.SimulationContext(sim_cfg)
-    sim.set_camera_view([2.3,2.3,1.45],[.35,0,.18])
+    eye={"front":[3.0,0.,1.15],"side":[.8,3.2,1.25],"diagonal":[2.3,2.3,1.45]}[a.view]
+    sim.set_camera_view(eye,[.45,0,.18])
     ground=su.GroundPlaneCfg(physics_material=su.RigidBodyMaterialCfg(static_friction=.9,dynamic_friction=.9))
     ground.func("/World/Ground",ground)
     light=su.DomeLightCfg(intensity=2000.)
@@ -88,13 +90,14 @@ def run():
                  shin_touchdowns=dict.fromkeys(LEGS,0),nonshin_contact_samples=0,forward_m=None,
                  max_pd_proxy_Nm=0.,joint_accel_sum=0.) for n in ROBOTS}
     previous={n:set() for n in ROBOTS}; prev_v={}; start={}; late_start={}
+    prev_xy={}; heading_start={}; heading_sum={n:0. for n in ROBOTS}; heading_abs={n:0. for n in ROBOTS}; backward={n:0. for n in ROBOTS}
     stop=None; count=0; wall=time.monotonic()
     steps=round(a.seconds/DT)
     with (out/"trace.csv").open("x",newline="") as f:
         w=csv.writer(f)
         w.writerow(["step","time_s","robot","x_m","y_m","z_m","roll_deg","pitch_deg","max_joint_velocity_rad_s",
                     "shin_contacts","nonshin_contact","joint_accel_rms_rad_s2","pd_proxy_peak_Nm",
-                    "targets_rad_json","joint_pos_rad_json"])
+                    "targets_rad_json","joint_pos_rad_json","yaw_deg","body_forward_delta_m","body_forward_total_m"])
         for step in range(steps):
             if not app.is_running(): stop="window_closed"; break
             t=step*DT
@@ -146,12 +149,28 @@ def run():
                 d["max_pd_proxy_Nm"]=max(d["max_pd_proxy_Nm"],proxy)
                 d["joint_accel_sum"]+=acc*acc
                 d["nonshin_contact_samples"]+=int(nonshin)
-                if t>=2. and n not in start: start[n]=(x,y)
+                body_delta=0.
+                if t>=2.:
+                    if n not in start:
+                        start[n]=(x,y)
+                        heading_start[n]=yaw
+                    elif n in prev_xy:
+                        px,py,pyaw=prev_xy[n]
+                        mid=pyaw+.5*math.atan2(math.sin(yaw-pyaw),math.cos(yaw-pyaw))
+                        body_delta=(x-px)*math.cos(mid)+(y-py)*math.sin(mid)
+                        heading_sum[n]+=body_delta
+                        heading_abs[n]+=abs(body_delta)
+                        backward[n]+=max(0.,-body_delta)
+                    d["forward_m"]=x-start[n][0]; d["lateral_m"]=y-start[n][1]
+                    d["body_forward_m"]=heading_sum[n]
+                    d["body_backward_path_m"]=backward[n]
+                    d["body_forward_path_fraction"]=1.-backward[n]/heading_abs[n] if heading_abs[n]>1e-9 else None
+                    d["max_abs_yaw_from_start_deg"]=max(d.get("max_abs_yaw_from_start_deg",0.),abs(math.degrees(math.atan2(math.sin(yaw-heading_start[n]),math.cos(yaw-heading_start[n])))))
+                prev_xy[n]=(x,y,yaw)
                 if t>=a.seconds/2 and n not in late_start: late_start[n]=x
-                if n in start: d["forward_m"]=x-start[n][0]; d["lateral_m"]=y-start[n][1]
                 if n in late_start: d["late_forward_m"]=x-late_start[n]
                 w.writerow([count,count*DT,n,x,y,z,roll,pitch,speed,len(contact),int(nonshin),acc,proxy,
-                            json.dumps(dict(zip(m["names"],m["q"][0].tolist()))),json.dumps(dict(zip(m["names"],q[0].tolist())))])
+                            json.dumps(dict(zip(m["names"],m["q"][0].tolist()))),json.dumps(dict(zip(m["names"],q[0].tolist()))),math.degrees(yaw),body_delta,heading_sum[n]])
                 if z<.12 or abs(roll)>45 or abs(pitch)>45 or nonshin:
                     stop=stop or n+":fall_or_nonshin_contact"
                 if ((q<m["lo"]-.02)|(q>m["hi"]+.02)).any().item(): stop=stop or n+":joint_limit"
@@ -167,10 +186,12 @@ def run():
         d["screen_pass"]=bool(not stop and count==steps and d["samples"]==steps and
             d["max_abs_joint_velocity_rad_s"]<=10.1 and d["max_tilt_deg"]<=25 and
             d["nonshin_contact_samples"]==0 and d["forward_m"] is not None and d["forward_m"]>=.03*(a.seconds-2) and
-            d.get("late_forward_m",0.)>=.03*a.seconds/2 and min(d["shin_touchdowns"].values())>=2)
+            d.get("late_forward_m",0.)>=.03*a.seconds/2 and min(d["shin_touchdowns"].values())>=2 and
+            d.get("body_forward_m",0.)>=.03*(a.seconds-2))
     summary={"status":"PASS" if all(d["screen_pass"] for d in data.values()) else "FAIL",
              "scope":"exploratory Isaac Sim original waveform with current URDF IK; not formal qualification",
              "stop":stop,"steps":count,"expected_steps":steps,"dt":DT,"spawn_height_m":geo.spawn_z,
+             "camera_view":a.view,"heading_convention":"URDF front shoulders at positive local X; body_forward_m integrates planar displacement projected onto mid-step yaw",
              "effort_limit_sim_Nm":3.,"velocity_limit_sim_rad_s":10.,"pd_proxy_not_actual_torque":True,
              "assets":{n:{str(f.relative_to(path.parent)):digest(f) for f in sorted(path.parent.rglob("*")) if f.is_file()} for n,path in paths.items()},
              "robots":data,"formal_status":"NOT_VERIFIED","purchase":"HOLD"}
