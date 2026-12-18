@@ -123,3 +123,28 @@ four stages; 8/2 solver iterations, not a validated improvement.
  
 These commands are sequential only if each previous command exits 0.
 Full native teardown is a separate unresolved blocker. No SDK modification or merge.
+
+## Original controller reproduction (no reinforcement learning)
+Original GUI source blob 62ef3d5332f1d33b4327a711d443101bf6fb816b is pinned.
+original_yertle_gait.py extracts reviewed original gaitCalc, writeBodyTranslationTick,
+calcIk, calcAllIk, updateBodyVals, SetServosSimulation and clamp, without importing
+the original GUI or starting serial/UDP threads. The adapter substitutes no-op
+hardware interfaces and captures the original target values by joint name.
+Neutral targets approximately shoulder -1°, thigh +55°, shin -109° conflict
+with the current thigh -90..20° and shin 13..90° joint constraints (8/12).
+Upstream commit 125c3f2e85579c54a2693d1c6c5f48b1051d611a changed continuous
+joints to revolute with firmware limits. This is a concrete incompatibility
+for the older controller, not proof of the cause of failed PPO training.
+replay_legacy_yertle.py reverses only that joint-type/limit edit in new colored
+URDF copies, leaves mesh bytes unchanged, and uses historical GUI force=35,
+gravity=-50, nominal 240 Hz physics and 15 ms control. Initial neutral pose
+and one-second settling are explicit adapter choices; GUI input is replaced
+with scripted forward command. PID uses the shipped proportional gains.
+The optional slow profile changes stride and timing only. This is not
+the original GUI verbatim, hardware-valid physics, or formal qualification.
+No changes to CAD/STL/current URDF, original GUI, firmware, PR #1, or trained policies.
+Do not reuse the legacy models for procurement or capped Isaac Sim certification.
+Isaac integration must resolve sign/coordinate conventions against firmware,
+geometry and current limits; no blind sign flip or limit loosening is accepted.
+CI checks source reuse and runs a three-second PyBullet DIRECT smoke test
+without asserting locomotion success. Ubuntu GUI/physical results remain required.
