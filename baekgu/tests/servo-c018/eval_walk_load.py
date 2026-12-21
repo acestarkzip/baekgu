@@ -32,6 +32,8 @@ parser.add_argument("--rated", type=float, default=0.98, help="N·m, 0 = unknown
 parser.add_argument("--vmax", type=float, default=4.71, help="rad/s")
 parser.add_argument("--stall_current", type=float, default=2.7, help="A per servo at stall")
 parser.add_argument("--label", default="servo")
+parser.add_argument("--extra_mass", type=float, default=None,
+                    help="kg added to the base, fixed for every env (URDF total 2.15 kg); default keeps training randomisation")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
 app = AppLauncher(args).app
@@ -63,6 +65,9 @@ def main():
     cmd.rel_standing_envs = 0.0
     cmd.rel_heading_envs = 0.0
     cmd.resampling_time_range = (1.0e6, 1.0e6)
+    if args.extra_mass is not None:
+        env_cfg.events.add_base_mass.params["mass_distribution_params"] = (args.extra_mass, args.extra_mass)
+        env_cfg.events.add_base_mass.params["operation"] = "add"
     env_cfg.episode_length_s = max(env_cfg.episode_length_s, args.seconds + 5.0)
 
     env = gym.make("Isaac-Velocity-Flat-Yertle-Play-v0", cfg=env_cfg)

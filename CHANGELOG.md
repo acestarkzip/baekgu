@@ -18,3 +18,9 @@
 - Add PyBullet headless and Isaac Lab servo-limit scripts, a bench test script for STS bus servos, and a local-only patch script for C018 Isaac settings.
 - Findings: inherited flat task lacks a base-height reward (policy crawled); Isaac Lab 2.3 ignores `velocity_limit` on implicit actuators. Inherited code unchanged. No gate PASS claimed.
 - Add walking-load evaluation (eval_walk_load.py) results: inherited policy setup saturates knee torque even when standing, for both original and C018 limits; two penalty variants failed (collapse / no walking). Record purchase list and wiring rules. No gate PASS claimed.
+
+## 2026-12-21 — C018 gait fixes (simulation evidence only)
+
+- Record five local-patch steps in baekgu/tests/gait-c018/: knees mirrored to point backward (upstream stance had all knees forward, so +x walking looked backward), joint-target clipping, base-height target, alive bonus, torque-cost tuning. Best so far (step 5): forward 0.31 m/s at 0.30 command, falls 0, standing current halved; knee saturation while walking and crouched posture remain.
+- Findings: applied_torque_limits penalty blocks stepping with this actuator model; unclipped targets pin knees at stall. Add `--extra_mass` to eval_walk_load.py for weight sweeps.
+- Add print-fit pre-check: original parts are SpotMicro standard-servo pockets; STS3215 needs redesigned mounts, shoulders and femur connector; mass budget ~2.0–2.15 kg. Inherited code unchanged. No gate PASS claimed.
