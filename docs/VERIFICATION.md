@@ -9,6 +9,8 @@
 2026-12-21 서보 후보 평가(STS3215-C018 선택, 시뮬레이션 근거만, 실물 NOT_RUN): [baekgu/tests/servo-c018](../baekgu/tests/servo-c018/README.md). 유통사 샘플 판매 불가로 G04a 샘플 단계 없이 일괄 구매 결정; G04a/G04b 상태는 변경하지 않음.
 2026-12-21 C018 보행 수정 1~5차와 출력물 사전 점검(시뮬레이션/형상 분석만, 실물 NOT_RUN): [baekgu/tests/gait-c018](../baekgu/tests/gait-c018/README.md).
 
+2026-12-21 PR #8 트롯/PhysX 수정 및 [재현성 점검](REPRODUCIBILITY.md): 이전 모델의 솔버 설정 문제 확인, 수정 후 시뮬레이션 보고 있음. 실물, G03 다중 seed 및 G11 전체 재현 검증은 미완료. 기존 검증 관문 변경 없음.
+
 상태 정의: INHERITED = 파일 존재; PLANNED = 요구사항만; NOT_RUN = BAEKGU 시험 미실시; BLOCKED = 선행 조건/증거 부족; PASS/FAIL = 날짜/커밋/로그가 있는 실제 시험 결과만. 현재 G00은 Git 기준선 기록만 존재, 로컬 환경 부분 NOT_RUN; 나머지는 NOT_RUN 또는 BLOCKED. 부분 검증을 전체 PASS로 승격하지 않는다.
 
 ## 관문 표
