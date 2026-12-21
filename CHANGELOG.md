@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 — servo characterization logger
+
+- Add `baekgu/hardware/sts_bus/sts_char.py` (one servo: log / speed C1 / step C2 / hold C3-C4, fast block reads to CSV, summaries, torque OFF on exit and safety stops) and fake-SDK tests. Not run on hardware.
+
 ## 2026-12-21 — knee linkage STEP D candidates and per-actuator eval output
 
 - Add the CAD session's STEP D package (D1–D5, thigh reaction ratio in the objective) under `baekgu/tests/gait-c018/linkage/step_d/`. Preliminary, not for print.

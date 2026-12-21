@@ -8,6 +8,8 @@ BAEKGU 서보 12개를 앞 버스(ID 1~6)와 뒤 버스(ID 7~12)로 나눠 쓰�
 | [safety.py](safety.py) | 안전 규칙: 3회 연속 무응답(버스 끊김 포함), 60°C 이상, 10.5~12.8V 밖, 부하 80% 이상 2초 지속 → 정지 사유 반환 |
 | [test_safety.py](test_safety.py) | 안전 규칙 단위시험 (`python3 test_safety.py`, 하드웨어 불필요) |
 | [baekgu_bus.py](baekgu_bus.py) | `setid` / `check` / `monitor`. 움직이는 명령 없음, 정지 시 두 버스 모두 토크 OFF |
+| [sts_char.py](sts_char.py) | 특성 측정 기록기 (서보 1개): `log` (토크 OFF) / `speed` (C1) / `step` (C2) / `hold` (C3, C4). 위치·속도·부하·전압·온도·전류를 한 번의 블록 읽기로 최대한 빠르게 CSV 저장, 요약 출력. 움직이거나 버티는 모드는 yes 확인, 종료·Ctrl+C·안전 정지 시 토크 OFF |
+| [test_sts_char.py](test_sts_char.py) | 가짜 SDK(1차 지연 + 속도 상한 서보)로 분석 함수와 안전 정지 확인 (`python3 test_sts_char.py`) |
 
 설치: `pip install feetech-servo-sdk`. 보드는 USB로 연결하면 보통 `/dev/ttyACM0`, `/dev/ttyACM1`. 권한 오류 시 `sudo usermod -aG dialout $USER` 후 재로그인.
 
@@ -20,5 +22,19 @@ BAEKGU 서보 12개를 앞 버스(ID 1~6)와 뒤 버스(ID 7~12)로 나눠 쓰�
 5. `python3 baekgu_bus.py check --front /dev/ttyACM0 --rear /dev/ttyACM1` → 누락/예상 밖 ID 없어야 함.
 6. `python3 baekgu_bus.py monitor --seconds 60` → 손으로 혼을 돌리며 각도 변화, 온도, 전압 확인. 보드 USB 하나를 뽑아 "통신 끊김" 안전 정지가 뜨는지 확인.
 7. 단일 서보 무부하 동작과 발열은 [sts_test.py](../../tests/servo-c018/sts_test.py) `move`로 (토크 20%, ±10°).
+
+## 특성 측정 (도착 점검 후, 단계마다 Ace 승인)
+
+계획과 합격 기준은 [servo-arrival](../../tests/servo-arrival/README.md) 2절. 처음에는 서보 1개, 혼에 아무것도 달지 않고 시작한다.
+
+```
+python3 sts_char.py log   --id 3 --seconds 10                        # 기록기 확인, 손으로 혼 돌리기
+python3 sts_char.py speed --id 3 --degrees 60 --cycles 3 --torque-limit 1000   # C1 무부하 속도
+python3 sts_char.py step  --id 3 --degrees 10 --cycles 3 --torque-limit 1000   # C2 계단 응답 (30도도)
+python3 sts_char.py hold  --id 3 --seconds 30  --torque-limit 1000 --label C3_500g   # C3, 100 mm 팔 + 추
+python3 sts_char.py hold  --id 3 --seconds 600 --torque-limit 1000 --label C4_knee   # C4 발열 10분
+```
+
+안전 정지: 온도 60 °C 이상, 전압 10.5~12.8 V 밖, 3회 연속 읽기 실패, 위치가 시작점 ±(각도 + 10°) 밖 (`log` 제외). CSV는 `sts_char_logs/`에 저장된다. 요약의 속도는 위치 미분(10 ms 창) 기준이고, 순간 최대보다 95% 값(`vel_p95_rad_s`)을 대표값으로 쓴다.
 
 기록: 각 단계 결과(ID, 전압, 온도, 이상 유무)를 baekgu/tests/ 아래 날짜별로 남긴다. 결과 없이 PASS로 적지 않는다.
