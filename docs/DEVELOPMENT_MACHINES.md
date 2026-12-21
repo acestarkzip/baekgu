@@ -35,7 +35,7 @@
 | MacBook | `~/baekgu` | 사용자가 2026-12-21 확인 |
 | Ubuntu 노트북 | `~/baekgu-repo` | 2026-12-21 현재 터미널에서 확인 |
 
-현재 기준 경로는 MacBook의 `~/baekgu`와 Ubuntu 노트북의 `~/baekgu-repo`로 구분한다. 과거 문서의 `~/baekgu`는 이전 경로 기록이므로 현재 기준 경로로 사용하지 않는다. 두 컴퓨터에서 같은 저장소를 사용하되 로컬 경로와 운영체제별 환경은 각각 유지한다.
+현재 기준 경로는 MacBook의 `~/baekgu`와 Ubuntu 노트북의 `~/baekgu-repo`로 구분한다. 이전 문서에 기록된 MacBook의 `~/projects/baekgu`는 현재 터미널에서 확인되지 않은 과거 경로다. 두 컴퓨터에서 같은 저장소를 사용하되 로컬 경로와 운영체제별 환경은 각각 유지한다.
 
 **주요 역할:** Git 및 문서 관리, 코드 편집, CPU 기반 점검, FreeCAD/CAD 검토, BOM 조사, 웹 관제 UI, 로그 분석, Ubuntu 원격 접속. Isaac Sim/Lab GPU 학습 장비로 사용하지 않는다.
 
