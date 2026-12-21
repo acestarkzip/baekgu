@@ -1,0 +1,22 @@
+{
+  "cad_reference_thigh_rad": 0.7853976194689682,
+  "cad_reference_knee_rad": -1.7239333911610282,
+  "reference_closure_motor_rad": -4.440892098500626e-16,
+  "thigh_axis_distance_mm": 129.99995537556927,
+  "foot_cyl_center_distance_mm": 124.06233755858383,
+  "crank_rocker_long_mm": 26.89301667273496,
+  "crank_rocker_short_mm": 23.99872430047064,
+  "servo_crank_mm": 23.99871991273701,
+  "knee_crank_mm": 23.942629610800893,
+  "link_short_mm": 28.28002860677478,
+  "link_long_mm": 131.00000567576322,
+  "stance_motor_relative_CAD_rad": 0.5841914808547495,
+  "stance_derivatives": [
+    0.9998596944038596,
+    0.6572969975215948,
+    1.5213822728090982
+  ],
+  "grid_n": 1715,
+  "closure_count": 1715,
+  "assumptions": "Provisional URDF zero from vertical down and distal cylinder ray; same CAD assembly branch; no mechanical collisions/stops. Not a fit pass."
+}
