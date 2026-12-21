@@ -1,5 +1,24 @@
 # BAEKGU shell color (white)
 
+## Fixed robot colors (2026-12-21, project rule)
+
+Each robot has a fixed shell color in its own URDF next to the baseline, so the mesh paths
+work unchanged:
+
+| URDF | Robot | Shell RGBA |
+|---|---|---|
+| `simulation/baekgu.urdf` | 백구 BAEKGU | white `0.96 0.96 0.96 1` |
+| `simulation/hwanggu.urdf` | 황구 HWANGGU | yellow `0.80 0.46 0.08 1` |
+| `simulation/heukgu.urdf` | 흑구 HEUKGU | black `0.025 0.025 0.025 1` |
+
+`simulation/yertle.urdf` stays the original green Yertle baseline. The three files differ
+from it only in the shell color line; check with
+`python3 baekgu/simulation/check_fixed_colors.py` (prints `FIXED_COLOR_CHECK=PASS`).
+BAEKGU simulation work starts from `baekgu.urdf` (see docs/REPRODUCIBILITY.md). If the
+baseline URDF ever changes, regenerate the three files and re-run the check.
+
+## Generated variants (earlier method)
+
 The original Yertle green shell is retained in the baseline URDF. The derivative
 uses white RGBA `0.96 0.96 0.96 1`. Only the unique shell visual material changes;
 mesh hashes, joint definitions, mass/inertia and collision geometry are checked

@@ -61,3 +61,7 @@
 - Torque cost -0.02 on fixed physics (apply_sim_fix2.py), 2.3 kg: torque RMS down 7–19% (stop 125%, forward 210% of rated), falls 0, forward tracked; trot% fell for backward/turn. Trot loads two legs at a time, so about 2x standing knee torque appears physical rather than a reward issue. No gate PASS claimed.
 - Stance comparison without training (stand_pose_test.py): straightening the knee so the foot sits midway between hip and knee cuts the largest standing torque from 102% to 60% (thigh 0.35 / shin -0.52) or 30% (0.25 / -0.37) of rated. apply_stance2.py retrains with 0.35 / -0.52 and a 0.24 m height target. No gate PASS claimed.
 - Stance 2 retrain (2.3 kg): falls 0, forward 0.31, standing current 4.2 A, forward saturation 8.7%, but forward RMS 230% because the policy keeps its residual at the ±0.25 rad cap and re-bends the rear knees. apply_stance3.py adds a residual (action_l2) penalty. No gate PASS claimed.
+
+## 2026-12-21 — fixed robot colors
+
+- Add simulation/baekgu.urdf (white), hwanggu.urdf (yellow) and heukgu.urdf (black): the Yertle baseline with only the shell color changed; simulation/yertle.urdf stays green. check_fixed_colors.py verifies the one-line difference against generate_colors.py. Reproduction order now starts from baekgu.urdf. Isaac import of the new files: NOT_RUN (same change was rendered white on Ace's Ubuntu via a local edit).
