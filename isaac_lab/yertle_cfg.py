@@ -4,6 +4,7 @@ Spawns the USD converted from ``simulation/yertle.urdf`` and defines the leg
 actuators. Modelled on Isaac Lab's small-quadruped configs (Unitree A1/Go2).
 """
 
+import os
 from pathlib import Path
 
 import isaaclab.sim as sim_utils
@@ -11,7 +12,9 @@ from isaaclab.actuators import ImplicitActuatorCfg
 from isaaclab.assets.articulation import ArticulationCfg
 
 # The USD produced by scripts/tools/convert_urdf.py (see isaac_lab/README.md).
-_USD_PATH = str(Path(__file__).resolve().parents[1] / "simulation" / "usd" / "yertle.usd")
+_DEFAULT_USD_PATH = str(Path(__file__).resolve().parents[1] / "simulation" / "usd" / "yertle.usd")
+# Explicit opt-in keeps existing training assets and baseline behavior intact.
+_USD_PATH = os.environ.get("BAEKGU_USD_PATH", _DEFAULT_USD_PATH)
 
 YERTLE_CFG = ArticulationCfg(
     spawn=sim_utils.UsdFileCfg(
