@@ -24,3 +24,7 @@
 - Record five local-patch steps in baekgu/tests/gait-c018/: knees mirrored to point backward (upstream stance had all knees forward, so +x walking looked backward), joint-target clipping, base-height target, alive bonus, torque-cost tuning. Best so far (step 5): forward 0.31 m/s at 0.30 command, falls 0, standing current halved; knee saturation while walking and crouched posture remain.
 - Findings: applied_torque_limits penalty blocks stepping with this actuator model; unclipped targets pin knees at stall. Add `--extra_mass` to eval_walk_load.py for weight sweeps.
 - Add print-fit pre-check: original parts are SpotMicro standard-servo pockets; STS3215 needs redesigned mounts, shoulders and femur connector; mass budget ~2.0–2.15 kg. Inherited code unchanged. No gate PASS claimed.
+
+## 2026-12-21 — two-bus STS3215 tool (not run on hardware)
+
+- Add baekgu/hardware/sts_bus/: ID map (front 1–6, rear 7–12), pure-python safety rules with unit tests (comm loss incl. one bus lost, over-temp, voltage, sustained load), and a read-only setid/check/monitor tool that turns torque off on both buses on any trip. Checked only with a fake SDK. No motion commands; no gate PASS claimed.

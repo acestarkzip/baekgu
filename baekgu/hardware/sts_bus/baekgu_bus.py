@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""BAEKGU two-bus STS3215 tool (front IDs 1-6, rear IDs 7-12). Read-only except where noted.
+
+  setid    give a NEW id to the ONLY servo on a port (writes EEPROM, asks for "yes")
+  check    ping both buses, report missing/unexpected IDs and one telemetry row per servo
+  monitor  read all 12 at ~10 Hz with torque OFF; on any safety trip, torque OFF on both buses
+
+No motion commands here: moving joints comes later, after human approval of each test.
+Needs: pip install feetech-servo-sdk   (module: scservo_sdk)
+
+Examples
+  python3 baekgu_bus.py setid --port /dev/ttyACM0 --new-id 1
+  python3 baekgu_bus.py check --front /dev/ttyACM0 --rear /dev/ttyACM1
+  python3 baekgu_bus.py monitor --front /dev/ttyACM0 --rear /dev/ttyACM1 --seconds 60
+"""
+import argparse
+import sys
+import time
+
+from joints import BUSES
+from safety import Limits, SafetyMonitor
+
+try:
+    from scservo_sdk import COMM_SUCCESS, PacketHandler, PortHandler
+except ImportError:  # keep --help usable without the SDK
+    PortHandler = PacketHandler = None
+    COMM_SUCCESS = 0
+
+# STS3215 control table
+ID_ADDR, LOCK = 5, 55                      # EEPROM id, EEPROM lock flag
+TORQUE_ENABLE = 40
+PRESENT_POS, PRESENT_LOAD = 56, 60
+PRESENT_VOLT, PRESENT_TEMP, PRESENT_CURRENT = 62, 63, 69
+STEPS_PER_DEG = 4096 / 360.0
+
+
+def signed(v, bit):
+    return -(v & ((1 << bit) - 1)) if v & (1 << bit) else v
+
+
+class Bus:
+    def __init__(self, port, baud=1_000_000):
+        if PortHandler is None:
+            sys.exit("scservo_sdk가 없어요: pip install feetech-servo-sdk")
+        self.name = port
+        self.port, self.ph = PortHandler(port), PacketHandler(0)
+        if not self.port.openPort() or not self.port.setBaudRate(baud):
+            sys.exit(f"포트를 열 수 없어요: {port} (경로, 권한, 보드레이트 확인)")
+
+    def ping(self, i):
+        _, res, _ = self.ph.ping(self.port, i)
+        return res == COMM_SUCCESS
+
+    def scan(self, max_id=20):
+        return [i for i in range(max_id + 1) if self.ping(i)]
+
+    def r1(self, i, a):
+        v, res, _ = self.ph.read1ByteTxRx(self.port, i, a)
+        return v if res == COMM_SUCCESS else None
+
+    def r2(self, i, a):
+        v, res, _ = self.ph.read2ByteTxRx(self.port, i, a)
+        return v if res == COMM_SUCCESS else None
+
+    def w1(self, i, a, v):
+        return self.ph.write1ByteTxRx(self.port, i, a, v)[0] == COMM_SUCCESS
+
+    def telemetry(self, i):
+        pos, load = self.r2(i, PRESENT_POS), self.r2(i, PRESENT_LOAD)
+        volt, temp, cur = self.r1(i, PRESENT_VOLT), self.r1(i, PRESENT_TEMP), self.r2(i, PRESENT_CURRENT)
+        if None in (pos, load, volt, temp, cur):
+            return None
+        return dict(pos=pos, deg=pos / STEPS_PER_DEG, load_pct=signed(load, 10) / 10.0,
+                    volt=volt / 10.0, temp=temp, current_a=signed(cur, 15) * 0.0065)
+
+    def torque_off(self, ids):
+        for i in ids:
+            self.w1(i, TORQUE_ENABLE, 0)
+
+    def close(self):
+        self.port.closePort()
+
+
+def row(i, joint, t):
+    if t is None:
+        return f"  ID {i:2d} {joint:12s} 응답 없음"
+    return (f"  ID {i:2d} {joint:12s} {t['deg']:6.1f}°  load {t['load_pct']:6.1f}%  "
+            f"{t['volt']:4.1f}V  {t['temp']:3d}°C  {t['current_a']:5.2f}A")
+
+
+def cmd_setid(a):
+    bus = Bus(a.port)
+    try:
+        found = bus.scan(a.max_id)
+        if len(found) != 1:
+            sys.exit(f"이 포트에 서보가 정확히 1개만 연결돼야 해요. 지금 응답: {found}")
+        old = found[0]
+        if not 1 <= a.new_id <= 12:
+            sys.exit("BAEKGU ID는 1~12만 써요.")
+        print(f"ID {old} → {a.new_id} 로 바꿔요 (서보 EEPROM 기록). 진행하려면 yes 입력:")
+        if input().strip() != "yes":
+            sys.exit("취소했어요.")
+        bus.torque_off([old])
+        ok = bus.w1(old, LOCK, 0) and bus.w1(old, ID_ADDR, a.new_id)
+        time.sleep(0.05)
+        ok = ok and bus.w1(a.new_id, LOCK, 1)
+        print("완료" if ok and bus.ping(a.new_id) else "실패: 전원과 배선을 확인하고 다시 해보세요.")
+    finally:
+        bus.close()
+
+
+def open_buses(a):
+    return {"front": Bus(a.front), "rear": Bus(a.rear)}
+
+
+def cmd_check(a):
+    buses = open_buses(a)
+    try:
+        for name, bus in buses.items():
+            expected = BUSES[name]
+            found = bus.scan(a.max_id)
+            missing = sorted(set(expected) - set(found))
+            extra = sorted(set(found) - set(expected))
+            print(f"[{name}] {bus.name}: 응답 {found}  누락 {missing or '-'}  예상 밖 {extra or '-'}")
+            for i, joint in expected.items():
+                print(row(i, joint, bus.telemetry(i) if i in found else None))
+    finally:
+        for bus in buses.values():
+            bus.close()
+
+
+def cmd_monitor(a):
+    buses = open_buses(a)
+    ids = {name: list(BUSES[name]) for name in buses}
+    mon = SafetyMonitor([i for v in ids.values() for i in v],
+                        Limits(max_temp_c=a.max_temp, min_volt=a.min_volt))
+    reason = None
+    try:
+        for name, bus in buses.items():
+            bus.torque_off(ids[name])
+        print("토크 OFF 상태로 12개를 읽어요. Ctrl+C로 종료.")
+        t0 = time.time()
+        while a.seconds <= 0 or time.time() - t0 < a.seconds:
+            readings = {}
+            for name, bus in buses.items():
+                for i in ids[name]:
+                    readings[i] = bus.telemetry(i)
+            reason = mon.update(readings)
+            print(f"--- {time.time() - t0:6.1f}s")
+            for name in buses:
+                for i in ids[name]:
+                    print(row(i, BUSES[name][i], readings[i]))
+            if reason:
+                print(f"안전 정지: {reason}")
+                break
+            time.sleep(max(0.0, 0.1 - (time.time() - t0) % 0.1))
+    except KeyboardInterrupt:
+        print("\n중단했어요.")
+    finally:
+        for name, bus in buses.items():
+            bus.torque_off(ids[name])
+            bus.close()
+        print("두 버스 모두 토크 OFF")
+    if reason:
+        sys.exit(1)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("mode", choices=["setid", "check", "monitor"])
+    p.add_argument("--port", default="/dev/ttyACM0", help="setid: the port with ONE servo")
+    p.add_argument("--new-id", type=int)
+    p.add_argument("--front", default="/dev/ttyACM0")
+    p.add_argument("--rear", default="/dev/ttyACM1")
+    p.add_argument("--max-id", type=int, default=20)
+    p.add_argument("--seconds", type=float, default=0)
+    p.add_argument("--max-temp", type=int, default=60)
+    p.add_argument("--min-volt", type=float, default=10.5)
+    a = p.parse_args()
+    if a.mode == "setid" and a.new_id is None:
+        p.error("setid에는 --new-id 가 필요해요")
+    {"setid": cmd_setid, "check": cmd_check, "monitor": cmd_monitor}[a.mode](a)
+
+
+if __name__ == "__main__":
+    main()
