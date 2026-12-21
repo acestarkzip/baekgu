@@ -104,3 +104,26 @@ def joint_ref_tracking(env, asset_cfg: SceneEntityCfg, command_name: str = "base
     q = robot.data.joint_pos[:, asset_cfg.joint_ids]
     err = (q - reference_joints(env, asset_cfg, command_name, period)).pow(2).mean(dim=1)
     return torch.exp(-err / sigma ** 2)
+
+
+# --- trot step 4: feet under the hips (added 2026-12-21) ---
+# gait_diag on step 3: front feet +0.28 m (hip +0.115), rear -0.25 m (hip -0.124), front thigh and
+# shin pinned at their clip limits, body pitched 0.2 rad nose-down, rear thighs ~1.9 N.m while standing.
+# The policy braces with a long fore-aft stance; with knees pointing back, reaching forward = folded.
+PLACE_FEET = ["lf_shin", "rf_shin", "lb_shin", "rb_shin"]
+HIP_X = (0.115, 0.115, -0.124, -0.124)   # thigh pivots in the base frame (URDF shoulder + thigh origins)
+
+
+def feet_fore_aft_excess(env, asset_cfg: SceneEntityCfg, tolerance: float = 0.06):
+    """Sum over feet of how far (m) the foot tip is beyond +-tolerance from its hip, along body x."""
+    from isaaclab.utils.math import quat_apply_inverse
+    robot = env.scene[asset_cfg.name]
+    pos = robot.data.body_pos_w[:, asset_cfg.body_ids, :]
+    quat = robot.data.body_quat_w[:, asset_cfg.body_ids, :]
+    off = torch.tensor(FOOT_OFFSET, device=pos.device).expand_as(pos)
+    tip = pos + quat_apply(quat.reshape(-1, 4), off.reshape(-1, 3)).reshape(pos.shape)
+    n = tip.shape[1]
+    rel = quat_apply_inverse(robot.data.root_quat_w.repeat_interleave(n, 0),
+                             (tip - robot.data.root_pos_w.unsqueeze(1)).reshape(-1, 3)).reshape(tip.shape)
+    hip = torch.tensor(HIP_X, device=pos.device)
+    return torch.clamp((rel[..., 0] - hip).abs() - tolerance, min=0.0).sum(dim=1)
