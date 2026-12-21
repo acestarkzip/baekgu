@@ -58,3 +58,4 @@
 
 - baekgu/tests/gait-c018/README.md gains a "current results" table at the top; sections measured on the broken PhysX settings (fix 1–5, weight test, trot steps 1–5) are marked invalid and kept as history.
 - README, docs/EXPERIMENTS.md, docs/VERIFICATION.md and baekgu/tests/README.md now link to that table instead of repeating the outdated fix-5 numbers; README image replaced with the post-fix trot screenshot. No gate PASS claimed.
+- Torque cost -0.02 on fixed physics (apply_sim_fix2.py), 2.3 kg: torque RMS down 7–19% (stop 125%, forward 210% of rated), falls 0, forward tracked; trot% fell for backward/turn. Trot loads two legs at a time, so about 2x standing knee torque appears physical rather than a reward issue. No gate PASS claimed.
