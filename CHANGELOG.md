@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-21 — research evidence and portfolio index (documentation only)
+
+- Replace the stale initialization-only status on the landing page with a dated summary of recorded simulation results, hardware-tool status, and physical validation gaps.
+- Add a research evidence index and an experiment-record template; explicitly note historical run metadata that was not captured.
+- Label inherited Yertle simulation/ROS 2 demonstrations separately from BAEKGU physical validation and correct the Isaac Lab guide's claim that a generated USD is tracked.
+- Surface existing simulation media with captions that identify their scope. No runtime behavior changed and no new experiment was run.
+
 ## v0.1 initialization (2026-12-16)
 
 - Retain Yertle baseline and MIT license; keep original README as README.yertle.md.
