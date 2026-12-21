@@ -11,8 +11,33 @@
 
 ## 첫 세션 (읽기 전용)
 
-Mac: `cd ~/baekgu; git remote -v; git branch --show-current; git status --short; git rev-parse HEAD; python3 --version; sw_vers; xcode-select -p`.
-Ubuntu: `cd ~/projects/baekgu; git remote -v; git branch --show-current; git status --short; git rev-parse HEAD; lsb_release -ds; nvidia-smi; python3 --version; ls /opt/ros; ls -l ~/nvidia_dli/IsaacLab/isaaclab.sh`.
+기록된 현재 체크아웃은 MacBook `~/baekgu`, Ubuntu `~/baekgu-repo`이다. `~/projects/baekgu`는 새 Ubuntu 복제의 예시 위치였으며 Mac 경로가 아니다. 컴퓨터마다 로컬 경로가 다를 수 있으므로 해당 컴퓨터의 실제 경로로 이동한 뒤 점검한다.
+
+MacBook:
+```bash
+cd ~/baekgu
+git remote -v
+git branch --show-current
+git status --short
+git rev-parse HEAD
+python3 --version
+sw_vers
+xcode-select -p
+```
+
+Ubuntu:
+```bash
+cd ~/baekgu-repo
+git remote -v
+git branch --show-current
+git status --short
+git rev-parse HEAD
+lsb_release -ds
+nvidia-smi
+python3 --version
+ls /opt/ros
+ls -l ~/nvidia_dli/IsaacLab/isaaclab.sh
+```
 기존 설치 확인 후 ROS distro/RMW, Isaac Lab commit, PyTorch 및 rsl_rl 버전 기록. 설치하지 않은 항목은 NOT_RUN. 둘 다 main이며 작업 트리가 깨끗하고 origin이 BAEKGU인지 확인한 경우에만 `git pull --ff-only origin main`. 아니면 local 변경을 보호하고 중단. 로컬에서 만든 머리 파일은 원본과 구분하여 사용자 휴지통 이동; repo 전체 삭제 금지.
 
 ## 실행 순서 (현재 작업 큐)
