@@ -2,17 +2,17 @@
 
 Do not reinstall CUDA, drivers or Isaac Lab blindly. Inspect the existing environment first.
 
-이전 기록의 현재 Ubuntu 체크아웃은 `~/baekgu-repo`이다. `~/projects/baekgu`는 새로 복제할 때 쓸 수 있는 예시 위치이며, MacBook 경로가 아니다. 먼저 이미 있는 저장소를 찾고, 둘 다 없을 때만 새로 복제한다. 기존 작업 트리를 덮어쓰거나 두 번째 복제본을 만들지 않는다.
+현재 기록된 경로는 Ubuntu의 `~/baekgu-repo`, MacBook의 `~/projects/baekgu`이다. 아래 명령은 Ubuntu에서만 실행한다. 먼저 Ubuntu 경로의 기존 체크아웃을 확인하고, 경로가 없을 때만 그 위치에 복제한다. 저장소 폴더가 있지만 `.git`이 없으면 복제를 진행하지 말고 폴더 내용을 확인한다.
 
 ```bash
 if [ -d ~/baekgu-repo/.git ]; then
   cd ~/baekgu-repo
-elif [ -d ~/projects/baekgu/.git ]; then
-  cd ~/projects/baekgu
+elif [ -e ~/baekgu-repo ]; then
+  echo "~/baekgu-repo exists but is not a Git checkout; inspect it before proceeding."
+  exit 1
 else
-  mkdir -p ~/projects
-  git clone https://github.com/acestarkzip/baekgu.git ~/projects/baekgu
-  cd ~/projects/baekgu
+  git clone https://github.com/acestarkzip/baekgu.git ~/baekgu-repo
+  cd ~/baekgu-repo
 fi
 
 git remote -v
