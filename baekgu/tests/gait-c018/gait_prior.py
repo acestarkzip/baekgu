@@ -73,18 +73,16 @@ THIGH_SWING = 0.16   # rad fore-aft at 0.30 m/s (0.075 m stance stroke / 0.235 m
 SHIN_LIFT = 0.40     # rad extra knee bend at mid-swing (about 2.5 cm foot lift)
 
 
-def reference_joints(env, asset_cfg, command_name="base_velocity", period=PERIOD_S):
-    """(N, 8) target thigh/shin angles for a trot around the default (standing) pose.
+def _ref_offsets(env, command_name="base_velocity", period=PERIOD_S):
+    """(N, 4) thigh and (N, 4) shin offsets from the standing pose, legs in order lf, rb, rf, lb.
 
     Knee-back convention: +thigh moves the foot backward, more negative shin lifts it.
     Stance half: thigh sweeps -a -> +a (foot pushes back). Swing half: +a -> -a with
     the knee bent by SHIN_LIFT * sin. a scales with the forward command; zero command
     gives the standing pose.
     """
-    robot = env.scene[asset_cfg.name]
-    q0 = robot.data.default_joint_pos[:, asset_cfg.joint_ids]
     phi = _phase(env, period).unsqueeze(1)
-    s = torch.remainder(phi + torch.tensor([0.0, 0.0, 0.5, 0.5], device=q0.device), 1.0)  # lf rb | rf lb
+    s = torch.remainder(phi + torch.tensor([0.0, 0.0, 0.5, 0.5], device=phi.device), 1.0)  # lf rb | rf lb
     stance = s < 0.5
     u = torch.where(stance, s / 0.5, (s - 0.5) / 0.5)              # 0..1 within the half
     sweep = torch.where(stance, 2.0 * u - 1.0, 1.0 - 2.0 * u)       # -1..1 then 1..-1
@@ -92,9 +90,15 @@ def reference_joints(env, asset_cfg, command_name="base_velocity", period=PERIOD
     a = (THIGH_SWING * c[:, 0] / 0.30).clamp(-0.25, 0.25).unsqueeze(1)
     lift = torch.where(stance, torch.zeros_like(u), torch.sin(math.pi * u)) * SHIN_LIFT
     moving = _moving(env, command_name).float().unsqueeze(1)
-    thigh = q0[:, :4] + a * sweep * moving
-    shin = q0[:, 4:] - lift * moving
-    return torch.cat([thigh, shin], dim=1)
+    return a * sweep * moving, -lift * moving
+
+
+def reference_joints(env, asset_cfg, command_name="base_velocity", period=PERIOD_S):
+    """(N, 8) target thigh/shin angles (REF_JOINTS order) for a trot around the standing pose."""
+    robot = env.scene[asset_cfg.name]
+    q0 = robot.data.default_joint_pos[:, asset_cfg.joint_ids]
+    thigh, shin = _ref_offsets(env, command_name, period)
+    return torch.cat([q0[:, :4] + thigh, q0[:, 4:] + shin], dim=1)
 
 
 def joint_ref_tracking(env, asset_cfg: SceneEntityCfg, command_name: str = "base_velocity",
@@ -127,3 +131,42 @@ def feet_fore_aft_excess(env, asset_cfg: SceneEntityCfg, tolerance: float = 0.06
                              (tip - robot.data.root_pos_w.unsqueeze(1)).reshape(-1, 3)).reshape(tip.shape)
     hip = torch.tensor(HIP_X, device=pos.device)
     return torch.clamp((rel[..., 0] - hip).abs() - tolerance, min=0.0).sum(dim=1)
+
+
+# --- trot step 5: residual action around the reference trot (added 2026-12-21) ---
+# Steps 1-4 each moved the exploit (front legs folded -> rear legs folded, nose up 0.45 rad)
+# because raw actions reach ~3.5 (0.9 rad) away from the pose. Here the joint target is
+# standing pose + reference trot offset + a LIMITED residual from the policy.
+from isaaclab.envs.mdp.actions.actions_cfg import JointPositionActionCfg  # noqa: E402
+from isaaclab.envs.mdp.actions.joint_actions import JointPositionAction  # noqa: E402
+from isaaclab.utils import configclass  # noqa: E402
+
+REF_LEGS = ["lf", "rb", "rf", "lb"]
+
+
+class ResidualTrotAction(JointPositionAction):
+    """target = default pose + reference trot offset(phase, command) + scale * clamp(raw, +-raw_limit)."""
+
+    def __init__(self, cfg, env):
+        super().__init__(cfg, env)
+        names = list(self._joint_names)
+        self._thigh_idx = [names.index(f"{leg}_thigh") for leg in REF_LEGS]
+        self._shin_idx = [names.index(f"{leg}_shin") for leg in REF_LEGS]
+
+    def process_actions(self, actions):
+        super().process_actions(actions.clamp(-self.cfg.raw_limit, self.cfg.raw_limit))
+        thigh, shin = _ref_offsets(self._env, self.cfg.command_name, self.cfg.period)
+        p = self._processed_actions.clone()
+        p[:, self._thigh_idx] += thigh
+        p[:, self._shin_idx] += shin
+        if self.cfg.clip is not None:
+            p = torch.clamp(p, min=self._clip[:, :, 0], max=self._clip[:, :, 1])
+        self._processed_actions = p
+
+
+@configclass
+class ResidualTrotActionCfg(JointPositionActionCfg):
+    class_type: type = ResidualTrotAction
+    raw_limit: float = 1.0           # with scale 0.25: residual at most 0.25 rad per joint
+    command_name: str = "base_velocity"
+    period: float = PERIOD_S
