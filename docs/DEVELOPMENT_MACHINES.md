@@ -1,6 +1,6 @@
 # 개발 장비 명세 / Development machine inventory
 
-이 문서는 BAEKGU 개발에 사용한 MacBook과 대여 Ubuntu 노트북의 **기록된 사양 스냅샷**이다. 장비 설정과 소프트웨어 버전은 바뀔 수 있으므로 현재 값과 다를 수 있다. 값이 확인되지 않은 항목은 추정하지 않는다.
+이 문서는 BAEKGU 개발에 사용한 MacBook과 대여 Ubuntu 노트북의 기록된 사양 스냅샷이다. 장비 설정과 소프트웨어 버전은 바뀔 수 있으므로 현재 값과 다를 수 있다. 값이 확인되지 않은 항목은 추정하지 않는다.
 
 ## MacBook (개인 장비)
 
@@ -20,23 +20,38 @@
 
 ## Ubuntu NVIDIA 노트북 (대여 장비)
 
+2026-12-21에 Ubuntu에서 직접 실행한 명령 결과를 반영했다.
+
 | 항목 | 기록된 값 | 확인 상태 |
 |---|---|---|
-| 운영체제 | Ubuntu 24.04.5 LTS | 2026-12 환경 기록 |
-| CPU | AMD Ryzen 9 9955HX3D, 16코어 / 32스레드 | 2026-12 환경 기록 |
-| 메모리 | 60 GiB | 당시 시스템에서 보고된 값 |
-| GPU | NVIDIA GeForce RTX 5070 Ti Laptop GPU | 2026-12 환경 기록 |
-| GPU 메모리 | 12,227 MiB | 당시 `nvidia-smi` 보고값 |
-| NVIDIA 드라이버 | 580.196.07 | 2026-12 환경 기록 |
-| CUDA | 13.0 | 당시 드라이버/도구에서 보고된 값 |
-| Compute Capability | 12.0 | 당시 보고값 |
-| 루트 디스크 | 약 409 GiB | 기록 시점별 사용량이 달라 현재 여유 공간은 재확인 필요 |
-| Isaac Sim | 5.1.0 | 설치 환경 기록 |
-| Isaac Sim 내장 Python | 3.11.13 | 설치 환경 기록 |
-| Isaac Sim 내장 PyTorch | 2.7.0+cu128 | 설치 환경 기록 |
-| Isaac Lab | v2.3.2, commit `37ddf6268` | 설치 환경 기록 |
+| 노트북 | ASUS ROG Strix G16 G614FR_G614FR, Version 1.0 | `dmidecode` |
+| 운영체제 | Ubuntu 24.04.5 LTS | `/etc/os-release` |
+| 커널 | 7.0.0-44-generic | `uname -r` |
+| CPU | AMD Ryzen 9 9955HX3D 16-Core Processor | `lscpu` |
+| CPU 구성 | 16코어 / 32스레드, 1소켓 | `lscpu` |
+| 최대 CPU 주파수 | 약 5,460.5 MHz | `lscpu` 보고값 |
+| CPU 캐시 | L1d 768 KiB, L1i 512 KiB, L2 16 MiB, L3 128 MiB | `lscpu` |
+| 메모리 | DDR5 64 GB (32 GB × 2), 5600 MT/s | `dmidecode`; Linux에서 60 GiB 표시 |
+| GPU | NVIDIA GeForce RTX 5070 Ti Laptop GPU | `nvidia-smi` |
+| GPU 메모리 | 12,227 MiB | `nvidia-smi` |
+| NVIDIA 드라이버 | 580.196.07 | `nvidia-smi` |
+| 드라이버가 표시한 CUDA 버전 | 13.0 | `nvidia-smi`; 드라이버의 CUDA 호환 표시 |
+| CUDA Toolkit 컴파일러 | `nvcc`가 PATH에서 발견되지 않음 | 명령 조회 결과 |
+| Isaac Lab Python에서 PyTorch CUDA | 사용 가능, `torch.version.cuda=12.8` | Isaac Lab Python에서 직접 확인 |
+| Compute Capability | 12.0 | 이전 환경 기록; 이번 출력에서 재확인하지 않음 |
+| 내부 NVMe SSD | Micron MTFDKBA1T0QGN-1BN1AABGA, 953.9 GiB (제품 표기 1 TB) | `lsblk` |
+| 루트 파티션 | ext4, 409 GiB; 271 GiB 사용, 118 GiB 가용 (70%) | 2026-12-21 `df -hT /` |
+| Isaac Sim | 5.1.0 | 설치 환경 기록; Isaac Lab launcher 경로에서 실행 중 |
+| Isaac Sim 내장 Python | 3.11.13 | Isaac Lab launcher에서 확인 |
+| Isaac Sim 내장 PyTorch | 2.7.0+cu128 | Isaac Lab launcher에서 확인 |
+| Isaac Lab | v2.3.2, commit `37ddf6268` | Git에서 확인 |
+| ROS 2 | Jazzy | `/opt/ros`에서 확인 |
 
-**주요 역할:** Isaac Sim/Lab, USD 변환, GPU 기반 PyTorch/RL, ROS 2/DDS, rosbag, 가상 군집 및 승인된 하드웨어 벤치 연동. 기존 드라이버/CUDA를 확인 없이 재설치하지 않는다.
+**주요 역할:** Isaac Sim/Lab, USD 변환, GPU 기반 PyTorch/RL, ROS 2/DDS, rosbag, 가상 군집 및 승인된 하드웨어 벤치 연동. 기존 드라이버/CUDA를 확인 없이 재설치하지 않는다. `nvcc`가 PATH에 없더라도 Isaac Lab Python의 PyTorch CUDA가 사용 가능하다는 점을 별도로 기록한다.
+
+## 실행 중 GPU 사용량 참고
+
+2026-12-21 10:58 KST의 `nvidia-smi` 출력은 Isaac Sim/Kit 프로세스가 실행되는 중이었다. 당시 GPU 온도 70°C, 사용 전력 90 W / 140 W, GPU 사용률 71%, 메모리 사용량 8,056 / 12,227 MiB였다. 이 값은 실행 중인 워크로드의 순간 스냅샷이며 유휴 상태 성능이나 지속 가능한 열 성능을 뜻하지 않는다.
 
 ## 기록된 성능 시험 참고
 
@@ -44,7 +59,7 @@
 
 ## 재현 가능한 현재 상태 갱신
 
-각 컴퓨터에서 아래 정보를 직접 수집해 변경 이력을 갱신한다. 명령 실행 결과를 함께 보관할 때는 경로, 날짜, Isaac Lab commit 및 GPU 부하 조건을 적는다.
+각 컴퓨터에서 아래 정보를 직접 수집해 변경 이력을 갱신한다. 명령 실행 결과를 함께 보관할 때는 날짜, Isaac Lab commit 및 GPU 부하 조건을 적는다.
 
 Mac:
 ```bash
@@ -57,17 +72,25 @@ gh --version
 
 Ubuntu:
 ```bash
-lsb_release -ds
+cat /etc/os-release
+uname -r
 lscpu
 free -h
 nvidia-smi
-df -h /
+lsblk -d -o NAME,MODEL,SIZE,ROTA,TRAN
+df -hT /
+ls -1 /opt/ros
 ```
 
-Isaac Lab 및 시뮬레이터 버전은 해당 환경의 실제 경로에서 확인한다. 예를 들어 설치 경로가 `~/nvidia_dli/IsaacLab`이면:
+Isaac Lab 설치 Python/PyTorch 확인:
+```bash
+~/nvidia_dli/IsaacLab/isaaclab.sh -p -c 'import sys, torch; print("Python:", sys.version.split()[0]); print("PyTorch:", torch.__version__); print("Torch CUDA:", torch.version.cuda); print("CUDA available:", torch.cuda.is_available())'
+```
 
+Isaac Lab Git 버전 확인:
 ```bash
 git -C ~/nvidia_dli/IsaacLab describe --tags --always
+git -C ~/nvidia_dli/IsaacLab rev-parse --short HEAD
 ```
 
-이 기록은 개인 장비 식별 정보나 계정 비밀 정보를 포함하지 않는다. Ubuntu 장비는 대여 장비이며, 반납 후에는 프로젝트 개발 호스트로 간주하지 않는다.
+이 기록은 계정 암호나 장치 일련번호를 포함하지 않는다. Ubuntu 장비는 대여 장비이며, 반납 후에는 프로젝트 개발 호스트로 간주하지 않는다.
