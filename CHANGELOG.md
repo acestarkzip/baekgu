@@ -48,3 +48,8 @@
 - Trot steps 1–5 (posture reward, reference-joint tracking, fore-aft foot penalty, residual action around a reference trot) all ended with one leg pair folded or braced; recorded as partial/failed with diagnostics.
 - Root cause: inherited PhysX solver iterations 4/0 at 5 ms cannot hold 25 g leg links under a 1.85 kg base; knees collapse past their limits even with zero policy output (stand_test.py). 16/2 iterations (apply_sim_fix.py) or 1 ms stands level. All earlier gait numbers are invalid.
 - Retrained on the fixed physics (2.3 kg): falls 0, forward 0.30 m/s tracked, trot% 83, front legs extended, level stand at stop. Torque RMS still 154–227% of rated and stance crouched; next step raises the torque cost (apply_sim_fix2.py). No gate PASS claimed.
+
+## 2026-12-21 — reproducibility checklist (documentation only)
+
+- Add docs/REPRODUCIBILITY.md: what exists and what is missing to reproduce BAEKGU (local sim patches, checkpoints on a rental laptop, videos, seeds, arrival inspection, actuator data, CAD/print settings, wiring), with the exact patch order for the current simulation state.
+- Record rsl-rl-lib 3.1.2 in DEVELOPMENT_MACHINES.md; record the 2026-12-21 purchase in baekgu/hardware/README.md. No gate PASS claimed.
