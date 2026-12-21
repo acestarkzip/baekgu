@@ -2,20 +2,30 @@
 
 Do not reinstall CUDA, drivers or Isaac Lab blindly. Inspect the existing environment first.
 
+이전 기록의 현재 Ubuntu 체크아웃은 `~/baekgu-repo`이다. `~/projects/baekgu`는 새로 복제할 때 쓸 수 있는 예시 위치이며, MacBook 경로가 아니다. 먼저 이미 있는 저장소를 찾고, 둘 다 없을 때만 새로 복제한다. 기존 작업 트리를 덮어쓰거나 두 번째 복제본을 만들지 않는다.
+
 ```bash
-mkdir -p ~/projects
-cd ~/projects
-git clone https://github.com/acestarkzip/baekgu.git
-cd baekgu
-git remote add upstream https://github.com/Jerome-Graves/yertle.git
+if [ -d ~/baekgu-repo/.git ]; then
+  cd ~/baekgu-repo
+elif [ -d ~/projects/baekgu/.git ]; then
+  cd ~/projects/baekgu
+else
+  mkdir -p ~/projects
+  git clone https://github.com/acestarkzip/baekgu.git ~/projects/baekgu
+  cd ~/projects/baekgu
+fi
+
+git remote -v
+git branch --show-current
 git log -3 --oneline
 git status --short
 nvidia-smi
 lsb_release -ds
 ls -l ~/nvidia_dli/IsaacLab/isaaclab.sh
+ls simulation/yertle.urdf simulation/meshes
 ```
 
-If the local folder already exists, use it only after checking git remote -v and git status. Do not overwrite local changes. Verify model paths: `ls simulation/yertle.urdf simulation/meshes`.
+기존 원격 저장소에 Yertle upstream이 없다면 상태를 확인한 뒤 필요할 때만 추가한다: `git remote add upstream https://github.com/Jerome-Graves/yertle.git`. 작업 트리가 깨끗한지 확인하기 전에는 pull/reset/checkout으로 로컬 변경을 덮지 않는다.
 
 ## Generate USD (simulation only)
 
