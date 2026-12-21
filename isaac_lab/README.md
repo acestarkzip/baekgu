@@ -1,5 +1,7 @@
 # Yertle on Isaac Lab (GPU RL)
 
+> **Scope:** This describes the inherited Yertle simulation pipeline. Its simulation and ROS 2 results are not physical BAEKGU validation. Current BAEKGU-specific results are indexed in [docs/EXPERIMENTS.md](../docs/EXPERIMENTS.md).
+
 A second, GPU-accelerated locomotion pipeline for Yertle built on **NVIDIA Isaac
 Lab** (Isaac Sim 5.1 + PhysX). It trains a velocity-tracking walking policy with
 thousands of parallel environments on an RTX GPU, complementing the CPU
@@ -41,7 +43,7 @@ python IsaacLab/scripts/tools/convert_urdf.py \
     simulation/yertle.urdf simulation/usd/yertle.usd --merge-joints --headless
 ```
 
-This is already done; the USD lives in `simulation/usd/`.
+The generated USD is machine-local and is not tracked in the current repository tree. Use [docs/UBUNTU.md](../docs/UBUNTU.md) to inspect the installed Isaac Lab version, generate a local USD, and validate the result. A generated file alone is not proof of correct physics.
 
 ## 2. Train (GPU)
 

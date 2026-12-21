@@ -1,5 +1,7 @@
 # ROS 2 integration
 
+> **Scope:** The demos below exercise the inherited Yertle simulation and ROS 2 software interfaces. They do not establish operation of a physical BAEKGU robot. Current BAEKGU-specific evidence is indexed in [docs/EXPERIMENTS.md](../docs/EXPERIMENTS.md).
+
 A ROS 2 node that runs the learned locomotion policy on Yertle.
 
 ```
