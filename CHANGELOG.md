@@ -53,3 +53,11 @@
 
 - Add docs/REPRODUCIBILITY.md: what exists and what is missing to reproduce BAEKGU (local sim patches, checkpoints on a rental laptop, videos, seeds, arrival inspection, actuator data, CAD/print settings, wiring), with the exact patch order for the current simulation state.
 - Record rsl-rl-lib 3.1.2 in DEVELOPMENT_MACHINES.md; record the 2026-12-21 purchase in baekgu/hardware/README.md. No gate PASS claimed.
+
+## 2026-12-21 — current results and single source for numbers (documentation only)
+
+- baekgu/tests/gait-c018/README.md gains a "current results" table at the top; sections measured on the broken PhysX settings (fix 1–5, weight test, trot steps 1–5) are marked invalid and kept as history.
+- README, docs/EXPERIMENTS.md, docs/VERIFICATION.md and baekgu/tests/README.md now link to that table instead of repeating the outdated fix-5 numbers; README image replaced with the post-fix trot screenshot. No gate PASS claimed.
+- Torque cost -0.02 on fixed physics (apply_sim_fix2.py), 2.3 kg: torque RMS down 7–19% (stop 125%, forward 210% of rated), falls 0, forward tracked; trot% fell for backward/turn. Trot loads two legs at a time, so about 2x standing knee torque appears physical rather than a reward issue. No gate PASS claimed.
+- Stance comparison without training (stand_pose_test.py): straightening the knee so the foot sits midway between hip and knee cuts the largest standing torque from 102% to 60% (thigh 0.35 / shin -0.52) or 30% (0.25 / -0.37) of rated. apply_stance2.py retrains with 0.35 / -0.52 and a 0.24 m height target. No gate PASS claimed.
+- Stance 2 retrain (2.3 kg): falls 0, forward 0.31, standing current 4.2 A, forward saturation 8.7%, but forward RMS 230% because the policy keeps its residual at the ±0.25 rad cap and re-bends the rear knees. apply_stance3.py adds a residual (action_l2) penalty. No gate PASS claimed.
