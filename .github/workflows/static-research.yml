@@ -1,0 +1,34 @@
+name: Static research checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Backup and safety rule tests (no hardware)
+        run: |
+          python3 baekgu/tests/test_backup_run.py
+          python3 baekgu/hardware/sts_bus/test_safety.py
+      - name: Compile source and replay C018 patches in CI checkout
+        run: |
+          set -euo pipefail
+          python3 -m compileall -q baekgu isaac_lab
+          T=baekgu/tests
+          bash "$T/servo-c018/apply_c018_sim.sh"
+          python3 "$T/gait-c018/apply_knee_back.py"
+          for s in apply_gait_fix2 apply_gait_fix3 apply_gait_fix4 apply_gait_fix5 apply_gait_trot apply_gait_trot2 apply_gait_trot3 apply_gait_trot4 apply_gait_trot5 apply_sim_fix; do
+            python3 "$T/gait-c018/$s.py"
+          done
+          python3 -m compileall -q isaac_lab
+          grep -F 'solver_position_iteration_count = 16' isaac_lab/flat_env_cfg.py
+          grep -F 'solver_velocity_iteration_count = 2' isaac_lab/flat_env_cfg.py
+          echo 'Static only; no Isaac runtime or physical gate PASS.'
