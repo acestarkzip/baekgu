@@ -1,5 +1,7 @@
 # Learned locomotion for Yertle
 
+> **Scope:** This is the inherited Yertle PyBullet pipeline. The status below describes simulation and software-topic demos, not a physical BAEKGU robot or a BAEKGU sim-to-real pass. Current BAEKGU-specific evidence is indexed in [docs/EXPERIMENTS.md](../docs/EXPERIMENTS.md).
+
 Reinforcement-learning pipeline that replaces the hand-tuned sinusoidal gait
 with a **policy trained in simulation** and intended for **sim-to-real**
 transfer onto the physical robot.
