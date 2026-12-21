@@ -17,3 +17,4 @@
 - Record STS3215-C018 (12V 1:345) selection versus 7.4V variants and alternatives, with spec sources, in baekgu/tests/servo-c018/.
 - Add PyBullet headless and Isaac Lab servo-limit scripts, a bench test script for STS bus servos, and a local-only patch script for C018 Isaac settings.
 - Findings: inherited flat task lacks a base-height reward (policy crawled); Isaac Lab 2.3 ignores `velocity_limit` on implicit actuators. Inherited code unchanged. No gate PASS claimed.
+- Add walking-load evaluation (eval_walk_load.py) results: inherited policy setup saturates knee torque even when standing, for both original and C018 limits; two penalty variants failed (collapse / no walking). Record purchase list and wiring rules. No gate PASS claimed.
