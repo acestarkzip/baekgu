@@ -11,3 +11,9 @@
 - Clarify inherited code versus new planned features, P0/P1/P2, dependencies, hardware/ROS/RL parallel tracks and Mac/Ubuntu roles.
 - Define proposed quantitative acceptance gates, safety holds and evidence protocol. No new runtime or hardware PASS claimed.
 - Preserve Yertle source/geometry and keep custom head retired. No new release tag or implementation change.
+
+## 2026-12-21 — domestic servo evaluation (simulation evidence only)
+
+- Record STS3215-C018 (12V 1:345) selection versus 7.4V variants and alternatives, with spec sources, in baekgu/tests/servo-c018/.
+- Add PyBullet headless and Isaac Lab servo-limit scripts, a bench test script for STS bus servos, and a local-only patch script for C018 Isaac settings.
+- Findings: inherited flat task lacks a base-height reward (policy crawled); Isaac Lab 2.3 ignores `velocity_limit` on implicit actuators. Inherited code unchanged. No gate PASS claimed.
