@@ -34,6 +34,7 @@ from isaaclab.app import AppLauncher
 parser = argparse.ArgumentParser()
 parser.add_argument("--checkpoint", required=True)
 parser.add_argument("--num_envs", type=int, default=64)
+parser.add_argument("--zero_action", action="store_true", help="ignore the policy: send zero actions (pure standing pose / reference)")
 parser.add_argument("--seconds", type=float, default=6.0, help="per command case")
 parser.add_argument("--stall", type=float, default=2.94, help="N·m")
 parser.add_argument("--rated", type=float, default=0.98, help="N·m, 0 = unknown")
@@ -80,6 +81,9 @@ def main():
     runner = OnPolicyRunner(env, YertleFlatPPORunnerCfg().to_dict(), log_dir=None, device=env.unwrapped.device)
     runner.load(args.checkpoint)
     policy = runner.get_inference_policy(device=env.unwrapped.device)
+    if args.zero_action:
+        _n = env.unwrapped.action_manager.total_action_dim
+        policy = lambda o: torch.zeros(o.shape[0], _n, device=o.device)  # noqa: E731
     base = env.unwrapped
     robot = base.scene["robot"]
     sensor = base.scene.sensors["contact_forces"]
