@@ -65,3 +65,42 @@ def swing_clearance(env, asset_cfg: SceneEntityCfg, command_name: str = "base_ve
     swing = ~_desired_stance(env, period, command_name)
     r = (torch.clamp(h, max=target) / target * swing.float()).sum(dim=1) / 2.0
     return r * _moving(env, command_name).float()
+
+
+# --- trot step 3: reference joint trajectory (added 2026-12-21) ---
+REF_JOINTS = ["lf_thigh", "rb_thigh", "rf_thigh", "lb_thigh", "lf_shin", "rb_shin", "rf_shin", "lb_shin"]
+THIGH_SWING = 0.16   # rad fore-aft at 0.30 m/s (0.075 m stance stroke / 0.235 m leg)
+SHIN_LIFT = 0.40     # rad extra knee bend at mid-swing (about 2.5 cm foot lift)
+
+
+def reference_joints(env, asset_cfg, command_name="base_velocity", period=PERIOD_S):
+    """(N, 8) target thigh/shin angles for a trot around the default (standing) pose.
+
+    Knee-back convention: +thigh moves the foot backward, more negative shin lifts it.
+    Stance half: thigh sweeps -a -> +a (foot pushes back). Swing half: +a -> -a with
+    the knee bent by SHIN_LIFT * sin. a scales with the forward command; zero command
+    gives the standing pose.
+    """
+    robot = env.scene[asset_cfg.name]
+    q0 = robot.data.default_joint_pos[:, asset_cfg.joint_ids]
+    phi = _phase(env, period).unsqueeze(1)
+    s = torch.remainder(phi + torch.tensor([0.0, 0.0, 0.5, 0.5], device=q0.device), 1.0)  # lf rb | rf lb
+    stance = s < 0.5
+    u = torch.where(stance, s / 0.5, (s - 0.5) / 0.5)              # 0..1 within the half
+    sweep = torch.where(stance, 2.0 * u - 1.0, 1.0 - 2.0 * u)       # -1..1 then 1..-1
+    c = env.command_manager.get_command(command_name)
+    a = (THIGH_SWING * c[:, 0] / 0.30).clamp(-0.25, 0.25).unsqueeze(1)
+    lift = torch.where(stance, torch.zeros_like(u), torch.sin(math.pi * u)) * SHIN_LIFT
+    moving = _moving(env, command_name).float().unsqueeze(1)
+    thigh = q0[:, :4] + a * sweep * moving
+    shin = q0[:, 4:] - lift * moving
+    return torch.cat([thigh, shin], dim=1)
+
+
+def joint_ref_tracking(env, asset_cfg: SceneEntityCfg, command_name: str = "base_velocity",
+                       period: float = PERIOD_S, sigma: float = 0.2):
+    """exp(-mean squared error / sigma^2) between thigh/shin angles and the trot reference (0..1)."""
+    robot = env.scene[asset_cfg.name]
+    q = robot.data.joint_pos[:, asset_cfg.joint_ids]
+    err = (q - reference_joints(env, asset_cfg, command_name, period)).pow(2).mean(dim=1)
+    return torch.exp(-err / sigma ** 2)
