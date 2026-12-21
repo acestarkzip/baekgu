@@ -8,6 +8,7 @@ converts thigh and knee torque/speed to the servo side.
 |---|---|---|
 | [yertle_original_prelim.csv](yertle_original_prelim.csv) | Original Yertle CAD link lengths, planar closure, 49 x 35 grid over thigh -0.35..1.57, knee -1.57..-0.23 rad. Computed 2026-12-21 in a separate CAD session (holder B package). | Preliminary: URDF zero and sign assumed, no stops or collisions, not measured |
 | [step_c/](step_c/) | Crank/link length optimization (STEP C), same CAD session, 2026-12-21. Leg lengths, hip positions, knee-back and stance 0.35/-0.52 unchanged. One sweep CSV per candidate on the same grid, plus scripts, servo zero definition, calibration template, jig coordinates and a draft one-leg BOM. Details: [step_c/GPT_README.md](step_c/GPT_README.md). The 11.9 MB dense C3 grid and a duplicate of the original sweep were left out. | Preliminary ideal planar model, NOT FOR PRINT; X1 changes pin angles and needs Ace's approval |
+| [step_d/](step_d/) | Coupled optimization (STEP D), same CAD session, 2026-12-21: adds the thigh reaction ratio R = dm/dthigh ÷ dm/dknee to the objective and allows pin angle changes (Ace allowed X1-style candidates). D1–D5 sweeps on the same grid, scripts, held-out tolerance screen. Details: [step_d/GPT_README.md](step_d/GPT_README.md). Stance R: X1 0.863, D2 0.745, D4 0.768, D5 0.703. | Preliminary ideal planar model, NOT FOR PRINT |
 
 STEP C candidates (CAD session numbers; servo/knee torque ratio at stance, max over the joint range, min knee speed at 4.71 rad/s with thigh fixed, ±0.1 mm length screen):
 

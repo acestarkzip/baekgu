@@ -1,0 +1,47 @@
+{
+  "D1": {
+    "passes": 177,
+    "n": 200,
+    "worst_stance": 0.9540292886886866,
+    "worst_max_knee": 2.254965175287527,
+    "worst_speed": 2.5546859363788736,
+    "worst_stance_reaction": 0.763905671786353,
+    "worst_max_reaction": 0.7856699557538716
+  },
+  "D2": {
+    "passes": 184,
+    "n": 200,
+    "worst_stance": 0.9622963387894455,
+    "worst_max_knee": 2.2367920469525573,
+    "worst_speed": 2.6422207645133065,
+    "worst_stance_reaction": 0.7542947731714837,
+    "worst_max_reaction": 0.7762560454108336
+  },
+  "D3": {
+    "passes": 186,
+    "n": 200,
+    "worst_stance": 0.966478094714412,
+    "worst_max_knee": 2.266115707378541,
+    "worst_speed": 2.6820090697113317,
+    "worst_stance_reaction": 0.7615987779364924,
+    "worst_max_reaction": 0.7885265718051571
+  },
+  "D4": {
+    "passes": 161,
+    "n": 200,
+    "worst_stance": 0.9488925562541894,
+    "worst_max_knee": 1.8645521711894362,
+    "worst_speed": 2.5359701806181514,
+    "worst_stance_reaction": 0.777814523464411,
+    "worst_max_reaction": 0.7915036882656539
+  },
+  "D5": {
+    "passes": 200,
+    "n": 200,
+    "worst_stance": 0.9639456638885952,
+    "worst_max_knee": 2.8256236468635656,
+    "worst_speed": 3.0359665581627167,
+    "worst_stance_reaction": 0.7131244159108019,
+    "worst_max_reaction": 0.7471433688551677
+  }
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — knee linkage STEP D candidates and per-actuator eval output
+
+- Add the CAD session's STEP D package (D1–D5, thigh reaction ratio in the objective) under `baekgu/tests/gait-c018/linkage/step_d/`. Preliminary, not for print.
+- `eval_walk_load.py --csv` writes per model/case/actuator-group (shoulder, thigh, knee) RMS, peak, saturation, speed and current; `summarize_linkage_csv.py` prints one line per mass x model x group.
+
 ## 2026-12-21 — knee linkage STEP C candidates for simulation
 
 - Add the CAD session's crank/link optimization package (C1–C4, X1 sweeps, scripts, servo zero definition, calibration template) under `baekgu/tests/gait-c018/linkage/step_c/`. Preliminary, not for print.
