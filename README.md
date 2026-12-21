@@ -13,6 +13,7 @@ BAEKGU는 S급 로봇 연구소의 한국형 사족보행 로봇 연구개발 �
 - [원본 설계·BOM](design/README.md), [URDF](simulation/yertle.urdf), [펌웨어](software/README.md)
 - [기존 CPU RL](learning/README.md), [Isaac Lab](isaac_lab/README.md), [ROS 2](ros2/README.md)
 - [백구 개발 영역](baekgu/README.md), [QUAD-SWARM 로드맵](docs/QUAD-SWARM.md), [검증 기준](docs/VERIFICATION.md)
+- [개발 장비 사양](docs/DEVELOPMENT_MACHINES.md), [MacBook · Ubuntu 작업 흐름](docs/WORKFLOW.md)
 - [우분투 시작 안내](docs/UBUNTU.md), [출처 및 권리](NOTICE.md)
 
 ## English
@@ -33,5 +34,6 @@ Original Yertle: Jerome Alexander Graves, Copyright (c) 2022, MIT License. See [
 - [기술 요구사항 / Technical requirements](docs/REQUIREMENTS.md)
 - [정량 검증대장 / Acceptance gates](docs/VERIFICATION.md)
 - [MacBook · Ubuntu workflow](docs/WORKFLOW.md)
+- [개발 장비 상세 사양 / Development machine specifications](docs/DEVELOPMENT_MACHINES.md)
 
 Original Yertle form first. Custom head retired and deferred until the first physical robot and basic Sim2Real are validated. Simulation/ROS 2/RL and hardware procurement research proceed in parallel; no independent runtime PASS is claimed by this documentation update.
