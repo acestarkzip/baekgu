@@ -17,7 +17,9 @@ Notes
   through a linkage (virtual work, tau_joint = J^T tau_motor with J = [[1, 0], [dm/dthigh, dm/dknee]]):
       knee servo  tau = tau_knee / (dm/dknee),  speed = dm/dthigh * qd_thigh + dm/dknee * qd_knee
       thigh servo tau = tau_thigh - dm/dthigh * tau_knee_servo
-  Nearest grid point per leg and step. Shoulders unchanged. Grid sign/zero conventions must
+  Nearest grid point per leg and step; poses outside the grid count as stall (no extrapolation).
+  Several CSVs (comma-separated) are evaluated on the same rollout, after a joint-side row.
+  Shoulders unchanged. Grid sign/zero conventions must
   match the URDF (state which CSV was used next to the result).
 """
 
@@ -39,7 +41,7 @@ parser.add_argument("--rated", type=float, default=0.98, help="N·m, 0 = unknown
 parser.add_argument("--vmax", type=float, default=4.71, help="rad/s")
 parser.add_argument("--stall_current", type=float, default=2.7, help="A per servo at stall")
 parser.add_argument("--label", default="servo")
-parser.add_argument("--linkage", default=None, help="linkage CSV: report servo-side thigh/knee torque and speed")
+parser.add_argument("--linkage", default=None, help="linkage CSV(s), comma-separated: also report servo-side thigh/knee torque and speed for each, on the same rollout")
 parser.add_argument("--extra_mass", type=float, default=None,
                     help="kg added to the base, fixed for every env (URDF total 2.15 kg); default keeps training randomisation")
 AppLauncher.add_app_launcher_args(parser)
@@ -91,6 +93,10 @@ def servo_side(link, names, q, qd, tau):
         i = (q[:, it:it + 1] - th_g).abs().argmin(dim=1)
         j = (q[:, ik:ik + 1] - kn_g).abs().argmin(dim=1)
         dmt, dmk = dt_g[i, j], dk_g[i, j]
+        # outside the grid (beyond half a cell): no extrapolation, mark NaN so it is counted as stall
+        out = ((q[:, it] < th_g[0] - 0.5 * (th_g[1] - th_g[0])) | (q[:, it] > th_g[-1] + 0.5 * (th_g[-1] - th_g[-2]))
+               | (q[:, ik] < kn_g[0] - 0.5 * (kn_g[1] - kn_g[0])) | (q[:, ik] > kn_g[-1] + 0.5 * (kn_g[-1] - kn_g[-2])))
+        dmk = torch.where(out, torch.full_like(dmk, float("nan")), dmk)
         tk = tau[:, ik] / dmk
         tt = tau[:, it] - dmt * tk
         vk = dmt * qd[:, it] + dmk * qd[:, ik]
@@ -119,7 +125,9 @@ def main():
 
     base = env.unwrapped
     robot = base.scene["robot"]
-    link = load_linkage(args.linkage, base.device) if args.linkage else None
+    models = [("joint", None)]
+    for path in (args.linkage.split(",") if args.linkage else []):
+        models.append((os.path.splitext(os.path.basename(path))[0], load_linkage(path, base.device)))
     term = base.command_manager.get_term("base_velocity")
     names = robot.data.joint_names
     sensor = base.scene.sensors["contact_forces"]
@@ -127,10 +135,10 @@ def main():
     steps = int(args.seconds / base.step_dt)
     settle = int(1.0 / base.step_dt)
 
-    side = "SERVO side via linkage (thigh, knee)" if link else "joint side"
+    side = "joint side" + (" + SERVO side via linkage (thigh, knee) per model" if len(models) > 1 else "")
     print(f"\n# {args.label}: {side}; stall {args.stall} N·m, rated {args.rated or '?'} N·m, vmax {args.vmax} rad/s, "
           f"{args.num_envs} envs x {args.seconds:.0f} s per case")
-    print("case      falls  vx_cmd vx_meas  height  tauRMSmax  RMS/rated  tauPeak  sat%   vel@lim%  I_mean  I_p95  trot%  worst joint")
+    print("model                case      falls  vx_cmd vx_meas  height  tauRMSmax  RMS/rated  tauPeak  sat%   vel@lim%  I_mean  I_p95  trot%  worst joint")
     summary = []
     with torch.inference_mode():
         for name, vx, vy, wz in CASES:
@@ -138,12 +146,11 @@ def main():
             obs = obs[0] if isinstance(obs, tuple) else obs
             target = torch.tensor([vx, vy, wz], device=base.device)
             falls = 0
-            tau_sq = torch.zeros(len(names), device=base.device)
             n = 0
-            peak = 0.0
-            sat = vel_lim = 0.0
-            vx_meas, heights, currents = [], [], []
+            vx_meas, heights = [], []
             trot = 0.0
+            acc = {m: dict(tau_sq=torch.zeros(len(names), device=base.device), peak=0.0, sat=0.0, vel_lim=0.0,
+                           currents=[]) for m, _ in models}
             for k in range(settle + steps):
                 term.vel_command_b[:] = target
                 obs, _, dones, extras = env.step(policy(obs))
@@ -152,31 +159,36 @@ def main():
                     continue
                 timeouts = extras.get("time_outs", torch.zeros_like(dones))
                 falls += int((dones.bool() & ~timeouts.bool()).sum())
-                tau, vel = robot.data.applied_torque, robot.data.joint_vel
-                if link is not None:
-                    tau, vel = servo_side(link, names, robot.data.joint_pos, vel, tau)
-                    tau = torch.nan_to_num(tau, nan=args.stall)
-                tau, vel = tau.abs(), vel.abs()
-                tau_sq += (tau ** 2).mean(dim=0)
                 n += 1
-                peak = max(peak, float(tau.max()))
-                sat += float((tau >= 0.98 * args.stall).float().mean())
-                vel_lim += float((vel >= 0.95 * args.vmax).float().mean())
                 vx_meas.append(float(robot.data.root_lin_vel_b[:, 0].mean()))
                 heights.append(float(robot.data.root_pos_w[:, 2].mean()))
-                currents.append((tau / args.stall * args.stall_current).sum(dim=1))
                 c = sensor.data.net_forces_w[:, feet, :].norm(dim=-1) > 1.0  # lf rb rf lb
                 diag = (c[:, 0] & c[:, 1] & ~c[:, 2] & ~c[:, 3]) | (~c[:, 0] & ~c[:, 1] & c[:, 2] & c[:, 3])
                 trot += float(diag.float().mean())
-            rms = (tau_sq / n).sqrt()
-            j = int(rms.argmax())
-            cur = torch.cat(currents)
-            ratio = f"{float(rms[j]) / args.rated * 100:7.0f}%" if args.rated > 0 else "      ?"
-            row = (f"{name:9s} {falls:5d}  {vx:+.2f}   {sum(vx_meas) / n:+.2f}   {sum(heights) / n:.3f}   "
-                   f"{float(rms[j]):6.2f}     {ratio}   {peak:5.2f}  {sat / n * 100:5.1f}   {vel_lim / n * 100:6.1f}   "
-                   f"{float(cur.mean()):5.1f}  {float(cur.quantile(0.95)):5.1f}  {trot / n * 100:5.1f}  {names[j]}")
-            print(row, flush=True)
-            summary.append(row)
+                for m, link in models:
+                    a = acc[m]
+                    tau, vel = robot.data.applied_torque, robot.data.joint_vel
+                    if link is not None:
+                        tau, vel = servo_side(link, names, robot.data.joint_pos, vel, tau)
+                        tau = torch.nan_to_num(tau, nan=args.stall)
+                    tau, vel = tau.abs(), vel.abs()
+                    a["tau_sq"] += (tau ** 2).mean(dim=0)
+                    a["peak"] = max(a["peak"], float(tau.max()))
+                    a["sat"] += float((tau >= 0.98 * args.stall).float().mean())
+                    a["vel_lim"] += float((vel >= 0.95 * args.vmax).float().mean())
+                    a["currents"].append((tau / args.stall * args.stall_current).sum(dim=1))
+            for m, _ in models:
+                a = acc[m]
+                rms = (a["tau_sq"] / n).sqrt()
+                j = int(rms.argmax())
+                cur = torch.cat(a["currents"])
+                ratio = f"{float(rms[j]) / args.rated * 100:7.0f}%" if args.rated > 0 else "      ?"
+                row = (f"{m[:20]:20s} {name:9s} {falls:5d}  {vx:+.2f}   {sum(vx_meas) / n:+.2f}   {sum(heights) / n:.3f}   "
+                       f"{float(rms[j]):6.2f}     {ratio}   {a['peak']:5.2f}  {a['sat'] / n * 100:5.1f}   "
+                       f"{a['vel_lim'] / n * 100:6.1f}   {float(cur.mean()):5.1f}  {float(cur.quantile(0.95)):5.1f}  "
+                       f"{trot / n * 100:5.1f}  {names[j]}")
+                print(row, flush=True)
+                summary.append(row)
     print("\nfalls = 넘어진 env 수(전체 envs 중). RMS/rated 100% 이상 = 연속 보행 시 과열 위험. "
           "vel@lim% = 관절 속도가 무부하 속도의 95% 이상인 비율(높으면 속도 부족). I = 서보 12개 합계 추정 전류(A). "
           "trot% = 대각선 두 발(lf+rb 또는 rf+lb)만 땅에 닿아 있는 시간 비율(걷는 중 높을수록 트롯에 가까움).")

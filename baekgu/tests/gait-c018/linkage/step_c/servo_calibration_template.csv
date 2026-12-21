@@ -1,0 +1,13 @@
+leg,axis,serial_id,reference_q_rad,reference_encoder_count,physical_sign,observed_positive_direction,verified_range_rad,notes
+LF,shoulder,,0,,,,,
+LF,thigh,,0.35,,,,,
+LF,knee,,-0.52,,,,,
+RF,shoulder,,0,,,,,
+RF,thigh,,0.35,,,,,
+RF,knee,,-0.52,,,,,
+LB,shoulder,,0,,,,,
+LB,thigh,,0.35,,,,,
+LB,knee,,-0.52,,,,,
+RB,shoulder,,0,,,,,
+RB,thigh,,0.35,,,,,
+RB,knee,,-0.52,,,,,

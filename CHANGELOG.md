@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-21 — knee linkage STEP C candidates for simulation
+
+- Add the CAD session's crank/link optimization package (C1–C4, X1 sweeps, scripts, servo zero definition, calibration template) under `baekgu/tests/gait-c018/linkage/step_c/`. Preliminary, not for print.
+- `eval_walk_load.py --linkage` accepts several CSVs and reports each on the same rollout; poses outside a grid count as stall instead of being extrapolated.
+
 ## 2026-12-21 — research evidence and portfolio index (documentation only)
 
 - Replace the stale initialization-only status on the landing page with a dated summary of recorded simulation results, hardware-tool status, and physical validation gaps.
