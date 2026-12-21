@@ -53,3 +53,8 @@
 
 - Add docs/REPRODUCIBILITY.md: what exists and what is missing to reproduce BAEKGU (local sim patches, checkpoints on a rental laptop, videos, seeds, arrival inspection, actuator data, CAD/print settings, wiring), with the exact patch order for the current simulation state.
 - Record rsl-rl-lib 3.1.2 in DEVELOPMENT_MACHINES.md; record the 2026-12-21 purchase in baekgu/hardware/README.md. No gate PASS claimed.
+
+## 2026-12-21 — current results and single source for numbers (documentation only)
+
+- baekgu/tests/gait-c018/README.md gains a "current results" table at the top; sections measured on the broken PhysX settings (fix 1–5, weight test, trot steps 1–5) are marked invalid and kept as history.
+- README, docs/EXPERIMENTS.md, docs/VERIFICATION.md and baekgu/tests/README.md now link to that table instead of repeating the outdated fix-5 numbers; README image replaced with the post-fix trot screenshot. No gate PASS claimed.
