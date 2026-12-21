@@ -30,14 +30,14 @@ cp simulation/baekgu.urdf simulation/yertle.urdf   # 백구 흰색 몸통 (색�
 bash $T/servo-c018/apply_c018_sim.sh          # C018 토크/속도, 몸통 1.85 kg
 python3 $T/gait-c018/apply_knee_back.py       # 1차: 무릎 뒤로, 목표 clip, 키 0.22
 "$LAB/isaaclab.sh" -p "$LAB/scripts/tools/convert_urdf.py" simulation/yertle.urdf simulation/usd/yertle.usd --merge-joints --headless
-for s in apply_gait_fix2 apply_gait_fix3 apply_gait_fix4 apply_gait_fix5 apply_gait_trot apply_gait_trot2 apply_gait_trot3 apply_gait_trot4 apply_gait_trot5 apply_sim_fix apply_sim_fix2 apply_stance2; do
+for s in apply_gait_fix2 apply_gait_fix3 apply_gait_fix4 apply_gait_fix5 apply_gait_trot apply_gait_trot2 apply_gait_trot3 apply_gait_trot4 apply_gait_trot5 apply_sim_fix apply_sim_fix2 apply_stance2 apply_stance3; do
   python3 $T/gait-c018/$s.py
 done
 cp $T/servo-c018/eval_walk_load.py .
 "$LAB/isaaclab.sh" -p isaac_lab/train.py --headless --max_iterations 1500
 ```
 
-각 단계의 결과와 실패 이유는 [gait-c018](../baekgu/tests/gait-c018/README.md)에 있다. 트롯 2단계는 실패했지만 3단계 스크립트가 그 변경을 되돌리므로 순서대로 적용하면 된다. 마지막 `apply_sim_fix`(PhysX 반복 16/2)가 빠지면 무릎이 주저앉으므로 꼭 적용한다. 이 순서는 2026-12-21 "자세 2" 행까지 재현한다. 첫 줄의 `cp`는 백구를 흰색으로 학습·표시하기 위한 것으로, 물리와 형상은 바꾸지 않는다 (`python3 baekgu/simulation/check_fixed_colors.py`로 확인).
+각 단계의 결과와 실패 이유는 [gait-c018](../baekgu/tests/gait-c018/README.md)에 있다. 트롯 2단계는 실패했지만 3단계 스크립트가 그 변경을 되돌리므로 순서대로 적용하면 된다. 마지막 `apply_sim_fix`(PhysX 반복 16/2)가 빠지면 무릎이 주저앉으므로 꼭 적용한다. 이 순서는 2026-12-21 "자세 3" 행(현재 최고)까지 재현한다. 첫 줄의 `cp`는 백구를 흰색으로 학습·표시하기 위한 것으로, 물리와 형상은 바꾸지 않는다 (`python3 baekgu/simulation/check_fixed_colors.py`로 확인).
 
 ## 학습 결과 보관 (Ubuntu에서)
 

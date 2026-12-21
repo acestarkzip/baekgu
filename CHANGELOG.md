@@ -65,3 +65,4 @@
 ## 2026-12-21 — fixed robot colors
 
 - Add simulation/baekgu.urdf (white), hwanggu.urdf (yellow) and heukgu.urdf (black): the Yertle baseline with only the shell color changed; simulation/yertle.urdf stays green. check_fixed_colors.py verifies the one-line difference against generate_colors.py. Reproduction order now starts from baekgu.urdf. Isaac import of the new files: NOT_RUN (same change was rendered white on Ace's Ubuntu via a local edit).
+- Stance 3 (residual action_l2 -0.1), 2.3 kg: best so far. Forward RMS 130% of rated (from 230%), saturation 1–3%, mean current 4.5 A, trot% 91–99 for every moving command, backward tracked, feet under hips, level body. Remaining: steps in place at zero command; RMS still above rated. apply_stance4.py raises standing commands to 20%. No gate PASS claimed.
