@@ -2,7 +2,7 @@
 
 Do not reinstall CUDA, drivers or Isaac Lab blindly. Inspect the existing environment first.
 
-현재 기록된 경로는 Ubuntu의 `~/baekgu-repo`, MacBook의 `~/projects/baekgu`이다. 아래 명령은 Ubuntu에서만 실행한다. 먼저 Ubuntu 경로의 기존 체크아웃을 확인하고, 경로가 없을 때만 그 위치에 복제한다. 저장소 폴더가 있지만 `.git`이 없으면 복제를 진행하지 말고 폴더 내용을 확인한다.
+현재 기록된 경로는 Ubuntu의 `~/baekgu-repo`, MacBook의 `~/baekgu`이다. 아래 명령은 Ubuntu에서만 실행한다. 먼저 Ubuntu 경로의 기존 체크아웃을 확인하고, 경로가 없을 때만 그 위치에 복제한다. 저장소 폴더가 있지만 `.git`이 없으면 복제를 진행하지 말고 폴더 내용을 확인한다.
 
 ```bash
 if [ -d ~/baekgu-repo/.git ]; then
