@@ -1,5 +1,9 @@
 # BAEKGU (백구) — SSS Robotics
 
+![BAEKGU — 흰색 외장 기준 모델 / white-shell reference model in Isaac Sim 5.1](media/baekgu-white.webp)
+
+*Isaac Sim 5.1 시뮬레이션 이미지 / Simulation preview, not a physical robot.*
+
 A quadruped robotics research project by SSS Robotics, based on the open-source [Yertle](https://github.com/Jerome-Graves/yertle) platform. The repository preserves the inherited baseline and separates BAEKGU-specific experiments under `baekgu/`.
 
 [한국어](#한국어) · [English](#english) · [Research evidence](docs/EXPERIMENTS.md) · [Roadmap](docs/QUAD-SWARM.md) · [Verification gates](docs/VERIFICATION.md) · [Ubuntu setup](docs/UBUNTU.md)
@@ -15,6 +19,22 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 | 서보 비교·부하 평가 | 시뮬레이션 및 형상 검토 기록 있음 | [C018 평가](baekgu/tests/servo-c018/README.md) | 토크·전류는 일부 액추에이터 모델에서 추정한 값입니다. 연속 발열, 실측 부하 및 최종 장착 적합성은 확인되지 않았습니다. |
 | 2버스 안전 도구 | 코드와 가짜 SDK 기반 확인 기록 있음 | [STS 버스 도구](baekgu/hardware/sts_bus/README.md) | 실제 서보 연결·통신·정지 동작은 NOT_RUN입니다. |
 | 실물 백구, Sim2Real, 군집 운용 | 미검증 또는 차단 상태 | [검증대장](docs/VERIFICATION.md) | 실제 로봇 PASS를 주장하지 않습니다. |
+
+## 1차 개발 목표
+
+백구 1호기를 실물로 제작하여 휴대폰 앱으로 안전하게 조작하고, 기립·전진·후진·좌우 회전·정지를 검증하는 것이 현재 최우선 목표입니다. 강화학습과 시뮬레이션 결과는 실물 검증과 구분하여 기록합니다.
+
+## 로봇 모델 / Robot family
+
+| 로봇 / Robot | 기본 색상 / Color | 개발 상태 / Status |
+|---|---|---|
+| 백구 (BAEKGU) | 흰색 / White | 1호기 개발 중 / First prototype in development |
+| 황구 (HWANGGU) | 노란색 / Yellow | 향후 확장 / Planned |
+| 흑구 (HEUKGU) | 검은색 / Black | 향후 확장 / Planned |
+
+![Isaac Sim 5.1 모델 색상 비교 — 왼쪽부터 흑구, 황구, 백구](media/baekgu-trio.webp)
+
+*시뮬레이션 모델의 색상 비교이며 실물 3대 제작 또는 군집 제어 검증을 의미하지 않습니다. / Color preview only; physical fleet and swarm operation are not validated.*
 
 ## 시뮬레이션 기록
 
@@ -36,6 +56,8 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 ## English
 
 BAEKGU is a quadruped robotics research project by SSS Robotics based on Yertle. This repository separates inherited Yertle material from BAEKGU-specific experiments and labels simulation evidence separately from physical-robot validation.
+
+**First milestone:** Build one physical BAEKGU robot and verify safe phone-based teleoperation, standing, walking, turning and stopping. The white shell is the reference appearance; yellow HWANGGU and black HEUKGU are planned extensions.
 
 **Status as of 2026-12-21:** C018 gait and actuator evaluations are documented in simulation. After fixing the PhysX solver settings, the simulated robot trots with all four legs extended at the 2.3 kg test mass, but estimated joint torque still exceeds the servo's rated torque; see the [current-results table](baekgu/tests/gait-c018/README.md). Results recorded before that fix are kept as history only. Physical BAEKGU operation, sim-to-real transfer, and multi-robot operation are not validated. See the [experiment index](docs/EXPERIMENTS.md) and [verification ledger](docs/VERIFICATION.md).
 
