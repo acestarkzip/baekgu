@@ -4,26 +4,38 @@
 
 ## MacBook (개인 장비)
 
+2026-12-21 터미널에서 직접 확인한 값이다. 저장소 가상환경과 기본 터미널 Python을 구분해서 기록한다.
+
 | 항목 | 기록된 값 | 확인 상태 |
 |---|---|---|
-| 기기 | 2023년 구매한 Apple Silicon MacBook | 사용자 제공 |
-| 칩 | Apple M2 계열 실리콘 | 사용자 정정. 세부 SKU는 미기록 |
-| 메모리 | 통합 메모리 | 용량 미기록 |
-| 운영체제 | macOS | 정확한 버전 미기록 |
-| Python | 3.11.18 | 기록된 개발 환경 스냅샷 |
-| VS Code | 1.148.0 | 기록된 개발 환경 스냅샷 |
-| GitHub CLI | gh 2.107.0 | 기록된 개발 환경 스냅샷 |
-| FreeCAD | 26.3 | 기록된 개발 환경 스냅샷 |
-| 저장장치 / 디스플레이 | 미기록 | 현재 장비에서 확인 필요 |
+| 기기 | MacBook Pro, 모델 식별자 Mac14,9 (2023년 구매) | 시스템 정보 및 사용자 제공 |
+| 칩 / CPU | Apple M2 Pro, 10코어 (성능 코어 6개 + 효율 코어 4개) | `system_profiler` |
+| 메모리 | 통합 메모리 32 GB | `system_profiler` |
+| 운영체제 / 아키텍처 | macOS 26.7.3, 빌드 25G342 / arm64 | `sw_vers`, `uname -m` |
+| Metal | Metal 4 지원으로 표시 | `system_profiler` |
+| 저장 공간 | Data 볼륨 460 GiB, 사용 176 GiB, 가용 263 GiB (41%) | `df -h "$HOME"`; 볼륨 스냅샷 |
+| PATH 기본 Python | 3.9.6; 진단 당시 가상환경 비활성 | Apple Command Line Tools Python |
+| BAEKGU 가상환경 Python | `.venv/bin/python`, Python 3.11.18 | 저장소에서 직접 확인 |
+| Homebrew | Homebrew 7.0.21; `python@3.11` 3.11.18 | `brew --version`, `brew list --versions` |
+| Git | 2.50.1 (Apple Git-155) | `git --version` |
+| GitHub CLI | gh 2.107.0 | `gh --version` |
+| VS Code | 1.151.0 | `code --version` |
+| C/C++ 컴파일러 | Apple clang 21.0.0 (clang-2100.1.1.101) | `clang --version` |
+| CMake | PATH에서 찾지 못함 | `cmake` 명령 조회 |
+| Node.js / npm | 22.23.5 / 10.9.9 | 버전 명령 |
+| ROS 2 | `ros2`를 PATH에서 찾지 못함; `ROS_DISTRO` 미설정 | 명령 조회 |
+| FreeCAD | 26.3.0 | 앱 메타데이터 |
+
+프로젝트 작업에서는 저장소의 `.venv/bin/python`을 사용한다. 가상환경을 활성화하지 않은 터미널에서 `python3 --version`을 실행하면 PATH의 Python 3.9.6이 표시될 수 있다.
 
 ## 저장소 경로 기록
 
 | 장비 | 현재 기록된 백구 저장소 경로 | 참고 |
 |---|---|---|
-| MacBook | `~/projects/baekgu` | 사용자가 2026-12-21 확인 |
+| MacBook | `~/baekgu` | 사용자가 2026-12-21 확인 |
 | Ubuntu 노트북 | `~/baekgu-repo` | 2026-12-21 현재 터미널에서 확인 |
 
-현재 기준 경로는 MacBook의 `~/projects/baekgu`와 Ubuntu 노트북의 `~/baekgu-repo`로 구분한다. 과거 문서의 `~/baekgu`는 이전 경로 기록이므로 현재 기준 경로로 사용하지 않는다. 두 컴퓨터에서 같은 저장소를 사용하되 로컬 경로와 운영체제별 환경은 각각 유지한다.
+현재 기준 경로는 MacBook의 `~/baekgu`와 Ubuntu 노트북의 `~/baekgu-repo`로 구분한다. 이전 문서에 기록된 MacBook의 `~/projects/baekgu`는 현재 터미널에서 확인되지 않은 과거 경로다. 두 컴퓨터에서 같은 저장소를 사용하되 로컬 경로와 운영체제별 환경은 각각 유지한다.
 
 **주요 역할:** Git 및 문서 관리, 코드 편집, CPU 기반 점검, FreeCAD/CAD 검토, BOM 조사, 웹 관제 UI, 로그 분석, Ubuntu 원격 접속. Isaac Sim/Lab GPU 학습 장비로 사용하지 않는다.
 
@@ -73,11 +85,23 @@
 
 Mac:
 ```bash
+cd ~/baekgu
 sw_vers
-system_profiler SPHardwareDataType
+uname -m
+system_profiler SPHardwareDataType | awk -F': ' '/Model Name:|Model Identifier:|Chip:|Total Number of Cores:|Memory:/ {print $1 ": " $2}'
+df -h "$HOME"
 python3 --version
-code --version
+.venv/bin/python --version
+git --version
 gh --version
+brew --version | head -n 1
+brew list --versions python@3.11
+code --version
+clang --version | head -n 1
+command -v cmake || echo "cmake not found in PATH"
+node --version
+npm --version
+command -v ros2 || echo "ros2 not found in PATH"
 ```
 
 Ubuntu:
