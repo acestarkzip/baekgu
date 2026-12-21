@@ -29,14 +29,14 @@ T=baekgu/tests
 bash $T/servo-c018/apply_c018_sim.sh          # C018 토크/속도, 몸통 1.85 kg
 python3 $T/gait-c018/apply_knee_back.py       # 1차: 무릎 뒤로, 목표 clip, 키 0.22
 "$LAB/isaaclab.sh" -p "$LAB/scripts/tools/convert_urdf.py" simulation/yertle.urdf simulation/usd/yertle.usd --merge-joints --headless
-for s in apply_gait_fix2 apply_gait_fix3 apply_gait_fix4 apply_gait_fix5 apply_gait_trot apply_gait_trot2 apply_gait_trot3; do
+for s in apply_gait_fix2 apply_gait_fix3 apply_gait_fix4 apply_gait_fix5 apply_gait_trot apply_gait_trot2 apply_gait_trot3 apply_gait_trot4 apply_gait_trot5 apply_sim_fix; do
   python3 $T/gait-c018/$s.py
 done
 cp $T/servo-c018/eval_walk_load.py .
 "$LAB/isaaclab.sh" -p isaac_lab/train.py --headless --max_iterations 1500
 ```
 
-각 단계의 결과와 실패 이유는 [gait-c018](../baekgu/tests/gait-c018/README.md)에 있다. 2단계(트롯 2)는 실패했지만 3단계 스크립트가 그 변경을 되돌리므로 순서대로 적용하면 된다.
+각 단계의 결과와 실패 이유는 [gait-c018](../baekgu/tests/gait-c018/README.md)에 있다. 트롯 2단계는 실패했지만 3단계 스크립트가 그 변경을 되돌리므로 순서대로 적용하면 된다. 마지막 `apply_sim_fix`(PhysX 반복 16/2)가 빠지면 무릎이 주저앉으므로 꼭 적용한다. 이 순서가 2026-12-21 "물리 수정 후 재학습" 행(넘어짐 0, 전진 0.30, trot% 83)을 만든다.
 
 ## 학습 결과 보관 (Ubuntu에서)
 

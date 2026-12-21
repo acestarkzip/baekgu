@@ -20,10 +20,10 @@
 
 | 장비 | 현재 기록된 백구 저장소 경로 | 참고 |
 |---|---|---|
-| MacBook | `~/baekgu` | 이전 작업 기록 |
+| MacBook | `~/projects/baekgu` | 사용자가 2026-12-21 확인 |
 | Ubuntu 노트북 | `~/baekgu-repo` | 2026-12-21 현재 터미널에서 확인 |
 
-`~/projects/baekgu`는 기존 Ubuntu 빠른 시작 문서에 쓰였던 새 복제 예시 경로이며 MacBook 경로로 확인된 값이 아니다. 두 컴퓨터의 로컬 경로를 같게 만들 필요는 없다. 명령을 실행하기 전에 각 컴퓨터에서 실제 저장소 경로를 확인한다.
+현재 기준 경로는 MacBook의 `~/projects/baekgu`와 Ubuntu 노트북의 `~/baekgu-repo`로 구분한다. 과거 문서의 `~/baekgu`는 이전 경로 기록이므로 현재 기준 경로로 사용하지 않는다. 두 컴퓨터에서 같은 저장소를 사용하되 로컬 경로와 운영체제별 환경은 각각 유지한다.
 
 **주요 역할:** Git 및 문서 관리, 코드 편집, CPU 기반 점검, FreeCAD/CAD 검토, BOM 조사, 웹 관제 UI, 로그 분석, Ubuntu 원격 접속. Isaac Sim/Lab GPU 학습 장비로 사용하지 않는다.
 

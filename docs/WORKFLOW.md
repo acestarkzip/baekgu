@@ -11,11 +11,11 @@
 
 ## 첫 세션 (읽기 전용)
 
-기록된 현재 체크아웃은 MacBook `~/baekgu`, Ubuntu `~/baekgu-repo`이다. `~/projects/baekgu`는 새 Ubuntu 복제의 예시 위치였으며 Mac 경로가 아니다. 컴퓨터마다 로컬 경로가 다를 수 있으므로 해당 컴퓨터의 실제 경로로 이동한 뒤 점검한다.
+기록된 현재 체크아웃은 MacBook `~/projects/baekgu`, Ubuntu `~/baekgu-repo`이다. 아래 명령은 각 컴퓨터에서 따로 실행한다. 공통 파일을 비교할 때 commit SHA를 확인하며, OS·드라이버·Isaac Lab 환경을 억지로 같게 만들지 않는다.
 
 MacBook:
 ```bash
-cd ~/baekgu
+cd ~/projects/baekgu
 git remote -v
 git branch --show-current
 git status --short

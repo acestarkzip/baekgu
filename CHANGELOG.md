@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-21 — research evidence and portfolio index (documentation only)
+
+- Replace the stale initialization-only status on the landing page with a dated summary of recorded simulation results, hardware-tool status, and physical validation gaps.
+- Add a research evidence index and an experiment-record template; explicitly note historical run metadata that was not captured.
+- Label inherited Yertle simulation/ROS 2 demonstrations separately from BAEKGU physical validation and correct the Isaac Lab guide's claim that a generated USD is tracked.
+- Surface existing simulation media with captions that identify their scope. No runtime behavior changed and no new experiment was run.
+
 ## v0.1 initialization (2026-12-16)
 
 - Retain Yertle baseline and MIT license; keep original README as README.yertle.md.
@@ -25,9 +32,22 @@
 - Findings: applied_torque_limits penalty blocks stepping with this actuator model; unclipped targets pin knees at stall. Add `--extra_mass` to eval_walk_load.py for weight sweeps.
 - Add print-fit pre-check: original parts are SpotMicro standard-servo pockets; STS3215 needs redesigned mounts, shoulders and femur connector; mass budget ~2.0–2.15 kg. Inherited code unchanged. No gate PASS claimed.
 
+## 2026-12-21 — development checkout paths clarified (documentation only)
+
+- Record MacBook `~/projects/baekgu` and Ubuntu `~/baekgu-repo` as separate current checkout paths.
+- Update Ubuntu quick start to clone only to its Ubuntu path and stop if that path already exists without Git metadata. No environment installation or runtime behavior changed.
+
 ## 2026-12-21 — two-bus STS3215 tool (not run on hardware)
 
 - Add baekgu/hardware/sts_bus/: ID map (front 1–6, rear 7–12), pure-python safety rules with unit tests (comm loss incl. one bus lost, over-temp, voltage, sustained load), and a read-only setid/check/monitor tool that turns torque off on both buses on any trip. Checked only with a fake SDK. No motion commands; no gate PASS claimed.
+
+## 2026-12-21 — weight test and trot gait prior (simulation evidence only)
+
+- Weight test at ~2.3 kg (step-5 policy): falls 0, forward tracking held; knee saturation and current unchanged from 2.15 kg, so the policy, not mass, is the limit.
+- Add trot gait prior (apply_gait_trot.py, gait_prior.py): 0.5 s phase clock observation, diagonal-pair contact reward, swing-foot clearance reward. eval_walk_load.py now reports trot% (diagonal-pair-only contact). Baseline recorded for step 5. No gate PASS claimed.
+- Trot steps 1–5 (posture reward, reference-joint tracking, fore-aft foot penalty, residual action around a reference trot) all ended with one leg pair folded or braced; recorded as partial/failed with diagnostics.
+- Root cause: inherited PhysX solver iterations 4/0 at 5 ms cannot hold 25 g leg links under a 1.85 kg base; knees collapse past their limits even with zero policy output (stand_test.py). 16/2 iterations (apply_sim_fix.py) or 1 ms stands level. All earlier gait numbers are invalid.
+- Retrained on the fixed physics (2.3 kg): falls 0, forward 0.30 m/s tracked, trot% 83, front legs extended, level stand at stop. Torque RMS still 154–227% of rated and stance crouched; next step raises the torque cost (apply_sim_fix2.py). No gate PASS claimed.
 
 ## 2026-12-21 — reproducibility checklist (documentation only)
 
