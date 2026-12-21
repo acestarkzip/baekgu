@@ -41,6 +41,7 @@ parser.add_argument("--rated", type=float, default=0.98, help="N·m, 0 = unknown
 parser.add_argument("--vmax", type=float, default=4.71, help="rad/s")
 parser.add_argument("--stall_current", type=float, default=2.7, help="A per servo at stall")
 parser.add_argument("--label", default="servo")
+parser.add_argument("--csv", default=None, help="also write per model/case/actuator-group (shoulder, thigh, knee) stats to this CSV")
 parser.add_argument("--linkage", default=None, help="linkage CSV(s), comma-separated: also report servo-side thigh/knee torque and speed for each, on the same rollout")
 parser.add_argument("--extra_mass", type=float, default=None,
                     help="kg added to the base, fixed for every env (URDF total 2.15 kg); default keeps training randomisation")
@@ -140,6 +141,7 @@ def main():
           f"{args.num_envs} envs x {args.seconds:.0f} s per case")
     print("model                case      falls  vx_cmd vx_meas  height  tauRMSmax  RMS/rated  tauPeak  sat%   vel@lim%  I_mean  I_p95  trot%  worst joint")
     summary = []
+    csv_rows = []
     with torch.inference_mode():
         for name, vx, vy, wz in CASES:
             obs = env.get_observations()
@@ -149,8 +151,9 @@ def main():
             n = 0
             vx_meas, heights = [], []
             trot = 0.0
-            acc = {m: dict(tau_sq=torch.zeros(len(names), device=base.device), peak=0.0, sat=0.0, vel_lim=0.0,
-                           currents=[]) for m, _ in models}
+            z = lambda: torch.zeros(len(names), device=base.device)  # noqa: E731
+            acc = {m: dict(tau_sq=z(), peak=0.0, sat=0.0, vel_lim=0.0, currents=[], j_peak=z(), j_sat=z(),
+                           j_vlim=z(), j_vsq=z(), j_vpeak=z(), j_tabs=z()) for m, _ in models}
             for k in range(settle + steps):
                 term.vel_command_b[:] = target
                 obs, _, dones, extras = env.step(policy(obs))
@@ -177,6 +180,12 @@ def main():
                     a["sat"] += float((tau >= 0.98 * args.stall).float().mean())
                     a["vel_lim"] += float((vel >= 0.95 * args.vmax).float().mean())
                     a["currents"].append((tau / args.stall * args.stall_current).sum(dim=1))
+                    a["j_peak"] = torch.maximum(a["j_peak"], tau.max(dim=0).values)
+                    a["j_sat"] += (tau >= 0.98 * args.stall).float().mean(dim=0)
+                    a["j_vlim"] += (vel >= 0.95 * args.vmax).float().mean(dim=0)
+                    a["j_vsq"] += (vel ** 2).mean(dim=0)
+                    a["j_vpeak"] = torch.maximum(a["j_vpeak"], vel.max(dim=0).values)
+                    a["j_tabs"] += tau.mean(dim=0)
             for m, _ in models:
                 a = acc[m]
                 rms = (a["tau_sq"] / n).sqrt()
@@ -189,9 +198,34 @@ def main():
                        f"{trot / n * 100:5.1f}  {names[j]}")
                 print(row, flush=True)
                 summary.append(row)
+                if args.csv:
+                    for grp, key in (("shoulder", "_shoulder"), ("thigh", "_thigh"), ("knee", "_shin")):
+                        idx = [i for i, nm in enumerate(names) if nm.endswith(key)]
+                        r = rms[idx]
+                        csv_rows.append(dict(
+                            label=args.label, extra_mass=args.extra_mass, model=m, case=name, group=grp,
+                            falls=falls, vx_cmd=vx, vx_meas=round(sum(vx_meas) / n, 3),
+                            tau_rms_max=round(float(r.max()), 3), tau_rms_mean=round(float(r.mean()), 3),
+                            rms_over_rated_max=round(float(r.max()) / args.rated, 3) if args.rated > 0 else "",
+                            tau_peak=round(float(a["j_peak"][idx].max()), 3),
+                            sat_pct=round(float(a["j_sat"][idx].mean()) / n * 100, 2),
+                            vel_rms_max=round(float((a["j_vsq"][idx] / n).sqrt().max()), 3),
+                            vel_peak=round(float(a["j_vpeak"][idx].max()), 3),
+                            vel_at_lim_pct=round(float(a["j_vlim"][idx].mean()) / n * 100, 2),
+                            current_group_mean_A=round(float(a["j_tabs"][idx].sum()) / n / args.stall * args.stall_current, 2),
+                            worst_joint=names[idx[int(r.argmax())]]))
     print("\nfalls = 넘어진 env 수(전체 envs 중). RMS/rated 100% 이상 = 연속 보행 시 과열 위험. "
           "vel@lim% = 관절 속도가 무부하 속도의 95% 이상인 비율(높으면 속도 부족). I = 서보 12개 합계 추정 전류(A). "
           "trot% = 대각선 두 발(lf+rb 또는 rf+lb)만 땅에 닿아 있는 시간 비율(걷는 중 높을수록 트롯에 가까움).")
+    if args.csv and csv_rows:
+        import csv
+        new = not os.path.exists(args.csv)
+        with open(args.csv, "a", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(csv_rows[0].keys()))
+            if new:
+                w.writeheader()
+            w.writerows(csv_rows)
+        print(f"wrote {len(csv_rows)} rows to {args.csv}")
     env.close()
     app.close()
 

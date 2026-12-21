@@ -1,0 +1,653 @@
+{
+  "X1": {
+    "dimensions": {
+      "rocker_long_crank_mm": 22.696271159317444,
+      "rocker_short_crank_mm": 27.47145659808951,
+      "servo_crank_mm": 31.138757038788615,
+      "knee_crank_mm": 27.518667630309963,
+      "long_link_mm": 125.8786246552701,
+      "short_link_mm": 31.919415446226346
+    },
+    "phase_delta_rad": [
+      -0.5455347500253783,
+      -0.23453803760494024
+    ],
+    "stance_dm_dthigh": 0.8888734935559233,
+    "stance_dm_dknee": 1.0304133116848009,
+    "stance_torque_ratio": 0.9704843567722617,
+    "max_torque_ratio": 2.4747397884304725,
+    "min_knee_speed_rad_s": 3.319273050824822,
+    "min_dm_dknee": 0.4040828876939095,
+    "max_dm_dknee": 1.4189854006827156,
+    "min_closure_margin_mm": 3.1087164197956927,
+    "min_abs_transmission_term": 0.12012861512121907,
+    "transmission_sign_consistent": true,
+    "dm_dthigh_min": 0.2502706929036423,
+    "dm_dthigh_max": 0.9335235211382369,
+    "servo_angle_span_rad": 2.7221834363588093,
+    "grid_n": 58081,
+    "stance_thigh_reaction_signed": 0.8626378206455333,
+    "max_abs_thigh_reaction": 0.8627926908666278,
+    "mean_abs_thigh_reaction": 0.8103899129722538,
+    "rms_thigh_reaction_uniform_grid": 0.8128638219493748,
+    "min_signed_reaction": 0.619354841606704,
+    "max_signed_reaction": 0.8627926908666278,
+    "exact_circle_margin1_mm": 4.815958193877236,
+    "exact_circle_margin2_mm": 3.108716419795701,
+    "stage1_selected_branch_numerator_roots_rad": [],
+    "stage2_selected_branch_numerator_roots_rad": [],
+    "continuous_no_singularity": true,
+    "stage2_interval_valid": true,
+    "FD_error_max": 1.0117242599250176e-09,
+    "length_screen": {
+      "passes": 106,
+      "worst_stance_ratio": 0.9855702929804647,
+      "worst_max_ratio": 2.5212105530101248,
+      "worst_speed": 2.862044101606853,
+      "worst_reaction": 0.8733770914470885,
+      "worst_stance_reaction": 0.8722364426988312,
+      "n": 200
+    },
+    "length_and_phase_screen": {
+      "passes": 104,
+      "worst_stance_ratio": 0.9848561949226102,
+      "worst_max_ratio": 2.5761533832440655,
+      "worst_speed": 2.8564223904757617,
+      "worst_reaction": 0.8733802142469843,
+      "worst_stance_reaction": 0.8723361367750343,
+      "n": 200
+    },
+    "stance_pins_local_mm": {
+      "T": [
+        0.0,
+        0.0
+      ],
+      "S": [
+        -20.0,
+        -19.999999999999993
+      ],
+      "K": [
+        44.576699667589224,
+        -122.1184107511867
+      ],
+      "P": [
+        60.226202639752316,
+        -99.48281654931677
+      ],
+      "A": [
+        14.22161902054188,
+        17.688026372996685
+      ],
+      "B": [
+        -16.888620477954937,
+        21.666920085058617
+      ],
+      "C": [
+        -42.032695036703345,
+        2.0041482302845743
+      ],
+      "foot_URDF": [
+        21.906264892611752,
+        -254.18676951706783
+      ]
+    }
+  },
+  "C3": {
+    "dimensions": {
+      "rocker_long_crank_mm": 51.9,
+      "rocker_short_crank_mm": 63.82,
+      "servo_crank_mm": 49.57,
+      "knee_crank_mm": 39.01,
+      "long_link_mm": 142.08,
+      "short_link_mm": 38.29
+    },
+    "phase_delta_rad": [
+      0.0,
+      0.0
+    ],
+    "stance_dm_dthigh": 1.3965563535856647,
+    "stance_dm_dknee": 1.0732305931341182,
+    "stance_torque_ratio": 0.9317662079308926,
+    "max_torque_ratio": 2.51478966423586,
+    "min_knee_speed_rad_s": 3.161362910642786,
+    "min_dm_dknee": 0.39764757037995,
+    "max_dm_dknee": 1.4898637496326976,
+    "min_closure_margin_mm": 1.205658458243576,
+    "min_abs_transmission_term": 0.07252228398323717,
+    "transmission_sign_consistent": true,
+    "dm_dthigh_min": 1.219498352003584,
+    "dm_dthigh_max": 1.7987604393490237,
+    "servo_angle_span_rad": 4.243842963408162,
+    "grid_n": 58081,
+    "stance_thigh_reaction_signed": 1.3012640177423096,
+    "max_abs_thigh_reaction": 3.1491623421052335,
+    "mean_abs_thigh_reaction": 1.3285402717840984,
+    "rms_thigh_reaction_uniform_grid": 1.3588458078980208,
+    "min_signed_reaction": 1.2073292272261407,
+    "max_signed_reaction": 3.1491623421052335,
+    "exact_circle_margin1_mm": 1.2057354591698015,
+    "exact_circle_margin2_mm": 1.205658458243576,
+    "stage1_selected_branch_numerator_roots_rad": [],
+    "stage2_selected_branch_numerator_roots_rad": [],
+    "continuous_no_singularity": true,
+    "stage2_interval_valid": true,
+    "FD_error_max": 2.025767553703872e-09,
+    "length_screen": {
+      "passes": 0,
+      "worst_stance_ratio": 0.967956944074845,
+      "worst_max_ratio": 3.1531926740175056,
+      "worst_speed": 3.12586926974061,
+      "worst_reaction": 3.9292658092716644,
+      "worst_stance_reaction": 1.3453099481874693,
+      "n": 200
+    },
+    "length_and_phase_screen": {
+      "passes": 0,
+      "worst_stance_ratio": 0.967956944074845,
+      "worst_max_ratio": 3.1531926740175056,
+      "worst_speed": 3.12586926974061,
+      "worst_reaction": 3.9292658092716644,
+      "worst_stance_reaction": 1.3453099481874693,
+      "n": 200
+    },
+    "stance_pins_local_mm": {
+      "T": [
+        0.0,
+        0.0
+      ],
+      "S": [
+        -20.0,
+        -19.999999999999993
+      ],
+      "K": [
+        44.576699667589224,
+        -122.1184107511867
+      ],
+      "P": [
+        46.89150823547401,
+        -83.1771503543525
+      ],
+      "A": [
+        2.631779526457894,
+        51.83323004139446
+      ],
+      "B": [
+        -63.747396514454366,
+        3.043326737130023
+      ],
+      "C": [
+        -67.2176249003944,
+        -35.089095359419474
+      ],
+      "foot_URDF": [
+        21.906264892611752,
+        -254.18676951706783
+      ]
+    }
+  },
+  "D1": {
+    "dimensions": {
+      "rocker_long_crank_mm": 21.70116,
+      "rocker_short_crank_mm": 26.37225,
+      "servo_crank_mm": 33.66729,
+      "knee_crank_mm": 27.94875,
+      "long_link_mm": 128.35648,
+      "short_link_mm": 35.52674
+    },
+    "phase_delta_rad": [
+      -0.68187,
+      -0.32772
+    ],
+    "stance_dm_dthigh": 0.8065719792906504,
+    "stance_dm_dknee": 1.068885435343937,
+    "stance_torque_ratio": 0.9355539582950987,
+    "max_torque_ratio": 2.206705206739735,
+    "min_knee_speed_rad_s": 3.2514651004077733,
+    "min_dm_dknee": 0.4531642907923509,
+    "max_dm_dknee": 1.4485777501992283,
+    "min_closure_margin_mm": 3.04673702258975,
+    "min_abs_transmission_term": 0.13099432639117894,
+    "transmission_sign_consistent": true,
+    "dm_dthigh_min": 0.24393596951367322,
+    "dm_dthigh_max": 0.8790010912311416,
+    "servo_angle_span_rad": 2.585654292092501,
+    "grid_n": 58081,
+    "stance_thigh_reaction_signed": 0.7545916078752803,
+    "max_abs_thigh_reaction": 0.7793254413888822,
+    "mean_abs_thigh_reaction": 0.7264006274830779,
+    "rms_thigh_reaction_uniform_grid": 0.7286667657752792,
+    "min_signed_reaction": 0.5348508424940668,
+    "max_signed_reaction": 0.7793254413888822,
+    "exact_circle_margin1_mm": 3.0706095205704855,
+    "exact_circle_margin2_mm": 3.04673702258982,
+    "stage1_selected_branch_numerator_roots_rad": [],
+    "stage2_selected_branch_numerator_roots_rad": [],
+    "continuous_no_singularity": true,
+    "stage2_interval_valid": true,
+    "FD_error_max": 1.1609722072591921e-09,
+    "length_screen": {
+      "passes": 179,
+      "worst_stance_ratio": 0.9492740713874811,
+      "worst_max_ratio": 2.243631381792621,
+      "worst_speed": 2.577106234358523,
+      "worst_reaction": 0.785581699266076,
+      "worst_stance_reaction": 0.762436093988082,
+      "n": 200
+    },
+    "length_and_phase_screen": {
+      "passes": 180,
+      "worst_stance_ratio": 0.9482544234347263,
+      "worst_max_ratio": 2.2586824768347147,
+      "worst_speed": 2.537016583475118,
+      "worst_reaction": 0.7855776191763045,
+      "worst_stance_reaction": 0.7623090860890654,
+      "n": 200
+    },
+    "stance_pins_local_mm": {
+      "T": [
+        0.0,
+        0.0
+      ],
+      "S": [
+        -20.0,
+        -19.999999999999993
+      ],
+      "K": [
+        44.576699667589224,
+        -122.1184107511867
+      ],
+      "P": [
+        63.4478590188083,
+        -101.5025922783878
+      ],
+      "A": [
+        13.70710456264882,
+        16.824257185807998
+      ],
+      "B": [
+        -14.063244641221004,
+        22.30965531386957
+      ],
+      "C": [
+        -44.165551757891556,
+        3.4416834758249486
+      ],
+      "foot_URDF": [
+        21.906264892611752,
+        -254.18676951706783
+      ]
+    }
+  },
+  "D2": {
+    "dimensions": {
+      "rocker_long_crank_mm": 24.90407,
+      "rocker_short_crank_mm": 25.83955,
+      "servo_crank_mm": 33.9865,
+      "knee_crank_mm": 32.67393,
+      "long_link_mm": 126.76028,
+      "short_link_mm": 36.34238
+    },
+    "phase_delta_rad": [
+      -0.58809,
+      -0.41355
+    ],
+    "stance_dm_dthigh": 0.789658880316489,
+    "stance_dm_dknee": 1.05951175631893,
+    "stance_torque_ratio": 0.9438309617953724,
+    "max_torque_ratio": 2.19525487412048,
+    "min_knee_speed_rad_s": 3.2558917653836965,
+    "min_dm_dknee": 0.45552797162135716,
+    "max_dm_dknee": 1.4466082841193406,
+    "min_closure_margin_mm": 2.828272630585311,
+    "min_abs_transmission_term": 0.13111368888954708,
+    "transmission_sign_consistent": true,
+    "dm_dthigh_min": 0.2387182583491794,
+    "dm_dthigh_max": 0.8629555667849202,
+    "servo_angle_span_rad": 2.54549684031032,
+    "grid_n": 58081,
+    "stance_thigh_reaction_signed": 0.7453045004993687,
+    "max_abs_thigh_reaction": 0.7704178196412014,
+    "mean_abs_thigh_reaction": 0.7147449646004309,
+    "rms_thigh_reaction_uniform_grid": 0.717227519158102,
+    "min_signed_reaction": 0.5208267495472064,
+    "max_signed_reaction": 0.7704178196412014,
+    "exact_circle_margin1_mm": 3.79496273635408,
+    "exact_circle_margin2_mm": 2.828272630585338,
+    "stage1_selected_branch_numerator_roots_rad": [],
+    "stage2_selected_branch_numerator_roots_rad": [],
+    "continuous_no_singularity": true,
+    "stage2_interval_valid": true,
+    "FD_error_max": 1.342325361974872e-09,
+    "length_screen": {
+      "passes": 187,
+      "worst_stance_ratio": 0.9573919489378024,
+      "worst_max_ratio": 2.224949426272628,
+      "worst_speed": 2.6601901100599923,
+      "worst_reaction": 0.7759479899856133,
+      "worst_stance_reaction": 0.7526754130679595,
+      "n": 200
+    },
+    "length_and_phase_screen": {
+      "passes": 184,
+      "worst_stance_ratio": 0.9564749870683776,
+      "worst_max_ratio": 2.239740762431469,
+      "worst_speed": 2.616319387069886,
+      "worst_reaction": 0.7759667749819594,
+      "worst_stance_reaction": 0.7527599737876873,
+      "n": 200
+    },
+    "stance_pins_local_mm": {
+      "T": [
+        0.0,
+        0.0
+      ],
+      "S": [
+        -20.0,
+        -19.999999999999993
+      ],
+      "K": [
+        44.576699667589224,
+        -122.1184107511867
+      ],
+      "P": [
+        64.28448298069986,
+        -96.05715639671678
+      ],
+      "A": [
+        14.262182164387855,
+        20.415750352968097
+      ],
+      "B": [
+        -13.516914219739117,
+        22.022156437976605
+      ],
+      "C": [
+        -44.69558363913184,
+        3.349739419801768
+      ],
+      "foot_URDF": [
+        21.906264892611752,
+        -254.18676951706783
+      ]
+    }
+  },
+  "D3": {
+    "dimensions": {
+      "rocker_long_crank_mm": 21.36939,
+      "rocker_short_crank_mm": 25.69571,
+      "servo_crank_mm": 33.58942,
+      "knee_crank_mm": 27.34487,
+      "long_link_mm": 130.49762,
+      "short_link_mm": 36.11256
+    },
+    "phase_delta_rad": [
+      -0.84602,
+      -0.21803
+    ],
+    "stance_dm_dthigh": 0.793732304466785,
+    "stance_dm_dknee": 1.053426675603558,
+    "stance_torque_ratio": 0.9492829668728986,
+    "max_torque_ratio": 2.2124423340971466,
+    "min_knee_speed_rad_s": 3.25768114745848,
+    "min_dm_dknee": 0.4519891816335543,
+    "max_dm_dknee": 1.4458136898003553,
+    "min_closure_margin_mm": 2.1564367033893745,
+    "min_abs_transmission_term": 0.13107171805520246,
+    "transmission_sign_consistent": true,
+    "dm_dthigh_min": 0.24305694035666467,
+    "dm_dthigh_max": 0.8676628659914543,
+    "servo_angle_span_rad": 2.543652792232782,
+    "grid_n": 58081,
+    "stance_thigh_reaction_signed": 0.7534765568870925,
+    "max_abs_thigh_reaction": 0.7820181805739499,
+    "mean_abs_thigh_reaction": 0.7300590290961017,
+    "rms_thigh_reaction_uniform_grid": 0.7323186396346049,
+    "min_signed_reaction": 0.5276157878620984,
+    "max_signed_reaction": 0.7820181805739499,
+    "exact_circle_margin1_mm": 2.1564367033894314,
+    "exact_circle_margin2_mm": 2.7013797088228593,
+    "stage1_selected_branch_numerator_roots_rad": [],
+    "stage2_selected_branch_numerator_roots_rad": [],
+    "continuous_no_singularity": true,
+    "stage2_interval_valid": true,
+    "FD_error_max": 9.378564591600025e-10,
+    "length_screen": {
+      "passes": 188,
+      "worst_stance_ratio": 0.9616064410206141,
+      "worst_max_ratio": 2.253651623633014,
+      "worst_speed": 2.7061916956741907,
+      "worst_reaction": 0.788192615533213,
+      "worst_stance_reaction": 0.7604082073298136,
+      "n": 200
+    },
+    "length_and_phase_screen": {
+      "passes": 187,
+      "worst_stance_ratio": 0.9607251290336188,
+      "worst_max_ratio": 2.2689568431397698,
+      "worst_speed": 2.670957992919951,
+      "worst_reaction": 0.7881985812426101,
+      "worst_stance_reaction": 0.7603474121878931,
+      "n": 200
+    },
+    "stance_pins_local_mm": {
+      "T": [
+        0.0,
+        0.0
+      ],
+      "S": [
+        -20.0,
+        -19.999999999999993
+      ],
+      "K": [
+        44.576699667589224,
+        -122.1184107511867
+      ],
+      "P": [
+        66.08804192042255,
+        -105.2363471984581
+      ],
+      "A": [
+        15.262523084604014,
+        14.956811761335686
+      ],
+      "B": [
+        -13.655265299505,
+        21.767021891022083
+      ],
+      "C": [
+        -44.49705828447322,
+        2.9813679171524115
+      ],
+      "foot_URDF": [
+        21.906264892611752,
+        -254.18676951706783
+      ]
+    }
+  },
+  "D4": {
+    "dimensions": {
+      "rocker_long_crank_mm": 28.14892,
+      "rocker_short_crank_mm": 30.58553,
+      "servo_crank_mm": 37.99774,
+      "knee_crank_mm": 36.94331,
+      "long_link_mm": 124.26555,
+      "short_link_mm": 35.72431
+    },
+    "phase_delta_rad": [
+      -0.46216,
+      -0.48293
+    ],
+    "stance_dm_dthigh": 0.8249491257316041,
+    "stance_dm_dknee": 1.0735631195426996,
+    "stance_torque_ratio": 0.9314776018255593,
+    "max_torque_ratio": 1.8394830141827925,
+    "min_knee_speed_rad_s": 3.2655312355353128,
+    "min_dm_dknee": 0.5436310051736245,
+    "max_dm_dknee": 1.4423380639407353,
+    "min_closure_margin_mm": 3.4518951787384955,
+    "min_abs_transmission_term": 0.14225651465882333,
+    "transmission_sign_consistent": true,
+    "dm_dthigh_min": 0.30735336437775956,
+    "dm_dthigh_max": 0.9308753255506084,
+    "servo_angle_span_rad": 2.684928829734363,
+    "grid_n": 58081,
+    "stance_thigh_reaction_signed": 0.7684216332645664,
+    "max_abs_thigh_reaction": 0.7852326992844176,
+    "mean_abs_thigh_reaction": 0.7325565326236512,
+    "rms_thigh_reaction_uniform_grid": 0.7347507838183895,
+    "min_signed_reaction": 0.551989207561711,
+    "max_signed_reaction": 0.7852326992844176,
+    "exact_circle_margin1_mm": 5.068548926765843,
+    "exact_circle_margin2_mm": 3.4518951787385426,
+    "stage1_selected_branch_numerator_roots_rad": [],
+    "stage2_selected_branch_numerator_roots_rad": [],
+    "continuous_no_singularity": true,
+    "stage2_interval_valid": true,
+    "FD_error_max": 1.2785641434476247e-09,
+    "length_screen": {
+      "passes": 163,
+      "worst_stance_ratio": 0.9447860159183769,
+      "worst_max_ratio": 1.8577846786212857,
+      "worst_speed": 2.562870746488643,
+      "worst_reaction": 0.7908671178620899,
+      "worst_stance_reaction": 0.7762219539570466,
+      "n": 200
+    },
+    "length_and_phase_screen": {
+      "passes": 162,
+      "worst_stance_ratio": 0.9438715491813345,
+      "worst_max_ratio": 1.8666283934927685,
+      "worst_speed": 2.523111957722477,
+      "worst_reaction": 0.7908558143021887,
+      "worst_stance_reaction": 0.7760209886076228,
+      "n": 200
+    },
+    "stance_pins_local_mm": {
+      "T": [
+        0.0,
+        0.0
+      ],
+      "S": [
+        -20.0,
+        -19.999999999999993
+      ],
+      "K": [
+        44.576699667589224,
+        -122.1184107511867
+      ],
+      "P": [
+        62.98224654980599,
+        -90.08648920840972
+      ],
+      "A": [
+        14.299859197304208,
+        24.246148644757465
+      ],
+      "B": [
+        -16.19534056405774,
+        25.94582026830306
+      ],
+      "C": [
+        -46.578573510406464,
+        7.155251338544446
+      ],
+      "foot_URDF": [
+        21.906264892611752,
+        -254.18676951706783
+      ]
+    }
+  },
+  "D5": {
+    "dimensions": {
+      "rocker_long_crank_mm": 20.65686,
+      "rocker_short_crank_mm": 24.6848,
+      "servo_crank_mm": 33.40798,
+      "knee_crank_mm": 28.00168,
+      "long_link_mm": 128.04255,
+      "short_link_mm": 35.8905
+    },
+    "phase_delta_rad": [
+      -0.63825,
+      -0.5949
+    ],
+    "stance_dm_dthigh": 0.7457474354845964,
+    "stance_dm_dknee": 1.0608074844310074,
+    "stance_torque_ratio": 0.942678115187297,
+    "max_torque_ratio": 2.7581703417543517,
+    "min_knee_speed_rad_s": 3.187542535886113,
+    "min_dm_dknee": 0.3625591881913804,
+    "max_dm_dknee": 1.4776273404899538,
+    "min_closure_margin_mm": 2.6013701559472793,
+    "min_abs_transmission_term": 0.1540643131645697,
+    "transmission_sign_consistent": true,
+    "dm_dthigh_min": 0.17105705552301112,
+    "dm_dthigh_max": 0.8091035453564237,
+    "servo_angle_span_rad": 2.3339070871277263,
+    "grid_n": 58081,
+    "stance_thigh_reaction_signed": 0.7029997868883798,
+    "max_abs_thigh_reaction": 0.7409475349527598,
+    "mean_abs_thigh_reaction": 0.6778065086798463,
+    "rms_thigh_reaction_uniform_grid": 0.6810182427068734,
+    "min_signed_reaction": 0.47000049643740766,
+    "max_signed_reaction": 0.7409475349527598,
+    "exact_circle_margin1_mm": 2.6013701559473077,
+    "exact_circle_margin2_mm": 6.547764268008496,
+    "stage1_selected_branch_numerator_roots_rad": [],
+    "stage2_selected_branch_numerator_roots_rad": [],
+    "continuous_no_singularity": true,
+    "stage2_interval_valid": true,
+    "FD_error_max": 9.338727569030425e-10,
+    "length_screen": {
+      "passes": 200,
+      "worst_stance_ratio": 0.9582639168717155,
+      "worst_max_ratio": 2.807922341752078,
+      "worst_speed": 3.079212110977651,
+      "worst_reaction": 0.7470322940033514,
+      "worst_stance_reaction": 0.711106248492167,
+      "n": 200
+    },
+    "length_and_phase_screen": {
+      "passes": 200,
+      "worst_stance_ratio": 0.9568034450582078,
+      "worst_max_ratio": 2.8318494131556666,
+      "worst_speed": 3.0386809662563397,
+      "worst_reaction": 0.7470528509754137,
+      "worst_stance_reaction": 0.7115447483331112,
+      "n": 200
+    },
+    "stance_pins_local_mm": {
+      "T": [
+        0.0,
+        0.0
+      ],
+      "S": [
+        -20.0,
+        -19.999999999999993
+      ],
+      "K": [
+        44.576699667589224,
+        -122.1184107511867
+      ],
+      "P": [
+        62.56493403619869,
+        -100.65873910592668
+      ],
+      "A": [
+        11.856945235608638,
+        16.91504403598695
+      ],
+      "B": [
+        -8.869891722870522,
+        23.036153582240093
+      ],
+      "C": [
+        -40.61400940900042,
+        6.289841075328752
+      ],
+      "foot_URDF": [
+        21.906264892611752,
+        -254.18676951706783
+      ]
+    }
+  }
+}
