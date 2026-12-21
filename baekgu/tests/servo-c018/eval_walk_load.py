@@ -12,6 +12,13 @@ Notes
 - applied_torque of an implicit actuator is the clipped PD torque Isaac Lab computes, an
   estimate of what PhysX applies. Current is estimated as |tau| / stall * stall_current.
 - Simulation evidence only; heat, voltage sag and real mass distribution are not modelled.
+- --linkage CSV (q_thigh_rad, q_knee_rad, dm_dthigh, dm_dknee on a regular grid) converts thigh
+  and knee joint torque/speed to SERVO side for a body-mounted knee servo driving the knee
+  through a linkage (virtual work, tau_joint = J^T tau_motor with J = [[1, 0], [dm/dthigh, dm/dknee]]):
+      knee servo  tau = tau_knee / (dm/dknee),  speed = dm/dthigh * qd_thigh + dm/dknee * qd_knee
+      thigh servo tau = tau_thigh - dm/dthigh * tau_knee_servo
+  Nearest grid point per leg and step. Shoulders unchanged. Grid sign/zero conventions must
+  match the URDF (state which CSV was used next to the result).
 """
 
 import argparse
@@ -32,6 +39,7 @@ parser.add_argument("--rated", type=float, default=0.98, help="N·m, 0 = unknown
 parser.add_argument("--vmax", type=float, default=4.71, help="rad/s")
 parser.add_argument("--stall_current", type=float, default=2.7, help="A per servo at stall")
 parser.add_argument("--label", default="servo")
+parser.add_argument("--linkage", default=None, help="linkage CSV: report servo-side thigh/knee torque and speed")
 parser.add_argument("--extra_mass", type=float, default=None,
                     help="kg added to the base, fixed for every env (URDF total 2.15 kg); default keeps training randomisation")
 AppLauncher.add_app_launcher_args(parser)
@@ -57,6 +65,39 @@ CASES = [  # name, vx, vy, yaw rate
 ]
 
 
+def load_linkage(path, device):
+    import csv
+    rows = list(csv.DictReader(open(path)))
+    th = sorted({float(r["q_thigh_rad"]) for r in rows})
+    kn = sorted({float(r["q_knee_rad"]) for r in rows})
+    dt = torch.full((len(th), len(kn)), float("nan"))
+    dk = torch.full((len(th), len(kn)), float("nan"))
+    for r in rows:
+        if r["dm_dknee"] in ("", "None"):
+            continue
+        i, j = th.index(float(r["q_thigh_rad"])), kn.index(float(r["q_knee_rad"]))
+        dt[i, j], dk[i, j] = float(r["dm_dthigh"]), float(r["dm_dknee"])
+    missing = int(torch.isnan(dk).sum())
+    print(f"linkage: {path}  grid {len(th)}x{len(kn)}  missing {missing}")
+    return torch.tensor(th, device=device), torch.tensor(kn, device=device), dt.to(device), dk.to(device)
+
+
+def servo_side(link, names, q, qd, tau):
+    """Return (tau, qd) with thigh/shin columns replaced by servo-side values."""
+    th_g, kn_g, dt_g, dk_g = link
+    tau, qd = tau.clone(), qd.clone()
+    for leg in ("lf", "rf", "lb", "rb"):
+        it, ik = names.index(f"{leg}_thigh"), names.index(f"{leg}_shin")
+        i = (q[:, it:it + 1] - th_g).abs().argmin(dim=1)
+        j = (q[:, ik:ik + 1] - kn_g).abs().argmin(dim=1)
+        dmt, dmk = dt_g[i, j], dk_g[i, j]
+        tk = tau[:, ik] / dmk
+        tt = tau[:, it] - dmt * tk
+        vk = dmt * qd[:, it] + dmk * qd[:, ik]
+        tau[:, ik], tau[:, it], qd[:, ik] = tk, tt, vk
+    return tau, qd
+
+
 def main():
     env_cfg = YertleFlatEnvCfg_PLAY()
     env_cfg.scene.num_envs = args.num_envs
@@ -78,6 +119,7 @@ def main():
 
     base = env.unwrapped
     robot = base.scene["robot"]
+    link = load_linkage(args.linkage, base.device) if args.linkage else None
     term = base.command_manager.get_term("base_velocity")
     names = robot.data.joint_names
     sensor = base.scene.sensors["contact_forces"]
@@ -85,7 +127,8 @@ def main():
     steps = int(args.seconds / base.step_dt)
     settle = int(1.0 / base.step_dt)
 
-    print(f"\n# {args.label}: stall {args.stall} N·m, rated {args.rated or '?'} N·m, vmax {args.vmax} rad/s, "
+    side = "SERVO side via linkage (thigh, knee)" if link else "joint side"
+    print(f"\n# {args.label}: {side}; stall {args.stall} N·m, rated {args.rated or '?'} N·m, vmax {args.vmax} rad/s, "
           f"{args.num_envs} envs x {args.seconds:.0f} s per case")
     print("case      falls  vx_cmd vx_meas  height  tauRMSmax  RMS/rated  tauPeak  sat%   vel@lim%  I_mean  I_p95  trot%  worst joint")
     summary = []
@@ -109,8 +152,11 @@ def main():
                     continue
                 timeouts = extras.get("time_outs", torch.zeros_like(dones))
                 falls += int((dones.bool() & ~timeouts.bool()).sum())
-                tau = robot.data.applied_torque.abs()
-                vel = robot.data.joint_vel.abs()
+                tau, vel = robot.data.applied_torque, robot.data.joint_vel
+                if link is not None:
+                    tau, vel = servo_side(link, names, robot.data.joint_pos, vel, tau)
+                    tau = torch.nan_to_num(tau, nan=args.stall)
+                tau, vel = tau.abs(), vel.abs()
                 tau_sq += (tau ** 2).mean(dim=0)
                 n += 1
                 peak = max(peak, float(tau.max()))
