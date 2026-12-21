@@ -54,6 +54,7 @@
 | Isaac Sim 내장 Python | 3.11.13 | Isaac Lab launcher에서 확인 |
 | Isaac Sim 내장 PyTorch | 2.7.0+cu128 | Isaac Lab launcher에서 확인 |
 | Isaac Lab | v2.3.2, commit `37ddf6268` | Git에서 확인 |
+| rsl-rl-lib (PPO) | 3.1.2 | 2026-12-21 Isaac Lab launcher `pip show` |
 | ROS 2 | Jazzy | `/opt/ros`에서 확인 |
 
 **주요 역할:** Isaac Sim/Lab, USD 변환, GPU 기반 PyTorch/RL, ROS 2/DDS, rosbag, 가상 군집 및 승인된 하드웨어 벤치 연동. 기존 드라이버/CUDA를 확인 없이 재설치하지 않는다. `nvcc`가 PATH에 없더라도 Isaac Lab Python의 PyTorch CUDA가 사용 가능하다는 점을 별도로 기록한다.
@@ -101,5 +102,12 @@ Isaac Lab Git 버전 확인:
 git -C ~/nvidia_dli/IsaacLab describe --tags --always
 git -C ~/nvidia_dli/IsaacLab rev-parse --short HEAD
 ```
+
+학습 라이브러리 버전 확인:
+```bash
+~/nvidia_dli/IsaacLab/isaaclab.sh -p -m pip show rsl-rl-lib torch | grep -E "^(Name|Version)"
+```
+
+대여 장비이므로 의미 있는 학습 결과(`isaac_lab/runs/`, Git 제외)는 반납 전에 백업한다. 방법: [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 
 이 기록은 계정 암호나 장치 일련번호를 포함하지 않는다. Ubuntu 장비는 대여 장비이며, 반납 후에는 프로젝트 개발 호스트로 간주하지 않는다.

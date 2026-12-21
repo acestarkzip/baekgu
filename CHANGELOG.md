@@ -28,3 +28,8 @@
 ## 2026-12-21 — two-bus STS3215 tool (not run on hardware)
 
 - Add baekgu/hardware/sts_bus/: ID map (front 1–6, rear 7–12), pure-python safety rules with unit tests (comm loss incl. one bus lost, over-temp, voltage, sustained load), and a read-only setid/check/monitor tool that turns torque off on both buses on any trip. Checked only with a fake SDK. No motion commands; no gate PASS claimed.
+
+## 2026-12-21 — reproducibility checklist (documentation only)
+
+- Add docs/REPRODUCIBILITY.md: what exists and what is missing to reproduce BAEKGU (local sim patches, checkpoints on a rental laptop, videos, seeds, arrival inspection, actuator data, CAD/print settings, wiring), with the exact patch order for the current simulation state.
+- Record rsl-rl-lib 3.1.2 in DEVELOPMENT_MACHINES.md; record the 2026-12-21 purchase in baekgu/hardware/README.md. No gate PASS claimed.

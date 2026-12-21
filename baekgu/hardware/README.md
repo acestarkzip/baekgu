@@ -1,8 +1,20 @@
 # Hardware / KR BOM
 
-Status: planning; procurement not approved. Source: ../../design/README.md.
+Status: servo set purchased 2026-12-21 (simulation evidence only; no fit or powered test yet). Source: ../../design/README.md.
 
-Track original part, quantity, domestic supplier/model, stock date, price, dimensions, electrical ratings, source, fit evidence and approval. Prioritize servo mount, spline/horn, bearing/bushing and peak-current power design. Print a fit sample before ordering full sets. No candidate or price is yet verified.
+## 구매 내역 (2026-12-21, 브레인어스)
+
+| 품목 | 수량 | 금액 | 근거 |
+|---|---|---|---|
+| Feetech STS3215-C018 (12V, 1:345, 30 kg·cm) | 12 | 504,000원 | [servo-c018](../tests/servo-c018/README.md) |
+| 서보 드라이버 보드 (버스 어댑터, 최대 5 A) | 2 | 78,000원 | 앞/뒤 버스 분리 |
+| DC 어댑터 12V 5A | 2 | 50,000원 | 줄 연결 시험용 전원 |
+| USB 2.0 A-C 1 m | 2 | 18,000원 | 노트북 연결 |
+| 합계 | | 650,000원 (배송비 별도) | |
+
+도착 후 기록할 것: 검수(12개 각각 ID/통신/전압/온도), 실측 무게와 치수, 동봉 케이블 길이, 보드 나사 구멍 위치. 보행 단계 배터리는 보드 5 A 한도 때문에 별도 전원 분배가 필요하다 (보드는 신호와 GND만).
+
+Older planning note: track original part, quantity, domestic supplier/model, stock date, price, dimensions, electrical ratings, source, fit evidence and approval. Prioritize servo mount, spline/horn, bearing/bushing and peak-current power design. Print a fit sample before ordering full sets.
 
 Tools: [sts_bus](sts_bus/README.md) (two-bus STS3215 setid/check/monitor with safety stop; not yet run on hardware).
 
