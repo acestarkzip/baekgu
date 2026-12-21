@@ -22,6 +22,12 @@ STEP C candidates (CAD session numbers; servo/knee torque ratio at stance, max o
 At stance C3 also has dm/dthigh 1.40 (original 1.00), so the thigh servo carries more of the knee
 reaction. Compare candidates with servo-side walking torque, not the stance ratio alone.
 
+Servo-side walking comparison with the stance 4 policy (2026-12-21, one rollout, 2.3 kg): the
+thigh servo becomes the worst actuator for every candidate. Moving RMS / rated: original
+198–235%, C1 206–245%, C3 180–213%, C4 147–172%, X1 132–153%. Thigh reaction ratio
+(dm/dthigh ÷ dm/dknee) at stance: 1.55, 1.53, 1.31, 0.99, 0.86. Full table in the
+[gait record](../README.md#서보-기준-링크-비교-2026-12-21-학습-없음-자세-4-정책-그대로).
+
 Original-linkage servo/knee torque ratio (1 / dm_dknee) at thigh 0.35: knee -0.9 about 1.19, -0.52 about 1.52,
 -0.37 about 2.0, -0.27 about 4. Replace with the redesigned crank lengths and with measured
 servo angles after assembly.
