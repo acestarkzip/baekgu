@@ -11,16 +11,17 @@
 
 ## 첫 세션 (읽기 전용)
 
-기록된 현재 체크아웃은 MacBook `~/projects/baekgu`, Ubuntu `~/baekgu-repo`이다. 아래 명령은 각 컴퓨터에서 따로 실행한다. 공통 파일을 비교할 때 commit SHA를 확인하며, OS·드라이버·Isaac Lab 환경을 억지로 같게 만들지 않는다.
+기록된 현재 체크아웃은 MacBook `~/baekgu`, Ubuntu `~/baekgu-repo`이다. 아래 명령은 각 컴퓨터에서 따로 실행한다. 공통 파일을 비교할 때 commit SHA를 확인하며, OS·드라이버·Isaac Lab 환경을 억지로 같게 만들지 않는다.
 
 MacBook:
 ```bash
-cd ~/projects/baekgu
+cd ~/baekgu
 git remote -v
 git branch --show-current
 git status --short
 git rev-parse HEAD
 python3 --version
+.venv/bin/python --version
 sw_vers
 xcode-select -p
 ```
