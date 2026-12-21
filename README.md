@@ -22,7 +22,7 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 
 ![C018 보행 실험 3c의 Isaac Lab 화면: 시뮬레이션 중간 결과](baekgu/tests/servo-c018/media/3c_c018_upright_walk.jpg)
 
-저장소에는 별도로 Yertle 기준의 [Isaac Lab 시뮬레이션 GIF](isaac_lab/media/yertle_isaac_walk.gif)와 [PyBullet 데모 영상](media/yertle_demo.mp4)이 있습니다. 이 자료는 기준 모델의 시뮬레이션 데모이며 백구 실물 검증 증거가 아닙니다.
+저장소에는 별도로 Yertle 기준의 [Isaac Lab 시뮬레이션 GIF](isaac_lab/media/yertle_isaac_walk.gif)와 [PyBullet 데모 영상](media/yertle_demo.mp4)이 있습니다. 기존 기준 모델의 학습 시각화는 [Isaac Lab 보상 곡선](isaac_lab/media/isaac_reward_curve.png)과 [PyBullet 보상 곡선](learning/media/reward_curve.png)에서 확인할 수 있습니다. 이 영상과 그래프는 기준 모델의 시뮬레이션 자료이며 백구 실물 검증 증거가 아닙니다.
 
 ## 빠른 길찾기
 
