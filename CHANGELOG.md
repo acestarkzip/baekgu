@@ -28,3 +28,8 @@
 ## 2026-12-21 — two-bus STS3215 tool (not run on hardware)
 
 - Add baekgu/hardware/sts_bus/: ID map (front 1–6, rear 7–12), pure-python safety rules with unit tests (comm loss incl. one bus lost, over-temp, voltage, sustained load), and a read-only setid/check/monitor tool that turns torque off on both buses on any trip. Checked only with a fake SDK. No motion commands; no gate PASS claimed.
+
+## 2026-12-21 — weight test and trot gait prior (simulation evidence only)
+
+- Weight test at ~2.3 kg (step-5 policy): falls 0, forward tracking held; knee saturation and current unchanged from 2.15 kg, so the policy, not mass, is the limit.
+- Add trot gait prior (apply_gait_trot.py, gait_prior.py): 0.5 s phase clock observation, diagonal-pair contact reward, swing-foot clearance reward. eval_walk_load.py now reports trot% (diagonal-pair-only contact). Baseline recorded for step 5; trot policy results pending. No gate PASS claimed.

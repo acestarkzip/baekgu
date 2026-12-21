@@ -80,12 +80,14 @@ def main():
     robot = base.scene["robot"]
     term = base.command_manager.get_term("base_velocity")
     names = robot.data.joint_names
+    sensor = base.scene.sensors["contact_forces"]
+    feet = [sensor.body_names.index(b) for b in ("lf_shin", "rb_shin", "rf_shin", "lb_shin")]
     steps = int(args.seconds / base.step_dt)
     settle = int(1.0 / base.step_dt)
 
     print(f"\n# {args.label}: stall {args.stall} N·m, rated {args.rated or '?'} N·m, vmax {args.vmax} rad/s, "
           f"{args.num_envs} envs x {args.seconds:.0f} s per case")
-    print("case      falls  vx_cmd vx_meas  height  tauRMSmax  RMS/rated  tauPeak  sat%   vel@lim%  I_mean  I_p95  worst joint")
+    print("case      falls  vx_cmd vx_meas  height  tauRMSmax  RMS/rated  tauPeak  sat%   vel@lim%  I_mean  I_p95  trot%  worst joint")
     summary = []
     with torch.inference_mode():
         for name, vx, vy, wz in CASES:
@@ -98,6 +100,7 @@ def main():
             peak = 0.0
             sat = vel_lim = 0.0
             vx_meas, heights, currents = [], [], []
+            trot = 0.0
             for k in range(settle + steps):
                 term.vel_command_b[:] = target
                 obs, _, dones, extras = env.step(policy(obs))
@@ -116,17 +119,21 @@ def main():
                 vx_meas.append(float(robot.data.root_lin_vel_b[:, 0].mean()))
                 heights.append(float(robot.data.root_pos_w[:, 2].mean()))
                 currents.append((tau / args.stall * args.stall_current).sum(dim=1))
+                c = sensor.data.net_forces_w[:, feet, :].norm(dim=-1) > 1.0  # lf rb rf lb
+                diag = (c[:, 0] & c[:, 1] & ~c[:, 2] & ~c[:, 3]) | (~c[:, 0] & ~c[:, 1] & c[:, 2] & c[:, 3])
+                trot += float(diag.float().mean())
             rms = (tau_sq / n).sqrt()
             j = int(rms.argmax())
             cur = torch.cat(currents)
             ratio = f"{float(rms[j]) / args.rated * 100:7.0f}%" if args.rated > 0 else "      ?"
             row = (f"{name:9s} {falls:5d}  {vx:+.2f}   {sum(vx_meas) / n:+.2f}   {sum(heights) / n:.3f}   "
                    f"{float(rms[j]):6.2f}     {ratio}   {peak:5.2f}  {sat / n * 100:5.1f}   {vel_lim / n * 100:6.1f}   "
-                   f"{float(cur.mean()):5.1f}  {float(cur.quantile(0.95)):5.1f}  {names[j]}")
+                   f"{float(cur.mean()):5.1f}  {float(cur.quantile(0.95)):5.1f}  {trot / n * 100:5.1f}  {names[j]}")
             print(row, flush=True)
             summary.append(row)
     print("\nfalls = 넘어진 env 수(전체 envs 중). RMS/rated 100% 이상 = 연속 보행 시 과열 위험. "
-          "vel@lim% = 관절 속도가 무부하 속도의 95% 이상인 비율(높으면 속도 부족). I = 서보 12개 합계 추정 전류(A).")
+          "vel@lim% = 관절 속도가 무부하 속도의 95% 이상인 비율(높으면 속도 부족). I = 서보 12개 합계 추정 전류(A). "
+          "trot% = 대각선 두 발(lf+rb 또는 rf+lb)만 땅에 닿아 있는 시간 비율(걷는 중 높을수록 트롯에 가까움).")
     env.close()
     app.close()
 
