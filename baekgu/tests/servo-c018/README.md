@@ -48,7 +48,13 @@
 |---|---|---|---|---|---|
 | 3a | effort 2.94, 속도 제한 미적용(구 이름), base 1.85 kg 여부 미확인 | 38.4 | 1.3% | 0.13 m/s | - |
 | 3b | effort 2.94 + velocity 4.71 (`*_sim`), base 1.85 kg | 37.9 | 0.2% | 0.15 m/s | **몸을 낮추고 기어감** |
-| 3c | 3b + base_height 보상(-50, 목표 0.20 m) + feet_air_time 0.5 | 기록 없음 | 기록 없음 | 기록 없음 | **직립 보행, 보행 모양은 어색함** |
+| 3c | 3b + base_height 보상(-50, 목표 0.20 m) + feet_air_time 0.5 | 미수집 | 미수집 | 미수집 | **직립 보행, 보행 모양은 어색함** |
+
+3c 근거: 학습 run `isaac_lab/runs/yertle_flat/2026-12-21_00-20-53/`(사용자 로컬), 재생 로그에서 Reward Manager 11개 항목에 `base_height -50.0`, `feet_air_time 0.5` 확인, 16 env 재생 화면 육안 확인. 학습 수치 로그는 수집하지 못함.
+
+| 2. Isaac 서기 (4종) | 3b. C018 기어감 | 3c. C018 직립 보행 |
+|---|---|---|
+| ![](media/2_isaac_stand_4servos.jpg) | ![](media/3b_c018_crawl.jpg) | ![](media/3c_c018_upright_walk.jpg) |
 
 교훈: 상속받은 `flat_env_cfg.py`에는 몸통 높이 보상이 없어 보상 수치만으로는 기는 정책을 걸러내지 못한다. 반드시 재생 화면을 함께 확인한다. Isaac Lab 2.3에서는 `ImplicitActuatorCfg`의 `velocity_limit`이 무시되므로 `velocity_limit_sim`을 써야 한다.
 
