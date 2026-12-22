@@ -31,9 +31,30 @@ class T(unittest.TestCase):
             self.assertIsNone(self.m.update(r))
 
     def test_temp_and_voltage(self):
-        self.assertIn("온도", self.m.update({**{i: ok() for i in ALL}, 3: ok(temp=60)}))
+        hot = {**{i: ok() for i in ALL}, 3: ok(temp=60)}
+        self.assertIsNone(self.m.update(hot, now=0.0))           # one hot reading: timer starts
+        self.assertIsNone(self.m.update(hot, now=0.4))
+        self.assertIn("온도", self.m.update(hot, now=0.5))       # held 0.5 s -> stop
         m = SafetyMonitor(list(ALL))
         self.assertIn("전압", m.update({**{i: ok() for i in ALL}, 8: ok(volt=10.0)}))
+
+    def test_single_temp_spike_does_not_stop(self):
+        good = {i: ok() for i in ALL}
+        for k, temp in enumerate([35, 150, 35, 80, 80, 35, 42, 35]):   # spikes seen 2026-12-22
+            self.assertIsNone(self.m.update({**good, 2: ok(temp=temp)}, now=k * 0.1))
+        self.assertEqual(self.m.temp_spikes, 2)
+
+    def test_reading_below_limit_restarts_timer(self):
+        good = {i: ok() for i in ALL}
+        for k in range(20):
+            temp = 35 if k % 4 == 3 else 70
+            self.assertIsNone(self.m.update({**good, 2: ok(temp=temp)}, now=k * 0.1))
+
+    def test_two_far_apart_hot_readings_do_not_stop(self):
+        hot = {**{i: ok() for i in ALL}, 4: ok(temp=150)}
+        self.assertIsNone(self.m.update(hot, now=0.0))
+        self.assertIsNone(self.m.update(hot, now=5.0))    # stalled loop: 2 readings only
+        self.assertIn("온도", self.m.update(hot, now=5.1))   # third hot reading in a row
 
     def test_invalid_telemetry_trips(self):
         nan = float("nan")
