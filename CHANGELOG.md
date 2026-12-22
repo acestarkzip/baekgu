@@ -20,7 +20,7 @@ All recorded results are simulation/offline; no physical servo test is recorded.
 
 - `ServoLimitedTrotAction` stored its ±0.03 rad zero-error randomization in `self._offset`, the same attribute Isaac Lab `JointAction` uses for the stance offset. Every policy trained since commit 3a79cc8 (PR #33) therefore used stance 0 (near straight legs), whatever the config said, and the zero error was added twice. Stance 4, the D2 servo-model retrain and the morning student are not affected.
 - The first corrected-stance teacher (`07-01-47`) still stood straight-legged (thigh +1..+14°, knee -18°) for this reason; its other numbers: falls 0 with randomization, servo-side load 83–118%, lateral ±0.13–0.14 (cmd ±0.15), yaw 0.68 (cmd 0.80).
-- Fix: rename to `_zero_err`; new 1-minute `check_action_offset.py` must print OFFSET_OK before the next long training run. Runtime check NOT_RUN yet.
+- Fix: rename to `_zero_err`; new 1-minute `check_action_offset.py` must print OFFSET_OK before the next long training run. Runtime check on Ace's laptop: offset 0 / 0.35 / -0.52, zero-action stand thigh +20.5°, knee -31.4°, OFFSET_OK; retraining started 17:20 KST.
 - Eval tool now reports lateral/yaw tracking and mean thigh/knee angles (PR #51). Evidence: [gait-c018 README](dev/tests/gait-c018/README.md).
 
 ## 2026-12-22 — gait results-table correction after the action-offset finding (PR #49)
