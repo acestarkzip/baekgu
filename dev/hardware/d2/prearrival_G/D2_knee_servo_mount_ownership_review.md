@@ -1,36 +1,46 @@
-# D2 knee-servo mount ownership review
+# D2 knee-servo mount ownership and fit review
 
-**Status: geometry-model interpretation checked; physical D2/C018 mount is not validated.**
+**Owner decision (2026-12-22): LOCKED D2 DESIGN ASSUMPTION.** The thigh-servo body and knee-servo body are both fixed to the shoulder link, the side that does not rotate with the thigh. The knee is driven by the D2 linkage S-C crank, B-C, A-P, and K-P. Do not put either housing on the moving thigh in this design revision.
 
-## Finding
+The design owner is confirmed. The exact load-bearing 3D holder, measured C018 datums, and full-motion clearance are still being verified.
 
-The purchased actuator is STS3215-C018. D2 is the candidate linkage and does not itself establish that the physical motor body fits the original Yertle mount.
+## Why the mass/linkage mapping uses shoulder
 
-The preserved Yertle URDF represents the original knee joint as a child of the thigh link. For example, joint lf_shin has parent lf_thigh, child lf_shin, and a 130 mm joint origin. This records the original direct knee-joint topology; it does not prove where a redesigned D2 remote actuator case should be mounted.
+In the D2 planar linkage model, the thigh pivot T is the reference and the knee-servo axis S stays fixed while K and linkage points move with q_thigh. This is the selected kinematic convention. The servo body reference therefore stays on the shoulder-side parent frame, while the actuator rotates its crank about S.
 
-The D2 planar linkage model instead holds knee-servo axis S fixed in the coordinate frame of thigh pivot T while the knee point K and moving linkage are transformed with q_thigh. That model therefore assumes the knee-servo case is fixed to the non-thigh-moving parent side, provisionally named the shoulder-side structure in the current package. This is a model inference from the transform, not physical confirmation from the original URDF.
+URDF parent/child relations define joint kinematics. They do not by themselves define where the physical servo housing is fixed. The original Yertle URDF is therefore not evidence against the owner-confirmed D2 body placement.
 
-## Design consequence
+The mass manifest assigns both thigh-servo and knee-servo housing masses to the per-leg shoulder link. Their mass is still the 55 g nominal value; COM and inertia are unmeasured.
 
-If the C018 knee servo body is attached to the moving thigh, the current D2 motor-angle mapping and its derivative/load calculations do not match the hardware. Recompute the linkage mapping before using those results.
+## Static 3D envelope result
 
-If the intended design keeps S fixed to the shoulder-side parent, this is a remount from the original Yertle knee topology. The mount, C018 case retention, horn/shaft datum, linkage clearance, and load path need to be designed and checked as new hardware.
+A previous FreeCAD reference assembly check placed C018 STEP-reference envelopes at T (thigh servo) and S (knee servo), with their CAD body rolls set to 90° and 270°. In this candidate arrangement:
 
-A previous C018 static assembly concept review found unresolved nearby intersections with the circuitry mounting plate and inner shoulder, plus a small outer-shoulder intersection. That concept was explicitly non-load-bearing and is not a fit pass. It must not be treated as validation of the D2 mount.
+| Pair/check | Result |
+|---|---:|
+| Thigh vs knee motor-body overlap | 0 mm³ |
+| Each motor body vs provisional carrier body | 0 mm³ |
+| Each motor body vs inner/outer shoulder and electronics plate | 0 mm³ |
+| Thigh motor body vs original femur | 8.072 mm³ |
+| Thigh motor body vs original servo arm | 117.284 mm³ |
+| Knee motor body vs original servo arm | 26.028 mm³ |
+| Provisional carrier vs outer shoulder | 13.714 mm³ |
 
-## CAD gate
+**Interpretation:** this sampled static arrangement does not show that two servo bodies at T/S are impossible. It is also not a clean fit pass: original servo-arm geometry intersects both envelopes, the thigh motor has a small femur intersection, and the provisional carrier intersects the outer shoulder. The original arms must be compared with the replacement D2 linkage and the carrier must be revised. No full-range moving-link collision check or structural/load check was run. The STEP motor is a reference model, not a measurement of the delivered C018 plus horn/cable.
 
-Do not release the shoulder mount in parametric_d2_single_leg.scad as a production part until all of the following are done:
+## CAD and simulation gates
 
-1. Confirm which physical part carries the C018 knee servo body, and record the part/link name and fixed reference frame.
-2. Locate S from the D2 datum in the full 3D Yertle assembly, including the transverse axis and mounting-face coordinates.
-3. Insert the real C018 STEP envelope, actual horn and cable/connector; check full thigh/knee/shoulder sweep against the shell, frame, links, wiring, and adjacent motors.
-4. Define a load-bearing mount and hard-stop path that bypasses servo gears and cable.
-5. Recompute the URDF/link mapping and load model if the measured S datum or mount ownership differs from the D2 model.
+1. Keep thigh and knee motor housings on the shoulder link in all D2 files and mass rows.
+2. Use actual C018, horn, bolt, and cable measurements to place both housings at T and S.
+3. Repair carrier/outer-shoulder intersection and remove conflicts with original arms/femur while retaining D2 pin centers and the locked 130/134 mm reach.
+4. Check the four-bar moving links and both motor bodies throughout the full thigh/knee ranges, plus shoulder range and mirrored legs.
+5. Check that hard-stop loads pass through structural links and not servo gears, horns, or cable.
+6. Recompute linkage and servo-load results only if the S/T datum, linkage geometry, actuator ownership, or joint-angle convention changes.
 
 ## Sources
 
-- Yertle source URDF: simulation/yertle.urdf; the lf_shin joint is parented to lf_thigh, with equivalent mirrored leg chains.
-- D2 source model: dev/tests/gait-c018/linkage/step_d/model.py; K and linkage points depend on q_thigh while S is a constant datum.
-- D2 stance coordinate reference: dev/tests/gait-c018/linkage/step_d/jig_stance_coordinates.csv.
-- Full Yertle assembly STEP reference in this repo: design/CAD/Yertle_Single_v2.step.
+- Owner-confirmed D2 actuator-ownership instruction in the project conversation, 2026-12-22.
+- D2 source model: dev/tests/gait-c018/linkage/step_d/model.py.
+- D2 pin reference: dev/tests/gait-c018/linkage/step_d/jig_stance_coordinates.csv.
+- Original assembly reference: design/CAD/Yertle_Single_v2.step.
+- Original URDF: simulation/yertle.urdf; used for kinematic joint definitions only, not inferred actuator housing location.
