@@ -13,12 +13,12 @@
 | 모델 | 전압 | 스톨 토크 | 정격 토크 | 무부하 속도 | 무게 |
 |---|---|---|---|---|---|
 | Yertle 원본 SPT5435LV | 7.4V | 35 kg·cm (BOM 표기) | - | - | 63 g (가정) |
-| **ST-3215-C018** | 12V | 30 kg·cm (2.94 N·m) | 10 kg·cm | 45 rpm (4.71 rad/s) | 89 g |
+| **ST-3215-C018** | 12V | 30 kg·cm (2.94 N·m) | 10 kg·cm | 45 rpm (4.71 rad/s) | 55 g (명목, 2026-12-22 정정) |
 | ST-3215-C001 | 7.4V | 19.5 kg·cm | 5 kg·cm | 약 45 rpm (추정) | 55 g |
 | ST-3215-C044 | 7.4V | 16 kg·cm | 5.2 kg·cm | 86 rpm | 55 g |
 | ST-3215-C046 | 7.4V | 14.4 kg·cm | 4.8 kg·cm | 106 rpm | 55 g |
 
-출처: [Waveshare ST3215 12V](https://www.waveshare.com/st3215-servo.htm?sku=22414), [Seeed STS3215 30kg](https://www.seeedstudio.com/STS3215-30KG-Serial-Servo-p-6340.html), [Seeed C001](https://www.seeedstudio.com/STS3215-19kg-cm-7-4V-Serial-Servo-p-6338.html), [C044 사양서](https://akizukidenshi.com/goodsaffix/ST-3215-C044%20SEPC.pdf), [C046 사양서](https://akizukidenshi.com/goodsaffix/ST-3215-C046%20SEPC.pdf). 유통사 페이지에는 상세 사양이 없다. 원본 서보 무게 63 g는 측정값이 아닌 가정.
+출처: [Waveshare ST3215 12V](https://www.waveshare.com/st3215-servo.htm?sku=22414), [Seeed STS3215 30kg](https://www.seeedstudio.com/STS3215-30KG-Serial-Servo-p-6340.html), [Seeed C001](https://www.seeedstudio.com/STS3215-19kg-cm-7-4V-Serial-Servo-p-6338.html), [C044 사양서](https://akizukidenshi.com/goodsaffix/ST-3215-C044%20SEPC.pdf), [C046 사양서](https://akizukidenshi.com/goodsaffix/ST-3215-C046%20SEPC.pdf). 유통사 페이지에는 상세 사양이 없다. 원본 서보 무게 63 g는 측정값이 아닌 가정. C018 무게는 처음 89 g로 적었으나 출처를 다시 확인할 수 없어 2026-12-22 명목 55 g(같은 STS3215 계열 판매처 표기)로 정정했다. 실제 무게는 도착 점검에서 저울로 측정해 확정한다 ([servo-arrival](../servo-arrival/README.md)).
 
 참고로 비교한 대안: STS3250(50 kg·cm, C018과 동일 외형 45.2×24.7×35 mm, 국내 재고 미확인), Dynamixel XM430(개당 약 33만원, 예산 초과), XL430(약 1.5 N·m, 토크 부족), ROBOTIS 로봇팔 키트(XL330/XL430 혼합, 다리용 부적합).
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 — servo mass correction (documentation)
+
+- C018 weight 89 g (source not verifiable) corrected to nominal 55 g in the servo table and the weight budget (now about 1.6–1.75 kg). Simulation mass (2.15 kg model, 2.3 kg eval) intentionally unchanged until CAD mass properties; actual weight to be measured at arrival.
+
 ## 2026-12-22 — servo characterization logger
 
 - Add `baekgu/hardware/sts_bus/sts_char.py` (one servo: log / speed C1 / step C2 / hold C3-C4, fast block reads to CSV, summaries, torque OFF on exit and safety stops) and fake-SDK tests. Not run on hardware.
