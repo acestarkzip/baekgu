@@ -58,7 +58,10 @@ class T(unittest.TestCase):
         self.assertEqual(self.go()[0], RUN)
 
     def test_servo_rules(self):
-        self.assertEqual(self.go(telemetry=tel(temp=61))[0], STOP)
+        self.assertNotEqual(self.go(telemetry=tel(temp=61))[0], STOP)   # one hot reading is not enough
+        states = [self.go(telemetry=tel(temp=61))[0] for _ in range(30)]  # 20 ms steps
+        self.assertEqual(states[-1], STOP)                                # held >= temp_hold_s
+        self.assertEqual(states.index(STOP), 24)                          # 0.5 s after the first
         s = Supervisor(IDS)
         bad = tel()
         bad[7] = None

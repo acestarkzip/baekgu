@@ -35,7 +35,7 @@ python3 sts_char.py hold  --id 3 --seconds 30  --torque-limit 1000 --label C3_50
 python3 sts_char.py hold  --id 3 --seconds 600 --torque-limit 1000 --label C4_knee   # C4 발열 10분
 ```
 
-안전 정지: 온도 60 °C 이상, 전압 10.5~12.8 V 밖, 3회 연속 읽기 실패, 위치가 시작점 ±(각도 + 10°) 밖 (`log` 제외). CSV는 `sts_char_logs/`에 저장된다. 요약의 속도는 위치 미분(10 ms 창) 기준이고, 순간 최대보다 95% 값(`vel_p95_rad_s`)을 대표값으로 쓴다.
+안전 정지: 온도 60 °C 이상이 `--temp-hold-s`(기본 0.5초, 임시값) 동안 모든 샘플에서 이어질 때 (한 번 튄 값은 횟수만 출력), 전압 10.5~12.8 V 밖, 3회 연속 읽기 실패, 위치가 시작점 ±(각도 + 10°) 밖 (`log` 제외). CSV는 `sts_char_logs/`에 저장된다. 요약의 속도는 위치 미분(10 ms 창) 기준이고, 순간 최대보다 95% 값(`vel_p95_rad_s`)을 대표값으로 쓴다.
 
 기록: 각 단계 결과(ID, 전압, 온도, 이상 유무)를 dev/tests/ 아래 날짜별로 남긴다. 결과 없이 PASS로 적지 않는다.
 

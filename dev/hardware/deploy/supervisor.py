@@ -108,7 +108,7 @@ class Supervisor:
         if not reason:
             reason = self._bad_input(now, sensor_time, roll, pitch, telemetry, q, target, loop_dt)
         if not reason:
-            reason = self.servo.update(telemetry)
+            reason = self.servo.update(telemetry, now=sensor_time)
         if not reason and (abs(roll) > L.max_tilt_rad or abs(pitch) > L.max_tilt_rad):
             reason = f"몸 기울기 roll {math.degrees(roll):.0f}°, pitch {math.degrees(pitch):.0f}°"
         if not reason:

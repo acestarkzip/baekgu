@@ -11,7 +11,7 @@ Modes that move or hold the servo ask for "yes" first.
   hold   C3/C4: hold the current position with torque ON; hang a known weight      holding
          on a 100 mm arm, log load/current/temp (C3 short, C4 --seconds 600)
 
-Safety stops: temp >= --max-temp (60 C), volt outside 10.5-12.8 V, 3 failed reads in a row,
+Safety stops: temp >= --max-temp (60 C) on every sample for --temp-hold-s (single spikes are counted, not stopped), volt outside 10.5-12.8 V, 3 failed reads in a row,
 position leaving center +- (deg + 10). --torque-limit caps output (0-1000 = 0-100%).
 Needs: pip install feetech-servo-sdk   (module: scservo_sdk)
 
@@ -171,6 +171,7 @@ class Recorder:
         self.s, self.a, self.center = servo, a, center
         self.rows, self.missed, self.t0 = [], 0, time.time()
         self.stop_reason = None
+        self.hot_since, self.temp_spikes, self.temp_spike_max = None, 0, None
 
     def sample(self, goal):
         r = self.s.read()
@@ -186,7 +187,14 @@ class Recorder:
         self.rows.append(r)
         a = self.a
         if r["temp"] >= a.max_temp:
-            self.stop_reason = f"온도 {r['temp']}°C ≥ {a.max_temp}°C"
+            if self.hot_since is None:
+                self.hot_since = r["t"]
+                self.temp_spikes += 1
+            self.temp_spike_max = max(self.temp_spike_max or 0, r["temp"])
+        else:
+            self.hot_since = None
+        if self.hot_since is not None and r["t"] - self.hot_since >= a.temp_hold_s:
+            self.stop_reason = f"온도 {r['temp']}°C ≥ {a.max_temp}°C 가 {r['t'] - self.hot_since:.2f}초 지속"
         elif not (a.min_volt <= r["volt"] <= a.max_volt):
             self.stop_reason = f"전압 {r['volt']:.1f}V (허용 {a.min_volt}~{a.max_volt}V)"
         elif a.mode != "log" and abs(r["pos"] - self.center) > (a.degrees + 10) * STEPS / 360:
@@ -238,6 +246,8 @@ def main():
     p.add_argument("--speed", type=int, default=0, help="goal speed step/s, 0 = servo maximum")
     p.add_argument("--accel", type=int, default=0, help="0 = no acceleration limit")
     p.add_argument("--max-temp", type=int, default=60)
+    p.add_argument("--temp-hold-s", type=float, default=0.5,
+                   help="stop only if temp stays >= --max-temp this long (PLACEHOLDER until the torque-off log)")
     p.add_argument("--min-volt", type=float, default=10.5)
     p.add_argument("--max-volt", type=float, default=12.8)
     p.add_argument("--label", default="run")
@@ -288,6 +298,8 @@ def main():
         return
     if rec.stop_reason:
         print(f"안전 정지: {rec.stop_reason}")
+    if rec.temp_spikes:
+        print(f"온도 튐: 한계 이상 구간 {rec.temp_spikes}번 (최고 {rec.temp_spike_max}°C), {a.temp_hold_s}초 미만이라 정지 안 함")
     path = rec.save()
     summary = {"log": analyze_speed, "speed": analyze_speed, "hold": analyze_hold}.get(a.mode)
     print(f"저장: {path}  ({len(rec.rows)} samples)")
