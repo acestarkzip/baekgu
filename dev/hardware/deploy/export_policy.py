@@ -127,7 +127,7 @@ def main():
                 env.step(a)
                 rec["target"].append(term.processed_actions[0].cpu().numpy())
     np.savez(os.path.join(args.out, "parity.npz"), **{k: np.array(v) for k, v in rec.items()})
-    print(f"EXPORTED {args.out}: obs {sum(dims)} = " + " + ".join(f"{n}({d})" for n, d in zip(names, dims)))
+    print(f"EXPORTED {args.out}: obs {sum(dims)} = " + " + ".join(f"{n}({d})" for n, d in zip(names, dims)), flush=True)
 
 
 if __name__ == "__main__":
