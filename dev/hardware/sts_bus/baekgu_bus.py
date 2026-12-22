@@ -174,10 +174,12 @@ def cmd_center(a):
             bus.torque_off([i])
             ofs = bus.r2_settled(i, OFS)
             pos = bus.r2_settled(i, PRESENT_POS)
-            good = ok and pos is not None and abs(pos - CENTER) <= CENTER_TOL
+            # judge by the re-read, not the write reply: on 2026-12-22 (ID 2) the 128 write got no
+            # reply although the offset was applied (347 -> 2048, offset +85 -> -1616)
+            good = pos is not None and ofs is not None and abs(pos - CENTER) <= CENTER_TOL
             print(f"  ID {i:2d}  {before[i][0]:4d} → {pos if pos is not None else '----':>4}  "
                   f"offset {before[i][1]:+5d} → {signed(ofs, 11) if ofs is not None else '----':>5}  "
-                  f"{'OK' if good else '실패'}")
+                  f"{'OK' if good else '실패'}{'' if ok else ' (128 쓰기 응답 없음)'}")
             if not good:
                 bad.append(i)
     finally:
