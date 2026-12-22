@@ -1,7 +1,7 @@
 item,current_status,resolve_by,do_not_assume
 D2 structural part mass/COM/inertia,blank / PRELIMINARY,D2 CAD revision + slicer estimates + scale + link frame transforms,original Yertle mass or template placeholder is not final D2 mass
 C018 per-unit mass/inertia with accessories,55 g nominal only,weigh each servo bare and with horn/fasteners/cable separately,do not put same horn mass in both servo and link
-servo attachment owner,parent-link provisional per CSV,inspect actual mount/housing in final assembly,actuator joint name is not necessarily mass owner
+servo attachment owner,shoulder-link provisional from D2 kinematic model; verify final CAD,inspect S-axis housing in D2 assembly,if housing is thigh-mounted recalculate m(q_thigh,q_knee) and actuator Jacobian
 servo spline/horn interface,unmeasured,physical motor/horn inspection,no assumed shaft/hole/PCD
 test jig material/rated load,TBD,load analysis and static proof on separate safe rig,SCAD is concept-only
 fuse and conductor ratings,TBD,"measure current/inrush, choose wire/connectors, voltage drop and thermal test",simulation 10 A peak is not a validated current limit

@@ -1,9 +1,22 @@
-# 검토 메모 (시뮬레이션 담당, 2026-12-22)
+# 검토 및 보완 기록 (2026-12-22)
 
-GPT 패키지(2026-12-22 11:08 KST)를 받아 저장. 영점 정의는 저장소의 [step_c 원본](../../../tests/gait-c018/linkage/step_c/servo_zero_definition.md)이 더 완전해서 복사하지 않음.
+## 무릎 서보 하우징 귀속
 
-1. **링크 질량·COM·관성 공란**: URDF 갱신과 재평가는 아직 불가. CAD 부피 × 재료 밀도 × 인필 같은 추정값이라도 `ESTIMATE`로 표시해 채워 주면 시뮬레이션은 추정값으로 먼저 돌리고, 실측 후 교체 가능.
-2. **무릎 서보 장착 링크 확인 필요**: CSV는 무릎 서보를 thigh 링크에 임시 배정. 그런데 D2 링크 표의 `dm_dthigh`가 0이 아님(예: 허벅지 -0.35, 무릎 -1.57에서 0.24) = 허벅지가 돌 때 무릎 서보 각도도 변함 = 서보 몸체가 허벅지와 같이 돌지 않고 **shoulder 링크(또는 몸통)에 고정**된 구조라는 뜻. 서보 몸체가 thigh에 붙는다면 `dm_dthigh = 0`이어야 하고 서보 부하 계산(`servo_model.py`, 허벅지 서보 반력 a/b)이 전부 달라짐. 실제 조립 CAD에서 S축이 어느 링크에 고정되는지 확정 필요.
-3. **토크 지그 하중 범위**: 표의 최대 0.49 N·m는 정격(0.98 N·m, 가정)의 절반. 걷기 시뮬레이션 서보 RMS가 정격의 86~128%라 정격 부근 확인이 필요(예: 100 mm에서 1 kg = 0.98 N·m). 정지 토크(2.94 N·m) 근처 시험은 하지 않음. 온도 60 °C 정지는 [sts_char.py](../../sts_bus/sts_char.py) 안전 기준과 같음.
-4. **전원**: Pi 5를 쓰면 3S에서 5 V/5 A DC/DC가 따로 필요(서보 레일과 분리). 서보 버스 도구의 전압 정지 범위는 10.5~12.8 V. 3S 완충 12.6 V는 범위 안, C018 공식 허용 전압과의 대조는 실물 라벨·공식 사양 확인 후.
-5. 전류 수치(기립 약 5 A, 걷기 평균 약 6 A, 순간 약 10 A)는 시뮬레이션 추정이고 퓨즈 정격 근거로 쓰지 않음 (패키지 서술과 같음).
+step_d/model.py의 planar geometry는 S축 좌표를 고정해 두고 K/P를 q_thigh로 회전시키며, motor angle을 m=angle(c)-angle(C)로 계산합니다. 즉 이 linkage solve에서 actuator stator는 thigh와 함께 회전하지 않는 것으로 모델링됩니다. URDF에서 thigh joint의 parent는 각 다리의 *_shoulder 링크이므로, 각 무릎 서보 하우징을 *_shoulder에 임시 귀속했습니다. 네 다리 mass CSV를 모두 고쳤습니다.
+
+이는 D2 CAD의 실물 하우징 배치를 확인한 결론이 아니라, 현재 계산 모델과 일치하는 장착 가정입니다. 실제 S축을 thigh에 고정하면 m(q_thigh,q_knee)와 actuator-side Jacobian 및 부하 계산을 다시 해야 합니다.
+
+## 질량·COM·관성 추정
+
+13개 링크 행에 status=ESTIMATE 값을 넣었습니다. 소스는 기존 Yertle simulation OBJ mesh이고, 현재 URDF visual origin을 각 link frame으로 적용했습니다. 단순 가정은 PLA 1.24 g/cm³ × scalar infill 30%입니다. COM과 관성은 mesh geometry에서 계산했으며 inertias are about the estimated link COM in URDF link axes.
+
+이것은 시뮬레이션에 수치를 먼저 넣어 감도 확인을 시작하기 위한 **legacy geometry proxy**입니다. D2 전용 bracket/linkage/fasteners는 geometry에 없고, 단순 인필 곱셈은 FDM walls/skins를 누락하므로 실제 D2 총질량을 뜻하지 않으며 낮은 값일 수 있습니다. 인필 15/30/50/100 민감도 표도 추가했습니다. C018 12개 × 55 g nominal과 배터리 180 g nominal은 separate component rows로 둡니다. Pi, 냉각, DC/DC, 컨트롤러, IMU 및 케이블은 무게가 아직 없습니다.
+
+## 토크 레버와 Pi 전원
+
+- 레버 표에 100 mm × 1 kg → 0.98067 N·m 행을 추가했습니다. 계산 참고점이며 C018 제조사 연속 정격이나 지그 허용하중이라는 뜻은 아닙니다. 0.98 N·m continuous rating is not verified; manufacturer data reviewed so far does not provide it.
+- 배선도에 servo rail에서 분리된 Pi 5 전용 5 V / 5 A DC/DC를 추가했습니다. 최종 converter, input-side fuse and wiring ratings remain to be selected from measured loads and system requirements.
+
+## 최종 D2 데이터로 교체하려면
+
+D2 assembly STEP/FCStd, part-to-link map, material and slicer profile, hardware inventory, and measured servo/accessory/electronics masses are needed. Then convert all component COM/inertia to the actual link frames, combine each part exactly once, verify total/body COM, and replace legacy proxy estimates before treating the result as D2.
