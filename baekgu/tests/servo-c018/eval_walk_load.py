@@ -43,6 +43,8 @@ parser.add_argument("--stall_current", type=float, default=2.7, help="A per serv
 parser.add_argument("--label", default="servo")
 parser.add_argument("--csv", default=None, help="also write per model/case/actuator-group (shoulder, thigh, knee) stats to this CSV")
 parser.add_argument("--linkage", default=None, help="linkage CSV(s), comma-separated: also report servo-side thigh/knee torque and speed for each, on the same rollout")
+parser.add_argument("--student", action="store_true",
+                    help="checkpoint is a distilled student (isaac_lab/distill.py): deployable observations only")
 parser.add_argument("--extra_mass", type=float, default=None,
                     help="kg added to the base, fixed for every env (URDF total 2.15 kg); default keeps training randomisation")
 AppLauncher.add_app_launcher_args(parser)
@@ -106,7 +108,11 @@ def servo_side(link, names, q, qd, tau):
 
 
 def main():
-    env_cfg = YertleFlatEnvCfg_PLAY()
+    if args.student:
+        from isaac_lab.distill_env_cfg import YertleFlatDistillEnvCfg
+        env_cfg = YertleFlatDistillEnvCfg()
+    else:
+        env_cfg = YertleFlatEnvCfg_PLAY()
     env_cfg.scene.num_envs = args.num_envs
     cmd = env_cfg.commands.base_velocity
     cmd.heading_command = False
@@ -118,9 +124,16 @@ def main():
         env_cfg.events.add_base_mass.params["operation"] = "add"
     env_cfg.episode_length_s = max(env_cfg.episode_length_s, args.seconds + 5.0)
 
-    env = gym.make("Isaac-Velocity-Flat-Yertle-Play-v0", cfg=env_cfg)
+    task = "Isaac-Velocity-Flat-Yertle-Distill-v0" if args.student else "Isaac-Velocity-Flat-Yertle-Play-v0"
+    env = gym.make(task, cfg=env_cfg)
     env = RslRlVecEnvWrapper(env)
-    runner = OnPolicyRunner(env, YertleFlatPPORunnerCfg().to_dict(), log_dir=None, device=env.unwrapped.device)
+    if args.student:
+        from rsl_rl.runners import DistillationRunner
+        from isaac_lab.rsl_rl_distill_cfg import YertleFlatDistillationRunnerCfg
+        runner = DistillationRunner(env, YertleFlatDistillationRunnerCfg().to_dict(), log_dir=None,
+                                    device=env.unwrapped.device)
+    else:
+        runner = OnPolicyRunner(env, YertleFlatPPORunnerCfg().to_dict(), log_dir=None, device=env.unwrapped.device)
     runner.load(args.checkpoint)
     policy = runner.get_inference_policy(device=env.unwrapped.device)
 
