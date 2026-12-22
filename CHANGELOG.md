@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 — robustness training (delay, strength, zero offset)
+
+- Servo-model randomization (`apply_robust.py`; eval `--nominal`). Under the randomization the morning student falls 6,728 times (fails); the retrained student falls once with lower servo load (81–117% of rated). Backward speed -0.15 for -0.20 and trot 63–83%. New real-robot candidate: `yertle_flat_distill/2026-12-22_02-44-43/model_299.pt`.
+
 ## 2026-12-22 — phone teleop page (no robot connection)
 
 - `deploy/phone/`: stdlib-only LAN server + one-page phone controller (joystick, turn slider, latched STOP, 50 ms send, release = zero, background = stop sending). Feeds `supervisor.py`. 6 tests + headless phone-emulation check (push up 0.24 m/s, release 0, STOP latched).
