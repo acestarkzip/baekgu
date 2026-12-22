@@ -9,6 +9,7 @@ D2 = 무릎 링크 후보 중 Ace가 2026-12-21 선택한 기준 기구 ([링크
 | [mass_E/](mass_E/) | 부품별 질량·무게중심·관성 양식, 원본 CAD 참고 형상(부피, 기하 중심; 질량 아님) | 양식만. 서보는 명목 55 g × 12, 실측 전 |
 | [integration_F/](integration_F/) | 실물 통합 요구사항 6개(무게중심, IMU, 스토퍼, 영점 지그, 발끝, 배선)와 검증 체크리스트 F01~F14, 지그 기준 좌표 | 요구사항 확정, 모든 실측값 PENDING |
 | [prearrival_G/](prearrival_G/) | 서보 도착 전 준비: 링크별 질량 표 틀(서보 12개 55 g 별도 행), 단품 토크 지그 개념(OpenSCAD, 출력 금지), 영점 지그 기록표, 전원 배선 예비안(SVG), IMU·컴퓨터 배치안, 미확정 값 목록. 검토 메모: [REVIEW.md](prearrival_G/REVIEW.md) | 링크 질량·COM·관성 공란, 지그는 혼 실측 전 개념안 |
+| [clearance_H/](clearance_H/) | GPT 간섭 프록시 검사(1,120 자세), shoulder 링크 질량 추정(약 133 g), 몸통 보드 면적 검토. 검토 메모: [REVIEW.md](clearance_H/REVIEW.md) | D2 전체 간섭 통과 아님. 원본 허벅지·서보암 교차 남음 |
 
 ## 시뮬레이션과 맞출 때 참고 (Claude, 2026-12-22)
 
