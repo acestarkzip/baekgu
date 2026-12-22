@@ -4,7 +4,9 @@ Rebuilds exactly what the simulator did each 20 ms policy step (export_policy.py
     obs    = [base_ang_vel, projected_gravity, command, q - q0, qd, last raw action, sin/cos phase]
              (order, scales and clips read from policy.json; unknown terms are refused)
     raw    = MLP(obs)                                   ELU hidden layers, linear output
-    target = q0 + scale * clamp(raw, +-raw_limit) + reference trot(phase, command), clipped
+    target = clip(clip(q0 + scale * clamp(raw, +-raw_limit)) + reference trot(phase, command))
+             (the simulator clips twice: Isaac Lab JointAction, then ResidualTrotAction; q0 is the
+              action term's offset, which can differ from the observation default pose)
 The phase clock is time since the controller started (episode time in simulation).
 Inputs: body angular velocity (rad/s, body frame) and gravity direction (unit, body frame) from
 the IMU; joint angles and speeds from the servos (servo_map.ServoMap.to_joints); the command.
@@ -96,6 +98,8 @@ class StudentPolicy:
         """ResidualTrotAction.process_actions: joint targets in action_joint_names order."""
         m = self.meta
         p = self.q0 + m["action_scale"] * np.clip(raw, -m["raw_limit"], m["raw_limit"])
+        if self.clip is not None:   # Isaac Lab JointAction.process_actions clips here too (before the trot offsets)
+            p = np.clip(p, self.clip[:, 0], self.clip[:, 1])
         th, sh = self.ref_offsets(t, cmd)
         p[self.thigh_idx] += th
         p[self.shin_idx] += sh
