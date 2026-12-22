@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-22 — phone teleop page (no robot connection)
+
+- `deploy/phone/`: stdlib-only LAN server + one-page phone controller (joystick, turn slider, latched STOP, 50 ms send, release = zero, background = stop sending). Feeds `supervisor.py`. 6 tests + headless phone-emulation check (push up 0.24 m/s, release 0, STOP latched).
+
+## 2026-12-22 — zero capture + walking supervisor (no hardware run)
+
+- `sts_bus/capture_zero.py`: torque-off, read-only zero-jig capture and hand-move sign capture, writes the calibration CSV `servo_map.py` loads (4 tests).
+- `deploy/supervisor.py`: RUN / STAND (phone lost, zero command) / latched STOP (servo faults, tilt, tracking error, loop overrun, phone stop), command clamp and rate limit (6 tests). Thresholds preliminary.
+
+## 2026-12-22 — D2 pre-arrival package (GPT)
+
+- `dev/hardware/d2/prearrival_G/`: link mass table frame (servo rows 55 g nominal, link values blank), torque/thermal jig concept, zero jig record, power distribution draft, IMU/computer placement. Review: knee servo owner must match the linkage model (dm/dthigh != 0 implies a non-thigh mount); link masses still needed.
+
+## 2026-12-22 — deploy bridge (no hardware commands)
+
+- `dev/hardware/deploy/`: student policy export (weights, observation layout, parity log), numpy runtime, joint <-> encoder count mapping through the D2 linkage with jig calibration, hardware-free checks. 11 offline tests pass; real parity and hardware NOT_RUN.
+
 ## 2026-12-22 — deployable student policy
 
 - Distill stance 4 into a student without base linear velocity, with observation noise, under the D2 servo model (`apply_deploy_student.py`, `eval_walk_load.py --student`). Same walking and servo load as the teacher in simulation (falls 0, moving RMS 108–128% of rated).

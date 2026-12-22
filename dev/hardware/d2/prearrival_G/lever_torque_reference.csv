@@ -1,0 +1,11 @@
+radius_mm,mass_g,static_torque_Nm,status
+50,100,0.04903,calculation only; use certified load / fixture; not a test limit
+50,250,0.12258,calculation only; use certified load / fixture; not a test limit
+50,500,0.24517,calculation only; use certified load / fixture; not a test limit
+75,100,0.07355,calculation only; use certified load / fixture; not a test limit
+75,250,0.18387,calculation only; use certified load / fixture; not a test limit
+75,500,0.36775,calculation only; use certified load / fixture; not a test limit
+100,100,0.09807,calculation only; use certified load / fixture; not a test limit
+100,250,0.24517,calculation only; use certified load / fixture; not a test limit
+100,500,0.49033,calculation only; use certified load / fixture; not a test limit
+100,1000,0.98067,calculation only; reviewer-requested near-0.98 N.m reference; not a verified continuous rating or test authorization

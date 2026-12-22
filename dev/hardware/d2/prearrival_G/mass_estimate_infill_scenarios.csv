@@ -1,0 +1,53 @@
+urdf_link,source_mesh_proxy,density_g_cm3_assumed,infill_factor,mass_g_estimate,status
+base_link,frame.obj + fixed shell.obj,1.24,0.15,82.634337,ESTIMATE_LEGACY_PROXY
+base_link,frame.obj + fixed shell.obj,1.24,0.3,165.268675,ESTIMATE_LEGACY_PROXY
+base_link,frame.obj + fixed shell.obj,1.24,0.5,275.447791,ESTIMATE_LEGACY_PROXY
+base_link,frame.obj + fixed shell.obj,1.24,1,550.895582,ESTIMATE_LEGACY_PROXY
+lf_shoulder,lf_shoulder.obj,1.24,0.15,11.652685,ESTIMATE_LEGACY_PROXY
+lf_shoulder,lf_shoulder.obj,1.24,0.3,23.305371,ESTIMATE_LEGACY_PROXY
+lf_shoulder,lf_shoulder.obj,1.24,0.5,38.842285,ESTIMATE_LEGACY_PROXY
+lf_shoulder,lf_shoulder.obj,1.24,1,77.684570,ESTIMATE_LEGACY_PROXY
+rf_shoulder,rf_shoulder.obj,1.24,0.15,11.652683,ESTIMATE_LEGACY_PROXY
+rf_shoulder,rf_shoulder.obj,1.24,0.3,23.305367,ESTIMATE_LEGACY_PROXY
+rf_shoulder,rf_shoulder.obj,1.24,0.5,38.842278,ESTIMATE_LEGACY_PROXY
+rf_shoulder,rf_shoulder.obj,1.24,1,77.684555,ESTIMATE_LEGACY_PROXY
+lb_shoulder,lb_shoulder.obj,1.24,0.15,11.652665,ESTIMATE_LEGACY_PROXY
+lb_shoulder,lb_shoulder.obj,1.24,0.3,23.305329,ESTIMATE_LEGACY_PROXY
+lb_shoulder,lb_shoulder.obj,1.24,0.5,38.842215,ESTIMATE_LEGACY_PROXY
+lb_shoulder,lb_shoulder.obj,1.24,1,77.684431,ESTIMATE_LEGACY_PROXY
+rb_shoulder,rb_shoulder.obj,1.24,0.15,11.652663,ESTIMATE_LEGACY_PROXY
+rb_shoulder,rb_shoulder.obj,1.24,0.3,23.305325,ESTIMATE_LEGACY_PROXY
+rb_shoulder,rb_shoulder.obj,1.24,0.5,38.842209,ESTIMATE_LEGACY_PROXY
+rb_shoulder,rb_shoulder.obj,1.24,1,77.684417,ESTIMATE_LEGACY_PROXY
+lf_thigh,femur.obj,1.24,0.15,6.061377,ESTIMATE_LEGACY_PROXY
+lf_thigh,femur.obj,1.24,0.3,12.122753,ESTIMATE_LEGACY_PROXY
+lf_thigh,femur.obj,1.24,0.5,20.204588,ESTIMATE_LEGACY_PROXY
+lf_thigh,femur.obj,1.24,1,40.409177,ESTIMATE_LEGACY_PROXY
+rf_thigh,femur.obj,1.24,0.15,6.061377,ESTIMATE_LEGACY_PROXY
+rf_thigh,femur.obj,1.24,0.3,12.122753,ESTIMATE_LEGACY_PROXY
+rf_thigh,femur.obj,1.24,0.5,20.204588,ESTIMATE_LEGACY_PROXY
+rf_thigh,femur.obj,1.24,1,40.409177,ESTIMATE_LEGACY_PROXY
+lb_thigh,femur.obj,1.24,0.15,6.061377,ESTIMATE_LEGACY_PROXY
+lb_thigh,femur.obj,1.24,0.3,12.122753,ESTIMATE_LEGACY_PROXY
+lb_thigh,femur.obj,1.24,0.5,20.204588,ESTIMATE_LEGACY_PROXY
+lb_thigh,femur.obj,1.24,1,40.409177,ESTIMATE_LEGACY_PROXY
+rb_thigh,femur.obj,1.24,0.15,6.061377,ESTIMATE_LEGACY_PROXY
+rb_thigh,femur.obj,1.24,0.3,12.122753,ESTIMATE_LEGACY_PROXY
+rb_thigh,femur.obj,1.24,0.5,20.204588,ESTIMATE_LEGACY_PROXY
+rb_thigh,femur.obj,1.24,1,40.409177,ESTIMATE_LEGACY_PROXY
+lf_shin,tibia.obj,1.24,0.15,7.292355,ESTIMATE_LEGACY_PROXY
+lf_shin,tibia.obj,1.24,0.3,14.584710,ESTIMATE_LEGACY_PROXY
+lf_shin,tibia.obj,1.24,0.5,24.307850,ESTIMATE_LEGACY_PROXY
+lf_shin,tibia.obj,1.24,1,48.615701,ESTIMATE_LEGACY_PROXY
+rf_shin,tibia.obj,1.24,0.15,7.292355,ESTIMATE_LEGACY_PROXY
+rf_shin,tibia.obj,1.24,0.3,14.584710,ESTIMATE_LEGACY_PROXY
+rf_shin,tibia.obj,1.24,0.5,24.307850,ESTIMATE_LEGACY_PROXY
+rf_shin,tibia.obj,1.24,1,48.615701,ESTIMATE_LEGACY_PROXY
+lb_shin,tibia.obj,1.24,0.15,7.292355,ESTIMATE_LEGACY_PROXY
+lb_shin,tibia.obj,1.24,0.3,14.584710,ESTIMATE_LEGACY_PROXY
+lb_shin,tibia.obj,1.24,0.5,24.307850,ESTIMATE_LEGACY_PROXY
+lb_shin,tibia.obj,1.24,1,48.615701,ESTIMATE_LEGACY_PROXY
+rb_shin,tibia.obj,1.24,0.15,7.292355,ESTIMATE_LEGACY_PROXY
+rb_shin,tibia.obj,1.24,0.3,14.584710,ESTIMATE_LEGACY_PROXY
+rb_shin,tibia.obj,1.24,0.5,24.307850,ESTIMATE_LEGACY_PROXY
+rb_shin,tibia.obj,1.24,1,48.615701,ESTIMATE_LEGACY_PROXY

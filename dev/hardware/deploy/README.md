@@ -1,0 +1,34 @@
+# 실물 배포 연결부 / Deploy bridge (2026-12-22)
+
+학생 정책을 실물 백구에서 돌리기 위한 소프트웨어 연결부. **하드웨어에 아무 명령도 보내지 않는다** (직렬 포트를 열지 않음). 서보 쓰기 루프는 영점·방향 실측과 사용자 승인 뒤에 따로 추가한다.
+
+| 파일 | 역할 | 실행 위치 |
+|---|---|---|
+| [export_policy.py](export_policy.py) | 학생 체크포인트를 `policy.npz`(가중치) + `policy.json`(입력 순서, 관절 순서, 기본 자세, 행동 크기, 트롯 시계) + `parity.npz`(시뮬레이션 입력·출력 기록)로 내보냄 | Isaac Lab 노트북 |
+| [policy_runtime.py](policy_runtime.py) | numpy만으로 관측 구성, MLP, 잔차 트롯 목표 계산 (torch·Isaac 불필요) | 로봇 제어 컴퓨터 |
+| [servo_map.py](servo_map.py) | 관절 각도 ↔ 엔코더 카운트. 무릎은 D2 링크 표로 변환·역변환. 영점 지그 보정값이 비어 있으면 거부 | 로봇 제어 컴퓨터 |
+| [dry_run.py](dry_run.py) | `parity`: 시뮬레이션과 numpy 결과 비교. `range`: 모든 목표를 카운트로 바꿔 링크 표·카운트 범위 확인 | 어디서나 |
+| [supervisor.py](supervisor.py) | 보행 루프 안전 감시: RUN / STAND(휴대폰 신호 끊김, 명령 0으로 제자리 서기) / STOP(래치, 토크 OFF: 서보 통신·온도·전압·부하, 기울기 0.6 rad, 관절 추종 오차 0.5 rad 0.3 s, 루프 지연, 휴대폰 정지 버튼). 명령은 첫 시연 범위(vx -0.2~0.3, vy ±0.15, wz ±0.8)로 제한, 가속 제한 | 로봇 제어 컴퓨터 |
+| [phone/](phone/) | 휴대폰 조종: `phone_server.py`(표준 라이브러리만, 같은 Wi-Fi, URL 토큰)가 조종 화면을 띄우고 최신 명령을 보관. 조이스틱(전후·좌우), 회전 슬라이더, 정지 버튼(래치). 50 ms마다 전송, 손 떼면 0, 화면을 내리면 전송 중단 → 감시기가 제자리 서기. 시험 6개 | 로봇 제어 컴퓨터 + 휴대폰 |
+| [test_deploy.py](test_deploy.py), [test_supervisor.py](test_supervisor.py) | 오프라인 시험 11개 + 6개 | 어디서나 |
+
+```
+# 노트북 (repo 루트)
+$LAB/isaaclab.sh -p dev/hardware/deploy/export_policy.py --headless --checkpoint <distill run>/model_299.pt --out /tmp/baekgu_policy
+python3 dev/hardware/deploy/dry_run.py parity --policy /tmp/baekgu_policy
+python3 dev/hardware/deploy/dry_run.py range --policy /tmp/baekgu_policy --fake-cal
+```
+
+변환식은 [servo_zero_definition.md](../../tests/gait-c018/linkage/step_c/servo_zero_definition.md)를 따른다 (지그 자세 기준 보정, 다리마다 부호 실측, 거울 대칭 가정 안 함). 보정 CSV 형식은 [servo_calibration_template.csv](../../tests/gait-c018/linkage/step_c/servo_calibration_template.csv).
+
+## 기록
+
+1. 무엇을: 정책 내보내기, numpy 실행기, 관절↔서보 카운트 변환(D2 링크), 하드웨어 없는 검사 도구.
+2. 문제: 정책은 Isaac Lab 안에서만 돌고, 출력은 관절 각도라서 서보 명령(엔코더 카운트, 무릎은 링크 거침)으로 바로 쓸 수 없다. Yertle의 [learning/deploy.py](../../../learning/deploy.py)는 PyBullet 48차원 관측·PWM 서보용이라 그대로 못 쓴다.
+3. 원인: BAEKGU 정책 입력에 트롯 위상이 있고, 행동이 잔차 트롯(기본 자세 + 기준 궤적 + 제한된 잔차)이며, 무릎 서보가 링크로 무릎을 돌린다 (확인).
+4. 개선: 시뮬레이션 함수(관측, `ResidualTrotAction`, `_ref_offsets`)를 numpy로 옮기고, 입력 순서·관절 순서는 내보낸 `policy.json`에서 읽어 맞춤. `parity.npz`로 시뮬레이션과 같은 값을 내는지 검사.
+5. 결과: 오프라인 시험 11개 통과 (가짜 정책·가짜 보정 사용; 기준 궤적, 관측 배치, 클립, D2 왕복 변환 오차 < 0.006 rad, 빈 보정·표 밖 자세·카운트 범위 초과 거부). 실제 학생 정책 parity: NOT_RUN (노트북에서 export 필요). 실물 시험: NOT_RUN.
+
+영점·부호 기록: [sts_bus/capture_zero.py](../sts_bus/capture_zero.py) (토크 OFF, 읽기만)가 `servo_map.py`용 보정 CSV를 만든다.
+
+남은 것: IMU 입력(각속도, 중력 방향), 서보 읽기/쓰기 루프(승인 후). 휴대폰 화면은 `python3 phone/phone_server.py`로 지금도 열어 볼 수 있다 (명령만 출력, 로봇 연결 없음). 감시기 문턱값(기울기, 추종 오차)은 예비값: `dry_run.py parity`가 시뮬레이션 추종 오차를 출력하니 그 값으로 확인 후 조정.

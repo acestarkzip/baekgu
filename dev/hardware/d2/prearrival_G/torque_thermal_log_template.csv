@@ -1,0 +1,2 @@
+test_id,linkage_case_C3_C4,servo_id,unit_mass_g,with_horn_or_bare,supply_voltage_V,current_A,ambient_C,case_temp_start_C,case_temp_end_C,duration_s,cooldown_s,load_mass_kg,radius_m,torque_Nm,command_position,measured_position,notes,status
+,,,,,,,,,,,,,,,,,,NOT_RUN
