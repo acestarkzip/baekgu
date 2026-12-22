@@ -1,9 +1,22 @@
-# 검토 메모 (시뮬레이션 담당, 2026-12-22)
+# 검토 및 보완 기록 (2026-12-22)
 
-GPT 패키지(2026-12-22 11:08 KST)를 받아 저장. 영점 정의는 저장소의 [step_c 원본](../../../tests/gait-c018/linkage/step_c/servo_zero_definition.md)이 더 완전해서 복사하지 않음.
+## 수정 사항
 
-1. **링크 질량·COM·관성 공란**: URDF 갱신과 재평가는 아직 불가. CAD 부피 × 재료 밀도 × 인필 같은 추정값이라도 `ESTIMATE`로 표시해 채워 주면 시뮬레이션은 추정값으로 먼저 돌리고, 실측 후 교체 가능.
-2. **무릎 서보 장착 링크 확인 필요**: CSV는 무릎 서보를 thigh 링크에 임시 배정. 그런데 D2 링크 표의 `dm_dthigh`가 0이 아님(예: 허벅지 -0.35, 무릎 -1.57에서 0.24) = 허벅지가 돌 때 무릎 서보 각도도 변함 = 서보 몸체가 허벅지와 같이 돌지 않고 **shoulder 링크(또는 몸통)에 고정**된 구조라는 뜻. 서보 몸체가 thigh에 붙는다면 `dm_dthigh = 0`이어야 하고 서보 부하 계산(`servo_model.py`, 허벅지 서보 반력 a/b)이 전부 달라짐. 실제 조립 CAD에서 S축이 어느 링크에 고정되는지 확정 필요.
-3. **토크 지그 하중 범위**: 표의 최대 0.49 N·m는 정격(0.98 N·m, 가정)의 절반. 걷기 시뮬레이션 서보 RMS가 정격의 86~128%라 정격 부근 확인이 필요(예: 100 mm에서 1 kg = 0.98 N·m). 정지 토크(2.94 N·m) 근처 시험은 하지 않음. 온도 60 °C 정지는 [sts_char.py](../../sts_bus/sts_char.py) 안전 기준과 같음.
-4. **전원**: Pi 5를 쓰면 3S에서 5 V/5 A DC/DC가 따로 필요(서보 레일과 분리). 서보 버스 도구의 전압 정지 범위는 10.5~12.8 V. 3S 완충 12.6 V는 범위 안, C018 공식 허용 전압과의 대조는 실물 라벨·공식 사양 확인 후.
-5. 전류 수치(기립 약 5 A, 걷기 평균 약 6 A, 순간 약 10 A)는 시뮬레이션 추정이고 퓨즈 정격 근거로 쓰지 않음 (패키지 서술과 같음).
+1. **무릎 서보 housing owner**: step_d/model.py에서 S는 상수 축 위치이고, K/P는 q_thigh에 따라 회전합니다. 모터 각도는 m=angle(c)-angle(C)로 계산됩니다. 따라서 해당 계산은 knee servo housing이 thigh와 함께 돌지 않고 thigh joint의 parent frame에 고정된 경우를 모델링합니다. 현재 URDF chain에서 이 링크는 *_shoulder입니다. 기존 표의 *_thigh 할당은 이 모델과 맞지 않아 모두 *_shoulder로 바꿨습니다. 최종 CAD에서 S축 고정을 확인하기 전까지는 운동학 모델 가정입니다. 실제 motor body가 thigh에 고정된다면 m(q_thigh,q_knee)와 모든 actuator-side 변환 및 부하 결과를 다시 계산해야 합니다.
+
+2. **100 mm × 1 kg 토크 점**: 하중표에 0.98067 N·m 계산 행을 추가했습니다. 이는 레버 계산점일 뿐입니다. 0.98 N·m를 C018의 확인된 연속 정격으로 부르지 않으며, 제조사 연속토크 자료는 확보되지 않았습니다. 이 수치를 출력 레버의 허용하중 또는 시험 승인으로 사용하지 않습니다. 실제 지그 재료/고정/부하 검토와 토크센서 또는 보호된 시험계획이 필요합니다.
+
+3. **Pi 전원**: 배선도에 서보 레일과 별도인 Pi 5용 5 V / 5 A DC/DC 분기를 명확히 표기했습니다. 변환기 및 입력 배선/보호 정격은 최종 전장 검토가 필요합니다.
+
+## 링크 질량 값이 아직 비어 있는 이유
+
+요청하신 CAD volume × material density × infill 계산을 D2 링크별로 적용하려면, 먼저 부피를 base_link, 각 *_shoulder, *_thigh, *_shin에 귀속시키고 각 출력 부품의 재료와 슬라이서 구조를 알아야 합니다. 저장소의 mass_E/cad_reference_geometry.csv는 기존 Yertle STEP 및 non-load-bearing B draft에서 뽑은 82개 solid reference이며 urdf_owner=UNASSIGNED입니다. 이는 완성된 D2 load-bearing CAD가 아닙니다. 밀도·벽수/상하단 두께·인필율도 고정되어 있지 않고 CAD global 좌표를 URDF link-local로 변환한 자료도 없습니다. 이 값을 D2 링크 ESTIMATE로 써 넣으면 실제로는 추측을 CAD 추정으로 표시하게 되므로 여전히 공란으로 두었습니다.
+
+추정치를 채우기 위해 필요한 입력은 다음과 같습니다.
+
+- D2의 현재 assembly STEP/FCStd와 각 부품의 URDF link owner 또는 링크별 분리 형상
+- 프린트 부품별 재료 밀도와 슬라이서 설정(인필, 벽수, 상·하단 두께, 출력 방향)
+- 서보 혼/나사/베어링/핀/링크/배터리/전장 질량 포함 기준
+- CAD global → URDF link frame 변환과 질량중심 기준 inertia 계산
+
+입력이 오기 전에는 simulation owner가 기존 Yertle/URDF baseline이나 독립 sensitivity case를 명시적으로 사용하되, 그것을 D2 실측/estimate로 혼용하지 않아야 합니다. D2 geometry lock 및 URDF geometry는 이 변경에서 건드리지 않았습니다.
