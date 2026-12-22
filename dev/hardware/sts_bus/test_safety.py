@@ -50,6 +50,12 @@ class T(unittest.TestCase):
             temp = 35 if k % 4 == 3 else 70
             self.assertIsNone(self.m.update({**good, 2: ok(temp=temp)}, now=k * 0.1))
 
+    def test_two_far_apart_hot_readings_do_not_stop(self):
+        hot = {**{i: ok() for i in ALL}, 4: ok(temp=150)}
+        self.assertIsNone(self.m.update(hot, now=0.0))
+        self.assertIsNone(self.m.update(hot, now=5.0))    # stalled loop: 2 readings only
+        self.assertIn("온도", self.m.update(hot, now=5.1))   # third hot reading in a row
+
     def test_invalid_telemetry_trips(self):
         nan = float("nan")
         for bad in (ok(temp=nan), ok(volt=nan), ok(load=nan), ok(temp=None), {"temp": 35, "volt": 12.0}):

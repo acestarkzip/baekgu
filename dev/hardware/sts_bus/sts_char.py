@@ -90,7 +90,8 @@ def analyze_speed(rows):
 
 
 def analyze_steps(rows):
-    """C2: per step (goal change) delay to 10%, rise 10-90%, overshoot %, settle error (steps)."""
+    """C2: per step (goal change) first-move time (> 2 steps from the start), delay to 10%,
+    rise 10-90%, overshoot %, settle error (steps)."""
     out = []
     k = 1
     while k < len(rows):
@@ -104,10 +105,12 @@ def analyze_steps(rows):
             span = g1 - start
             if abs(span) >= 5:
                 frac = [(r["pos"] - start) / span for r in seg]
+                tm = next((r["t"] for r in seg if abs(r["pos"] - start) > 2), None)
                 t10 = next((r["t"] for r, f in zip(seg, frac) if f >= 0.1), None)
                 t90 = next((r["t"] for r, f in zip(seg, frac) if f >= 0.9), None)
                 over = max(frac) - 1.0
-                out.append(dict(from_goal=g0, to_goal=g1, delay_10_s=round(t10 - t0, 4) if t10 else None,
+                out.append(dict(from_goal=g0, to_goal=g1, first_move_s=round(tm - t0, 4) if tm else None,
+                                delay_10_s=round(t10 - t0, 4) if t10 else None,
                                 rise_10_90_s=round(t90 - t10, 4) if (t10 and t90) else None,
                                 overshoot_pct=round(max(over, 0) * 100, 1),
                                 final_error_steps=seg[-1]["pos"] - g1))
@@ -117,18 +120,38 @@ def analyze_steps(rows):
     return out
 
 
-def analyze_hold(rows):
-    """C3/C4: mean load and current over the last 5 s, temperature rise and time to +10 C / 60 C."""
+def sustained_temps(rows, hold_s=0.5):
+    """Temperature that held for hold_s: the minimum reading over the last hold_s at each sample
+    (sliding-window min, O(n)). Removes the 1-3 sample (~0.5-1 ms) readings of 47-150 C seen while
+    moving on 2026-12-22, which never appeared with torque off (41,189 samples, none over 45 C)."""
+    from collections import deque
+    out, q = [], deque()
+    for k, r in enumerate(rows):
+        while q and rows[q[-1]]["temp"] >= r["temp"]:
+            q.pop()
+        q.append(k)
+        while rows[q[0]]["t"] < r["t"] - hold_s:
+            q.popleft()
+        out.append(rows[q[0]]["temp"])
+    return out
+
+
+def analyze_hold(rows, hold_s=0.5):
+    """C3/C4: mean load and current over the last 5 s, temperature rise and time to +10 C / 60 C.
+    Temperatures are the sustained values (see sustained_temps); temp_raw_max_c keeps the raw peak."""
     if not rows:
         return {}
     t_end = rows[-1]["t"]
     tail = [r for r in rows if r["t"] >= t_end - 5.0]
-    T0 = rows[0]["temp"]
-    t_plus10 = next((r["t"] for r in rows if r["temp"] >= T0 + 10), None)
-    t_60 = next((r["t"] for r in rows if r["temp"] >= 60), None)
+    temps = sustained_temps(rows, hold_s)
+    head = sorted(r["temp"] for r in rows if r["t"] <= rows[0]["t"] + hold_s)
+    T0 = head[len(head) // 2]
+    t_plus10 = next((r["t"] for r, T in zip(rows, temps) if T >= T0 + 10), None)
+    t_60 = next((r["t"] for r, T in zip(rows, temps) if T >= 60), None)
     return dict(duration_s=round(t_end, 1), load_pct_last5s=round(sum(r["load_pct"] for r in tail) / len(tail), 1),
                 current_a_last5s=round(sum(abs(r["current_a"]) for r in tail) / len(tail), 3),
-                temp_start_c=T0, temp_end_c=rows[-1]["temp"], temp_max_c=max(r["temp"] for r in rows),
+                temp_start_c=T0, temp_end_c=temps[-1], temp_max_c=max(temps),
+                temp_raw_max_c=max(r["temp"] for r in rows),
                 time_to_plus10c_s=round(t_plus10, 1) if t_plus10 is not None else None,
                 time_to_60c_s=round(t_60, 1) if t_60 is not None else None,
                 pos_drift_steps=rows[-1]["pos"] - rows[0]["pos"])
@@ -247,7 +270,7 @@ def main():
     p.add_argument("--accel", type=int, default=0, help="0 = no acceleration limit")
     p.add_argument("--max-temp", type=int, default=60)
     p.add_argument("--temp-hold-s", type=float, default=0.5,
-                   help="stop only if temp stays >= --max-temp this long (PLACEHOLDER until the torque-off log)")
+                   help="stop only if temp stays >= --max-temp on every sample this long (bad readings last ~1 ms)")
     p.add_argument("--min-volt", type=float, default=10.5)
     p.add_argument("--max-volt", type=float, default=12.8)
     p.add_argument("--label", default="run")
@@ -298,10 +321,12 @@ def main():
         return
     if rec.stop_reason:
         print(f"안전 정지: {rec.stop_reason}")
-    if rec.temp_spikes:
-        print(f"온도 튐: 한계 이상 구간 {rec.temp_spikes}번 (최고 {rec.temp_spike_max}°C), {a.temp_hold_s}초 미만이라 정지 안 함")
+    spikes = rec.temp_spikes - (1 if rec.stop_reason and rec.stop_reason.startswith("온도") else 0)
+    if spikes:
+        print(f"온도 튐: 한계 이상이 {a.temp_hold_s}초 미만으로 끝난 구간 {spikes}번 (원시 최고 {rec.temp_spike_max}°C), 정지 안 함")
     path = rec.save()
-    summary = {"log": analyze_speed, "speed": analyze_speed, "hold": analyze_hold}.get(a.mode)
+    summary = {"log": analyze_speed, "speed": analyze_speed,
+               "hold": lambda rows: analyze_hold(rows, a.temp_hold_s)}.get(a.mode)
     print(f"저장: {path}  ({len(rec.rows)} samples)")
     if a.mode == "step":
         for x in analyze_steps(rec.rows):
