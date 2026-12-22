@@ -47,6 +47,9 @@ parser.add_argument("--student", action="store_true",
                     help="checkpoint is a distilled student (isaac_lab/distill.py): deployable observations only")
 parser.add_argument("--nominal", action="store_true",
                     help="turn off servo-model randomization (delay, strength, offset) from apply_robust.py")
+parser.add_argument("--shoulder_mass", action="store_true",
+                    help="D2 mass layout ESTIMATE: thigh+knee servos and structure on each shoulder link (133.3 g, COM from "
+                         "dev/hardware/d2/clearance_H/REVIEW.md), same total mass (taken from the base)")
 parser.add_argument("--extra_mass", type=float, default=None,
                     help="kg added to the base, fixed for every env (URDF total 2.15 kg); default keeps training randomisation")
 AppLauncher.add_app_launcher_args(parser)
@@ -109,6 +112,48 @@ def servo_side(link, names, q, qd, tau):
     return tau, qd
 
 
+# D2 shoulder link ESTIMATE (GPT 2026-12-22, PR 38 + reply): offsets from the thigh axis T, URDF axes,
+# left legs (right legs mirror y). T = (0.025, +-0.027, 0) in the shoulder frame.
+SHOULDER_PARTS = [  # (kg, dx, dy, dz) from T
+    (0.055, 0.0, 0.020073, 0.012801),        # thigh servo
+    (0.055, 0.020, 0.020073, -0.032801),     # knee servo
+    (0.023305, 0.008297, -0.022802, -0.010024),  # shoulder structure
+]
+SERVO_BOX = (0.0452, 0.0247, 0.035)
+
+
+def apply_shoulder_mass(robot):
+    import numpy as np
+    view = robot.root_physx_view
+    masses, coms, inertias = view.get_masses().clone(), view.get_coms().clone(), view.get_inertias().clone()
+    names = robot.body_names
+    m_tot = sum(p[0] for p in SHOULDER_PARTS)
+    moved = 0.0
+    for leg in ("lf", "rf", "lb", "rb"):
+        b = names.index(f"{leg}_shoulder")
+        sy = 1.0 if leg[0] == "l" else -1.0
+        pts = np.array([[0.025 + dx, sy * (0.027 + dy), dz] for _, dx, dy, dz in SHOULDER_PARTS])
+        ms = np.array([p[0] for p in SHOULDER_PARTS])
+        c = (ms[:, None] * pts).sum(0) / m_tot
+        I = np.zeros((3, 3))
+        for mi, r in zip(ms, pts - c):
+            I += mi * (np.dot(r, r) * np.eye(3) - np.outer(r, r))
+        a, bb, cc = SERVO_BOX
+        I += 2 * np.diag([0.055 * (bb**2 + cc**2) / 12, 0.055 * (a**2 + cc**2) / 12, 0.055 * (a**2 + bb**2) / 12])
+        moved += m_tot - float(masses[0, b])
+        masses[:, b] = m_tot
+        coms[:, b, :3] = torch.tensor(c, dtype=coms.dtype)
+        inertias[:, b] = torch.tensor(I.reshape(-1), dtype=inertias.dtype)
+        print(f"shoulder_mass {leg}: {m_tot*1000:.1f} g, COM {np.round(c, 4).tolist()} m")
+    base_i = names.index("base_link")
+    masses[:, base_i] -= moved
+    ids = torch.arange(masses.shape[0])
+    view.set_masses(masses, ids)
+    view.set_coms(coms, ids)
+    view.set_inertias(inertias, ids)
+    print(f"shoulder_mass: moved {moved*1000:.0f} g from base_link (now {float(masses[0, base_i]):.3f} kg)")
+
+
 def main():
     if args.student:
         from isaac_lab.distill_env_cfg import YertleFlatDistillEnvCfg
@@ -132,6 +177,8 @@ def main():
 
     task = "Isaac-Velocity-Flat-Yertle-Distill-v0" if args.student else "Isaac-Velocity-Flat-Yertle-Play-v0"
     env = gym.make(task, cfg=env_cfg)
+    if args.shoulder_mass:
+        apply_shoulder_mass(env.unwrapped.scene["robot"])
     env = RslRlVecEnvWrapper(env)
     if args.student:
         from rsl_rl.runners import DistillationRunner
