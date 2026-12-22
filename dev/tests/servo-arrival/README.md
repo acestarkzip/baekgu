@@ -31,6 +31,8 @@
 | ![ID 설정](media/2026-12-22_09_setid_2_to_12.png) | ID 2~12 설정, 모두 "완료" (프롬프트 가림) |
 | ![check](media/2026-12-22_10_check_two_boards.png) | 두 보드 `check`, 12개 응답 |
 | ![monitor](media/2026-12-22_08_monitor_60s_end.png) | `monitor` 60초 마지막 두 번과 토크 OFF |
+| ![보드 2개, 서보 12개](media/2026-12-22_11_two_boards_12_servos.jpg) | 보드 2개에 서보 12개 연결, 모두 LED 점등 (혼 없음) |
+| ![2번 서보 첫 움직임](media/2026-12-22_12_first_motion_id2.gif) | 2번 서보 무부하 움직임 ([mp4](media/2026-12-22_12_first_motion_id2.mp4), 8.6초, 소리 제거). 어느 측정 때 찍었는지 미확인 |
 | ![상자 표기](media/2026-12-22_07_box_spec_labels_x12.jpg) | 상자 12개 모두 Code: ST-3215-C018, 30 kg·cm (12 V), 0.222 s/60° (12 V), 45.22 × 24.7 × 35 mm. 공칭값이며 시뮬 서보 모델(정지 토크 2.94 N·m = 30 kg·cm, 무부하 4.71 rad/s = 0.222 s/60°)과 같은 값. 실측은 2절에서 |
 
 ### 온도 읽기 튐 (2026-12-22, ID 2)
