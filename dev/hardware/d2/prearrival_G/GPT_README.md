@@ -3,10 +3,10 @@
 상태: **PRELIMINARY / 설계 준비용 / 실측 전 / 출력·통전 승인 아님**. 모든 D2 링크 길이, 엉덩이 위치, knee-back 자세와 관절 범위를 고정했습니다. CAD/실물 값이 없는 질량·좌표·관성·치수는 빈칸 또는 TBD입니다.
 
 ## 포함 파일
-1. `mass_properties_link_local.csv` — base_link + 4개 다리 shoulder/thigh/shin의 URDF 링크 프레임 표. 링크 실제 질량/COM/6개 관성 성분은 미기입. C018 서보 12개는 별도 component 행으로 공칭 55 g씩만 기입(총 660 g)하고 장착 link/구동 joint를 구분했습니다. 부착 링크는 URDF parent-side/D2 축 기준 임시 가설이며 조립 CAD로 확정해야 합니다.
-2. `servo_test_jig_concept.scad`, `servo_test_plan.md`, `torque_thermal_log_template.csv`, `lever_torque_reference.csv` — 공칭 외형을 참고한 받침 + 50/75/100 mm 하중 위치 레버 블랭크. 혼 결합부는 실측 뒤 추가합니다. 파일은 출력 승인 도면이 아닙니다. 정지 토크/발열 시험은 보호·전류제한·계측/온도 센서와 짧은 시험 계획이 필요합니다.
+1. `mass_properties_link_local.csv` — base_link + 4개 다리 shoulder/thigh/shin의 URDF 링크 프레임 표. D2 링크 실제 질량/COM/6개 관성 성분은 아직 미기입이며, 임의 수치를 채우지 않았습니다. 기존 Yertle CAD 표의 82개 볼륨은 URDF owner가 전부 UNASSIGNED이고 D2 load-bearing CAD 및 재료/인필 설정이 없어 링크별 ESTIMATE로 변환할 수 없습니다. 자세한 조건은 MASS_ESTIMATE_BLOCKER.md에 기록했습니다. C018 서보 12개는 별도 component 행으로 공칭 55 g씩만 기입(총 660 g)하고 장착 link/구동 joint를 구분했습니다. 무릎 서보 하우징은 D2 step_d 모델이 S축을 thigh parent frame에 고정하므로 *_shoulder로 임시 배정했습니다. 이는 운동학 모델 가정이며 최종 CAD에서 S축 장착을 확인해야 합니다.
+2. `servo_test_jig_concept.scad`, `servo_test_plan.md`, `torque_thermal_log_template.csv`, `lever_torque_reference.csv` — 공칭 외형을 참고한 받침 + 50/75/100 mm 하중 위치 레버 블랭크이며, 100 mm × 1 kg의 계산 참고값 0.98067 N·m 행을 추가했습니다. 이를 제조사 연속 정격으로 간주하지 않습니다. 혼 결합부는 실측 뒤 추가합니다. 파일은 출력 승인 도면이 아닙니다. 정지 토크/발열 시험은 보호·전류제한·계측/온도 센서와 짧은 시험 계획이 필요합니다.
 3. `zero_fixture_concept.md`, `zero_jig_measurement_template.csv`, `servo_zero_definition.md` — STEP C 지그 자세를 보존했습니다. 축 구멍/혼 규격은 미확정입니다.
-4. `power_distribution_preliminary.svg`, `power_and_mounting_plan.md` — 배터리-퓨즈-E-stop-별형 서보 분배와 신호 보드 분리를 표현했습니다. 전류 수치는 시뮬레이션 추정일 뿐이고 퓨즈/배선 정격은 미확정입니다.
+4. `power_distribution_preliminary.svg`, `power_and_mounting_plan.md` — 배터리-퓨즈-E-stop-별형 서보 분배와 신호 보드 분리를 표현했습니다. Pi 5용 별도 5 V/5 A DC/DC 레일을 서보 레일과 분리했습니다. 전류 수치는 시뮬레이션 추정일 뿐이고 퓨즈/배선 정격은 미확정입니다.
 5. `D2_geometry_lock.json`, `unresolved_values.csv` — 잠금 조건과 실측 후 바꿀 목록.
 
 ## 질량 행의 의미
@@ -29,4 +29,4 @@
 - Raspberry Pi 5 board dimensions and recommended power: `https://www.raspberrypi.com/documentation/computers/sbcs.html` and `https://www.raspberrypi.com/documentation/computers/getting-started.html`
 
 ## 중요한 해석 제한
-이 패키지는 D2 요구에 맞춘 **측정·검증 템플릿과 출력 전 개념**입니다. 링크별 CAD 질량 결과, 확정 장착부, 실제 전류/발열, 안전 정격, 시뮬레이션 재평가 또는 인쇄 가능한 최종 STEP/STL은 포함하지 않습니다. 기존 시뮬레이션 링크 길이·범위·URDF는 변경하지 않았습니다.
+이 패키지는 D2 요구에 맞춘 **측정·검증 템플릿과 출력 전 개념**입니다. D2 링크별 CAD 질량 추정은 입력 CAD/재료/인필 근거가 없어 아직 제공하지 않습니다. 확정 장착부, 실제 전류/발열, 안전 정격, 시뮬레이션 재평가 또는 인쇄 가능한 최종 STEP/STL도 포함하지 않습니다. 기존 시뮬레이션 링크 길이·범위·URDF는 변경하지 않았습니다.
