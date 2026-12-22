@@ -6,7 +6,7 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 
 ## 2026-12-22 daily summary
 
-All recorded results are simulation/offline; no physical servo test is recorded.
+Results before the servos arrived in the evening are simulation/offline. Hardware work so far is servo ID setup only (no motion).
 
 - **Real-robot policy**: the 47-input student excludes base velocity, but the recorded checkpoint used action offset 0 and stood nearly straight-legged. Its metrics are a baseline, not evidence for the designed 0.35/-0.52 rad stance; corrected-stance retraining is still in progress.
 - **Robustness training**: delay 0–40 ms, servo strength ±20%, zero offset ±0.03 rad. Under it the earlier policy fell 6,728 times, the robust one once (teacher-level conclusion).
@@ -16,6 +16,7 @@ All recorded results are simulation/offline; no physical servo test is recorded.
 - **Eval tool**: now measures lateral/yaw tracking and mean joint posture (PR #51). The first (still straight-leg) robust teacher tracked lateral ±0.13–0.14 (cmd ±0.15) and yaw 0.68 (cmd 0.80) with 0 falls under randomization.
 - **Design (GPT)**: pre-arrival package; the 792-sample sweep and follow-up localized the reference-STEP overlap to the output-shaft boss and original femur seat (PR #47/#48; delivered C018 fit still unverified); shoulder mass/COM estimate converted to the URDF frame.
 - **Servo prep**: runbook, measurement sheet, board setting (jumper B), MacBook setup.
+- **Servos arrived (hardware)**: 12 received; box labels confirm ST-3215-C018 (nominal 30 kg·cm, 0.222 s/60°, same as the sim model, not measured). IDs 1–12 set on the MacBook, 0 failures (no motion, no torque). Evidence: [servo arrival record](dev/tests/servo-arrival/README.md) (PR #55/#56/#57).
 
 ## 2026-12-22 — action-offset cause found: zero-error variable overwrote the stance offset
 
