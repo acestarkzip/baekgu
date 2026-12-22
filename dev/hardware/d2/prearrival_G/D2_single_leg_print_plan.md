@@ -27,7 +27,7 @@ Use PART="preview" to inspect D2 datum points and link reach. PART="shoulder_axi
 
 For any non-preview part, OpenSCAD asserts if servo, horn, pin, cable connector, or pad variables remain unset. The shown 5 mm is not a recommendation. Fill servo_measurement_form.csv and enter the actual measurements in the SCAD first.
 
-The servo nominal envelope 45.2×24.7×35 mm is not enough to finalize a pocket. Also measure shaft center offsets from a case datum, output pilot, horn splines/bolt pattern and angle, mounting ear/holes, and cable/connector envelope. Pin/fastener and foot-pad loaded thickness require separate measurements.
+The BrainUs product page's 45.2×24.7×35 mm envelope is nominal. The local SO-ARM100 STS3215_03a STEP proxy has overall BREP bounds 45.4×24.8×39.6 mm and is not a measured delivered C018. Do not substitute that proxy for the actual case. Measure shaft center offsets from a case datum, output pilot, horn splines/bolt pattern and angle, mounting ear/holes, and cable/connector envelope. Pin/fastener and foot-pad loaded thickness require separate measurements. See servo_measurement_form.csv.
 
 ## Stops and cables
 
