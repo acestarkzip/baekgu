@@ -20,7 +20,10 @@ class YertleFlatDistillationRunnerCfg(RslRlDistillationRunnerCfg):
     max_iterations = 300
     save_interval = 50
     experiment_name = "yertle_flat_distill"
-    obs_groups = {"student": ["student"], "teacher": ["policy"]}
+    # BAEKGU fix (2026-12-22): rsl-rl 3.x feeds the student from the "policy" key. The inherited
+    # {"student": [...]} key was ignored, so the student silently got the teacher's "policy" group
+    # (with base linear velocity, 50 inputs). Map the deployable "student" group to "policy".
+    obs_groups = {"policy": ["student"], "teacher": ["policy"]}
     policy = RslRlDistillationStudentTeacherCfg(
         init_noise_std=0.1,
         student_obs_normalization=False,
