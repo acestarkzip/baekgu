@@ -1,18 +1,18 @@
 # Changelog
 
-날짜별 한국어 요약은 각 날짜의 "하루 요약 (한국어)" 절에 있고, 아래 항목별 기록은 영어로 남긴다.
+**English** | [한국어](CHANGELOG.ko.md)
 
-## 2026-12-22 하루 요약 (한국어)
+## 2026-12-22 daily summary
 
-모두 시뮬레이션·오프라인 결과이며 실물 서보 시험은 아직 없음 (서보 12-22 저녁 도착).
+All simulation/offline; no physical servo test yet (servos arrive the evening of 12-22).
 
-- **실물용 정책**: 몸통 속도 없이 걷는 학생 정책을 만들었으나, 학습 설정 오류(rsl-rl 3.x obs_groups 키)로 학생이 몸통 속도를 보고 있었음을 오후에 발견·수정. 진짜 학생(입력 47개) `2026-12-22_05-56-13`: 흔들림 켬 넘어짐 23, 끔 1, 어깨 133 g 배치 4, 서보 부하 72~116%.
-- **흔들림 학습**: 지연 0~40 ms, 서보 힘 ±20%, 영점 오차 ±0.03 rad. 이 조건에서 이전 정책은 6,728번 넘어짐, 흔들림 학습 정책은 1번 (선생 수준 결론).
-- **실물 연결 소프트웨어**: 정책 내보내기, numpy 실행기, D2 링크 관절↔서보 카운트 변환, 영점 기록 도구, 안전 감시기, 휴대폰 조종 페이지. 휴대폰으로 시뮬레이션 속 백구 조종 성공.
-- **일치 검사 PARITY_OK**: 로봇용 실행기가 시뮬레이션과 같은 관절 목표를 냄 (차이 6.3e-07 rad). 과정에서 오류 3개 발견: 학생 입력, 행동 기준 자세 0, Isaac Lab 이중 클립.
-- **중요 발견**: 지금까지 정책이 설계 자세(허벅지 0.35, 무릎 -0.52)가 아니라 거의 편 다리로 서 있었음. 기준 자세를 고쳐 재학습 중.
-- **설계 (GPT)**: 서보 도착 전 준비 패키지, 간섭 예비 검사(허벅지 간섭이 보행 범위와 겹침), 어깨 링크 질량·무게중심 추정과 URDF 좌표 변환.
-- **서보 준비**: 진행표, 측정표, 보드 설정(점퍼 B) 확인, 맥북 설정.
+- **Real-robot policy**: the "student" without base velocity turned out to see base velocity (rsl-rl 3.x obs_groups key); found and fixed in the afternoon. Real 47-input student `2026-12-22_05-56-13`: falls 23 (randomized) / 1 (nominal) / 4 (shoulder 133 g layout), servo load 72–116%.
+- **Robustness training**: delay 0–40 ms, servo strength ±20%, zero offset ±0.03 rad. Under it the earlier policy fell 6,728 times, the robust one once (teacher-level conclusion).
+- **Deploy software**: policy export, numpy runtime, joint ↔ servo count mapping through the D2 linkage, zero capture, supervisor, phone page. Phone teleop of BAEKGU in simulation works.
+- **Parity PARITY_OK**: the robot runtime produces the simulator's joint targets (6.3e-07 rad). Three bugs found on the way: student inputs, action offset 0, Isaac Lab double clip.
+- **Key finding**: all policies so far stood almost straight-legged instead of the designed stance (thigh 0.35, knee -0.52). Retraining with the stance offset.
+- **Design (GPT)**: pre-arrival package, preliminary interference check (thigh interference overlaps the walking range), shoulder link mass/COM estimate converted to URDF frame.
+- **Servo prep**: runbook, measurement sheet, board setting (jumper B), MacBook setup.
 
 ## 2026-12-22 — supervisor input checks, purchase/gate wording, ignore rules (no hardware run)
 
