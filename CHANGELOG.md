@@ -16,6 +16,13 @@ All recorded results are simulation/offline; no physical servo test is recorded.
 - **Design (GPT)**: pre-arrival package; the 792-sample sweep and follow-up localized the reference-STEP overlap to the output-shaft boss and original femur seat (PR #47/#48; delivered C018 fit still unverified); shoulder mass/COM estimate converted to the URDF frame.
 - **Servo prep**: runbook, measurement sheet, board setting (jumper B), MacBook setup.
 
+## 2026-12-22 — action-offset cause found: zero-error variable overwrote the stance offset
+
+- `ServoLimitedTrotAction` stored its ±0.03 rad zero-error randomization in `self._offset`, the same attribute Isaac Lab `JointAction` uses for the stance offset. Every policy trained since commit 3a79cc8 (PR #33) therefore used stance 0 (near straight legs), whatever the config said, and the zero error was added twice. Stance 4, the D2 servo-model retrain and the morning student are not affected.
+- The first corrected-stance teacher (`07-01-47`) still stood straight-legged (thigh +1..+14°, knee -18°) for this reason; its other numbers: falls 0 with randomization, servo-side load 83–118%, lateral ±0.13–0.14 (cmd ±0.15), yaw 0.68 (cmd 0.80).
+- Fix: rename to `_zero_err`; new 1-minute `check_action_offset.py` must print OFFSET_OK before the next long training run. Runtime check NOT_RUN yet.
+- Eval tool now reports lateral/yaw tracking and mean thigh/knee angles (PR #51). Evidence: [gait-c018 README](dev/tests/gait-c018/README.md).
+
 ## 2026-12-22 — gait results-table correction after the action-offset finding (PR #49)
 
 - Updated the [C018 current-results table](dev/tests/gait-c018/README.md) to flag the near-straight-leg action offset and distinguish the input-correct 47-input student baseline from earlier false student results that used the teacher observation group.
