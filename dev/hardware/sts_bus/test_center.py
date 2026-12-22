@@ -95,4 +95,14 @@ for i, s in SERVOS.items():
 assert run(["--ids", "9"]) != 0          # not on this port
 SERVOS[3]["raw"] = SERVOS[3]["raw"]      # re-run is idempotent
 assert run(["--ids", "3"]) in (0, None) and (SERVOS[3]["raw"] - SERVOS[3]["ofs"]) % 4096 == 2048
+# 128 write applied but its reply lost (as on ID 2): still OK by re-read
+_w = PacketHandler.write1ByteTxRx
+def lost_reply(self, port, i, a, v):
+    r = _w(self, port, i, a, v)
+    return (1, 0) if (a == 40 and v == 128) else r
+PacketHandler.write1ByteTxRx = lost_reply
+SERVOS[4]["raw"] = 1000
+SERVOS[4]["ofs"] = 0
+assert run(["--ids", "4"]) in (0, None) and (SERVOS[4]["raw"] - SERVOS[4]["ofs"]) % 4096 == 2048
+PacketHandler.write1ByteTxRx = _w
 print("center tests: OK")
