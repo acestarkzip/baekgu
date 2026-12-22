@@ -15,7 +15,7 @@ This adds a parametric OpenSCAD datum and fit starter plus a measurement form. R
 
 ## Knee-servo mounting gate
 
-The source Yertle URDF puts each original shin joint under its thigh link. The D2 linkage model has a different assumption: servo axis S remains fixed relative to thigh pivot T while the knee/link points move with q_thigh. Therefore the current D2 calculations imply a shoulder-side fixed knee-servo housing; this is a redesign from the original Yertle topology, not a confirmed original mount. A prior C018 static-layout concept still had nearby frame/electronics intersections and was explicitly non-load-bearing. The physical D2 mount is not yet confirmed. See D2_knee_servo_mount_ownership_review.md. Do not release the shoulder mount until ownership, 3D axis datum, and full-range collision checks pass.
+Owner-confirmed D2 condition: both thigh-servo and knee-servo housings are fixed to the shoulder link. The knee motor at S drives the knee using the D2 S-C, B-C, A-P, K-P linkage. URDF parent/child relations define joint kinematics, not servo housing ownership. A sampled C018 reference-envelope placement at T/S does not show the two motor bodies are impossible to place, but intersections with original servo arms/femur and the provisional carrier/outer shoulder remain; full-range D2 linkage clearance and structural strength are unverified. See D2_knee_servo_mount_ownership_review.md. Keep this owner decision fixed while revising the carrier; report if a clean 3D layout cannot be achieved.
 
 ## CAD use
 
