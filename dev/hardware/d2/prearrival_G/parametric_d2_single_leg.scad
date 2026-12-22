@@ -1,5 +1,7 @@
 // BAEKGU D2 single-leg parametric starter — PRELIMINARY, mm
-// Datum/fit starter only; actual C018 mount and transverse stack-up need measurement.
+// Owner-locked D2 layout: thigh and knee servo housings are both fixed to shoulder-side carrier.
+// Thigh servo axis T; knee servo axis S drives the D2 S-C, B-C, A-P, K-P linkage.
+// Datum/fit starter only; load-bearing carrier and transverse stack-up need measurement.
 $fn = 64;
 thigh_ctr_mm=130; shin_to_contact_mm=134;
 stance_thigh_rad=0.35; stance_knee_rad=-0.52;
@@ -19,7 +21,8 @@ servo_shaft_x=0; servo_shaft_y=0; // output shaft center from case datum, measur
 servo_shaft_offset_measured=false; // set true after entering both offsets, including a measured zero
 shaft_pilot_d=0; horn_pcd=0; horn_bolt_count=0; horn_bolt_d=0;
 axis_pin_d=0; mount_bolt_d=0; cable_exit_w=0; cable_exit_h=0;
-PART="preview"; // preview, shoulder_mount, thigh, shin, knee_crank, long_link, short_link, foot
+axis_gauge_boss_d=20; axis_gauge_web_w=12; shaft_pilot_clearance=0; // gauge only; fit is measured
+PART="preview"; // preview, shoulder_axis_gauge, thigh, shin, knee_crank, long_link, short_link, foot
 if(PART!="preview") {
  assert(servo_w>0 && servo_h>0 && servo_l>0 && pocket_clearance>0,"Measure servo body and fit clearance");
  assert(servo_shaft_offset_measured,"Record measured shaft center offset, including a confirmed zero");
@@ -27,6 +30,7 @@ if(PART!="preview") {
  assert(axis_pin_d>0 && mount_bolt_d>0,"Measure joint pin and fastener");
  assert(cable_exit_w>0 && cable_exit_h>0,"Measure cable and connector envelope");
  assert(pad_t>0 && pad_t<shin_to_contact_mm,"Set actual pad thickness");
+ assert(shaft_pilot_clearance>0,"Set measured shaft fit clearance for gauge");
 }
 T=[0,0]; S=[-20,-20]; K=[44.5766996676,-122.1184107512];
 P=[64.2844829807,-96.0571563967]; A=[14.2621821644,20.4157503530];
@@ -46,13 +50,14 @@ module shin() {
     K[1]+(FOOT[1]-K[1])*shin_axis_to_pad_back/shin_to_contact_mm];
  linkpart(K,q,plate_w);
 }
-module shoulder_mount() difference() {
- translate([S[0],S[1],0]) cube([servo_w+2*pocket_clearance+2*edge_margin,servo_l+2*pocket_clearance+2*edge_margin,plate_t],center=true);
- translate([S[0],S[1],0]) cube([servo_w+2*pocket_clearance,servo_l+2*pocket_clearance,plate_t+2],center=true);
- translate([S[0]+servo_shaft_x,S[1]+servo_shaft_y,0]) cylinder(d=shaft_pilot_d,h=plate_t+2,center=true);
- for(i=[0:horn_bolt_count-1]) translate([S[0]+servo_shaft_x,S[1]+servo_shaft_y,0]) rotate(i*360/horn_bolt_count) translate([horn_pcd/2,0,0])
-   cylinder(d=horn_bolt_d,h=plate_t+2,center=true);
- translate([S[0],S[1],0]) cube([cable_exit_w,cable_exit_h,plate_t+2],center=true);
+module shoulder_axis_gauge() difference() {
+ // Non-load-bearing datum gauge for the two owner-locked shoulder-side axes T and S.
+ hull() {
+   translate([T[0],T[1],0]) cylinder(d=axis_gauge_boss_d,h=plate_t,center=true);
+   translate([S[0],S[1],0]) cylinder(d=axis_gauge_boss_d,h=plate_t,center=true);
+ }
+ for(p=[T,S]) translate([p[0],p[1],0])
+   cylinder(d=shaft_pilot_d+2*shaft_pilot_clearance,h=plate_t+2,center=true);
 }
 module knee_crank() linkpart(K,P);
 module long_link() linkpart(A,P);
@@ -61,12 +66,14 @@ module foot() cube([24,18,plate_t],center=true);
 if(PART=="preview") {
  color("silver") { bar(T,K,plate_w); bar(K,FOOT,plate_w); }
  color("limegreen") for(p=[T,S,K,P,A,B,C]) translate([p[0],p[1],0]) cylinder(d=5,h=plate_t+1,center=true);
+ // Both actuator axes are shoulder-fixed: T drives thigh, S drives the D2 knee linkage.
+ color("blue") for(p=[T,S]) translate([p[0],p[1],0]) cylinder(d=10,h=plate_t+2,center=true);
  // orange rings are range markers, not validated load-bearing stop faces
  color("orange") for(p=[T,K]) translate([p[0],p[1],0]) difference() {
   cylinder(d=30,h=plate_t,center=true); cylinder(d=18,h=plate_t+2,center=true);
  }
  color("red") translate([FOOT[0],FOOT[1],0]) cylinder(d=12,h=plate_t+1,center=true);
-} else if(PART=="shoulder_mount") shoulder_mount();
+} else if(PART=="shoulder_axis_gauge") shoulder_axis_gauge();
 else if(PART=="thigh") thigh();
 else if(PART=="shin") shin();
 else if(PART=="knee_crank") knee_crank();
