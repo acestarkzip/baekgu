@@ -1,0 +1,15 @@
+ID,item,design_target,verification,actual,unit,status
+F01,Body COM X,-4.5,Aggregate CAD-slicer-measured masses in base_link,,mm,PENDING
+F02,Body COM Y,0,Aggregate CAD-slicer-measured masses in base_link,,mm,PENDING
+F03,Body COM Z,TBD,Aggregate CAD-slicer-measured masses in base_link,,mm,PENDING
+F04,Robot stance COM XYZ,TBD,Aggregate link masses at stance and compare contact loads,,m,PENDING
+F05,Battery,3S 2200mAh nominal 180g,Measured pack and power/fit review,,g,PENDING
+F06,IMU position,Near body COM,Report base_link-to-IMU xyz,,m,PENDING
+F07,IMU orientation,+X front +Y left +Z up,Sensor datasheet and measured transform RPY,,rad,PENDING
+F08,Thigh travel,-0.35 to 1.57,Full swept collision and dedicated stop verification,,rad,PENDING
+F09,Knee travel,-1.57 to -0.23,Full swept coupled motion and stop verification,,rad,PENDING
+F10,Stop safety,No routine stop impact,Review software margin and load path under tolerances,,rad,PENDING
+F11,Stance calibration,0.35 / -0.52,Fixture and per-leg actual encoder signs/offsets,,rad,PENDING
+F12,Foot contact,134 with pad,Unloaded nominal and loaded compressed contact datum,,mm,PENDING
+F13,Cable route,No pinch tension rubbing,All leg mirrors full joint range and connector access,,mm,PENDING
+F14,Mass properties,2.2 kg goal,Per-link local mass COM inertia and no double-count,,kg,PENDING

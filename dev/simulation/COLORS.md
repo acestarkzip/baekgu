@@ -13,7 +13,7 @@ work unchanged:
 
 `simulation/yertle.urdf` stays the original green Yertle baseline. The three files differ
 from it only in the shell color line; check with
-`python3 baekgu/simulation/check_fixed_colors.py` (prints `FIXED_COLOR_CHECK=PASS`).
+`python3 dev/simulation/check_fixed_colors.py` (prints `FIXED_COLOR_CHECK=PASS`).
 BAEKGU simulation work starts from `baekgu.urdf` (see docs/REPRODUCIBILITY.md). If the
 baseline URDF ever changes, regenerate the three files and re-run the check.
 
@@ -38,7 +38,7 @@ mkdir -p "$HOME/baekgu_runs"
 RUN=$(mktemp -d "$HOME/baekgu_runs/white_XXXXXX")
 # Fetch only; do not merge into a dirty training checkout.
 git fetch origin main
-git show origin/main:baekgu/simulation/generate_colors.py > "$RUN/generate_colors.py"
+git show origin/main:dev/simulation/generate_colors.py > "$RUN/generate_colors.py"
 python3 "$RUN/generate_colors.py" --source "$PWD/simulation/yertle.urdf" --out "$RUN/models" --color baekgu
 ```
 

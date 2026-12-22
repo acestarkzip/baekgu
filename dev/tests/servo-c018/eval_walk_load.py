@@ -5,7 +5,7 @@ velocity tracking, and per-joint torque and speed use against a servo's stall, r
 (continuous) torque and no-load speed, plus an estimated total servo current.
 
 Run from the repo root:
-    $LAB/isaaclab.sh -p baekgu/tests/servo-c018/eval_walk_load.py --headless \
+    $LAB/isaaclab.sh -p dev/tests/servo-c018/eval_walk_load.py --headless \
         --checkpoint <run>/model_499.pt --stall 2.94 --rated 0.98 --vmax 4.71 --label C018
 
 Notes

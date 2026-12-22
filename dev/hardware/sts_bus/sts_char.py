@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BAEKGU STS3215 characterization logger (ONE servo per run). Plan: baekgu/tests/servo-arrival.
+"""BAEKGU STS3215 characterization logger (ONE servo per run). Plan: dev/tests/servo-arrival.
 
 Every mode records position, speed, load, voltage, temperature and current as fast as the bus
 allows to a CSV, prints a summary, and turns torque OFF on exit, Ctrl+C or any safety stop.

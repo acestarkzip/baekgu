@@ -7,6 +7,8 @@ cd "$(git rev-parse --show-toplevel)"
 # 1) STS3215-C018 limits: 30 kg·cm stall = 2.94 N·m, 45 rpm = 4.71 rad/s (Isaac Lab 2.3 needs the *_sim names)
 sed -i 's/effort_limit=[0-9.]*,/effort_limit_sim=2.94,/; s/velocity_limit=[0-9.]*,/velocity_limit_sim=4.71,/' isaac_lab/yertle_cfg.py
 # 2) Base mass 1.5 -> 1.85 kg (+12 x (89 g - assumed 63 g) servo weight, rounded up)
+#    2026-12-22: 89 g was not verifiable; nominal C018 is 55 g. Kept on purpose (conservative)
+#    until CAD mass properties arrive; see gait-c018 README weight budget.
 sed -i '27s/<mass value="1.5" \/>/<mass value="1.85" \/>/' simulation/yertle.urdf
 # 3) Upright gait: base-height reward + stronger feet air time
 python3 - <<'PY'
