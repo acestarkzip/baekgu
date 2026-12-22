@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 — real deployable student (47 inputs) + shoulder-heavy mass check
+
+- Re-distilled from the robust teacher with the fixed obs groups: `yertle_flat_distill/2026-12-22_05-56-13/model_299.pt`. Under randomization: 23 falls over 6 commands (12 forward), servo RMS 72% stop / 93–116% moving, backward -0.12 for -0.20. Nominal: 1 fall. `eval_walk_load.py --shoulder_mass` (133 g per shoulder link, same total, GPT ESTIMATE): 4 falls, 73% / 88–109%. New real-robot candidate; yaw/lateral tracking not yet measured.
+
 ## 2026-12-22 — fix: distilled "student" was seeing base linear velocity
 
 - Export parity check failed (`policy input 50 != observation 47`). rsl-rl 3.x reads the student observations from the `"policy"` key of `obs_groups`; the inherited `{"student": ...}` key was ignored, so both distilled students used the teacher's observation group (with base linear velocity). Fixed `isaac_lab/rsl_rl_distill_cfg.py` (`{"policy": ["student"], ...}`); `export_policy.py` now refuses a mismatched network and no longer hangs on exit. The student numbers of the two entries below are not valid as deployable-policy evidence; re-distillation pending.
