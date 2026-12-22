@@ -1,6 +1,6 @@
 # BAEKGU 기술 요구사항 / Technical requirements
 
-상태: 설계 목표, 구현 승인 아님. 원본 디렉터리 design/, simulation/, software/, learning/, isaac_lab/, ros2/, paper/, media/는 그대로 유지. 신규 구현은 baekgu/에 분리하고 원본 호출/어댑터를 사용한다. 불가피한 원본 변경은 별도 사용자 승인 및 회귀검증. 모든 요구사항은 [VERIFICATION](VERIFICATION.md)과 연결.
+상태: 설계 목표, 구현 승인 아님. 상속 디렉터리 design/, simulation/, software/, learning/, isaac_lab/, ros2/, paper/, media/는 백구에 맞게 개선할 수 있다 (변경 이유 기록, 회귀검증, 원 저작자 표기와 라이선스 유지). Ace의 Yertle fork 저장소는 수정하지 않는다. 시험 기록·도구·설계 자료는 dev/에 둔다. 모든 요구사항은 [VERIFICATION](VERIFICATION.md)과 연결.
 
 ## 현재 구현 및 위험 (소스 존재 여부만)
 
@@ -13,7 +13,7 @@
 | ROS 2 | ros2/yertle_rl, demo_ros2_loop.py, isaac_lab/ros2_bridge.py | 상속 코드; 인터페이스 불일치 |
 | 펌웨어 | software/ESP32/firmware, PCA9685, IMU, UDP/serial | 상속 코드; 실물 안전/빌드 미검증 |
 | Sim2Real | learning/deploy.py | 상속 코드; 일부 상태 추정/zero-fill, 실측 검증 필요 |
-| KR BOM, LeRobot, BC, swarm, 관제 | baekgu/ 하위 계획 문서 | 신규 개발; 미구현 |
+| KR BOM, LeRobot, BC, swarm, 관제 | dev/ 하위 계획 문서 | 신규 개발; 미구현 |
 
 원본 문서의 실험 결과는 upstream 결과이며 BAEKGU PASS가 아니다. Go2 연습 학습 역시 Yertle 정책 검증으로 대체할 수 없다.
 

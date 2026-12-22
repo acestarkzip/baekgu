@@ -1,6 +1,6 @@
 """Check the fixed-color robot URDFs against the Yertle baseline (standard library only).
 
-    python3 baekgu/simulation/check_fixed_colors.py
+    python3 dev/simulation/check_fixed_colors.py
 
 simulation/baekgu.urdf (white), hwanggu.urdf (yellow) and heukgu.urdf (black) must equal
 simulation/yertle.urdf line for line except the shell material colour, which must match

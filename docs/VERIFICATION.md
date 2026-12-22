@@ -6,8 +6,8 @@
 
 원본 기준선 9d04e2d2c1da07d5845807bd36b242b1d0eff843: 초기화 이전 122 tree entries, 98 blobs, 22 STL 및 원본 tag v1.0.0/MIT 일치가 기존 기록에 남아 있다. 이번 문서 수정 전 main ed547217d0bffb193897b0ca6a779e78000447b5. 원형 코드/파일 보존은 Git 검증이며 runtime 검증은 아니다. 원본 README의 실험은 upstream evidence. BAEKGU 자체 USD 생성, ROS 실행, 학습, 조립, 보행, 군집, LeRobot은 이 문서 개정에서 시험하지 않았다. Go2 환경 실습도 별개이다.
 
-2026-12-21 서보 후보 평가(STS3215-C018 선택, 시뮬레이션 근거만, 실물 NOT_RUN): [baekgu/tests/servo-c018](../baekgu/tests/servo-c018/README.md). 유통사 샘플 판매 불가로 G04a 샘플 단계 없이 일괄 구매 결정; G04a/G04b 상태는 변경하지 않음.
-2026-12-21 C018 보행(수정 1~5차, 트롯 1~5단계, PhysX 반복 4/0 원인 확인 후 재학습)과 출력물 사전 점검(시뮬레이션/형상 분석만, 실물 NOT_RUN): [baekgu/tests/gait-c018](../baekgu/tests/gait-c018/README.md). 대표 수치는 그 문서의 "현재 결과" 표에만 둔다. 게이트 상태 변경 없음.
+2026-12-21 서보 후보 평가(STS3215-C018 선택, 시뮬레이션 근거만, 실물 NOT_RUN): [dev/tests/servo-c018](../dev/tests/servo-c018/README.md). 유통사 샘플 판매 불가로 G04a 샘플 단계 없이 일괄 구매 결정; G04a/G04b 상태는 변경하지 않음.
+2026-12-21 C018 보행(수정 1~5차, 트롯 1~5단계, PhysX 반복 4/0 원인 확인 후 재학습)과 출력물 사전 점검(시뮬레이션/형상 분석만, 실물 NOT_RUN): [dev/tests/gait-c018](../dev/tests/gait-c018/README.md). 대표 수치는 그 문서의 "현재 결과" 표에만 둔다. 게이트 상태 변경 없음.
 2026-12-21 재현성 점검표(G11 준비 목록, 빠진 항목과 다음 조치): [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 
 상태 정의: INHERITED = 파일 존재; PLANNED = 요구사항만; NOT_RUN = BAEKGU 시험 미실시; BLOCKED = 선행 조건/증거 부족; PASS/FAIL = 날짜/커밋/로그가 있는 실제 시험 결과만. 현재 G00은 Git 기준선 기록만 존재, 로컬 환경 부분 NOT_RUN; 나머지는 NOT_RUN 또는 BLOCKED. 부분 검증을 전체 PASS로 승격하지 않는다.

@@ -1,4 +1,4 @@
-"""BAEKGU: compare servo limits standing in Isaac Lab (GUI). Run from the repo root: $LAB/isaaclab.sh -p baekgu/tests/servo-c018/isaac_servo_stand.py
+"""BAEKGU: compare servo limits standing in Isaac Lab (GUI). Run from the repo root: $LAB/isaaclab.sh -p dev/tests/servo-c018/isaac_servo_stand.py
 
 Note: applied_torque of an implicit actuator is an estimate (stiffness x error, clipped), so it is not a load measurement."""
 import argparse, os, sys
