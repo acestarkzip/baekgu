@@ -14,7 +14,7 @@ The mass manifest assigns both thigh-servo and knee-servo housing masses to the 
 
 ## Static 3D envelope result
 
-A previous FreeCAD reference assembly check placed C018 STEP-reference envelopes at T (thigh servo) and S (knee servo), with their CAD body rolls set to 90° and 270°. In this candidate arrangement:
+A previous FreeCAD reference assembly check placed the SO-ARM100 STS3215_03a STEP proxy at T (thigh servo) and S (knee servo), with its CAD body rolls set to 90° and 270°. The whole STEP proxy BREP bounding box is 45.4 × 24.8 × 39.6 mm, so it is not the delivered BrainUs C018 measured case. The product page's 45.2 × 24.7 × 35.0 mm is nominal; actual case, shaft, horn, and cable remain unmeasured. In this candidate static arrangement:
 
 | Pair/check | Result |
 |---|---:|
