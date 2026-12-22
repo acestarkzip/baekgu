@@ -2,17 +2,32 @@
 
 **English** | [한국어](CHANGELOG.ko.md)
 
+Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
+
 ## 2026-12-22 daily summary
 
-All simulation/offline; no physical servo test yet (servos arrive the evening of 12-22).
+All recorded results are simulation/offline; no physical servo test is recorded.
 
-- **Real-robot policy**: the "student" without base velocity turned out to see base velocity (rsl-rl 3.x obs_groups key); found and fixed in the afternoon. Real 47-input student `2026-12-22_05-56-13`: falls 23 (randomized) / 1 (nominal) / 4 (shoulder 133 g layout), servo load 72–116%.
+- **Real-robot policy**: the 47-input student excludes base velocity, but the recorded checkpoint used action offset 0 and stood nearly straight-legged. Its metrics are a baseline, not evidence for the designed 0.35/-0.52 rad stance; corrected-stance retraining is still in progress.
 - **Robustness training**: delay 0–40 ms, servo strength ±20%, zero offset ±0.03 rad. Under it the earlier policy fell 6,728 times, the robust one once (teacher-level conclusion).
 - **Deploy software**: policy export, numpy runtime, joint ↔ servo count mapping through the D2 linkage, zero capture, supervisor, phone page. Phone teleop of BAEKGU in simulation works.
-- **Parity PARITY_OK**: the robot runtime produces the simulator's joint targets (6.3e-07 rad). Three bugs found on the way: student inputs, action offset 0, Isaac Lab double clip.
-- **Key finding**: all policies so far stood almost straight-legged instead of the designed stance (thigh 0.35, knee -0.52). Retraining with the stance offset.
-- **Design (GPT)**: pre-arrival package, preliminary interference check (thigh interference overlaps the walking range), shoulder link mass/COM estimate converted to URDF frame.
+- **Parity PARITY_OK**: the 47-input baseline runtime matched simulator joint targets (6.3e-07 rad); this does not validate the corrected-stance retrain.
+- **Key finding**: the checked policy's action-term default offset was 0, producing a nearly straight-leg stance instead of the design stance (thigh 0.35, knee -0.52). Later policies sharing that action configuration may be affected; that extension is an inference until checked. Corrected-stance retraining is in progress.
+- **Design (GPT)**: pre-arrival package; the 792-sample sweep and follow-up localized the reference-STEP overlap to the output-shaft boss and original femur seat (PR #47/#48; delivered C018 fit still unverified); shoulder mass/COM estimate converted to the URDF frame.
 - **Servo prep**: runbook, measurement sheet, board setting (jumper B), MacBook setup.
+
+## 2026-12-22 — gait results-table correction after the action-offset finding (PR #49)
+
+- Updated the [C018 current-results table](dev/tests/gait-c018/README.md) to flag the near-straight-leg action offset and distinguish the input-correct 47-input student baseline from earlier false student results that used the teacher observation group.
+- The recorded 47-input checkpoint `2026-12-22_05-56-13/model_299.pt` and its PARITY_OK result describe the old near-straight-leg setup. They do not demonstrate the designed thigh 0.35 / knee -0.52 rad stance.
+- Corrected-stance retraining is still in progress. Replace this baseline after the run is evaluated and rerun parity for the new checkpoint. No physical gait PASS is claimed.
+
+## 2026-12-22 — D2 thigh interference localized to the servo/femur interface (PR #47/#48)
+
+- The 792-sample reference-STEP sweep covered 22 thigh poses from 0.55 to 0.76 rad and 36 servo-body rolls. The overlap stayed about 8.05–8.20 mm³ in all 22 poses.
+- Follow-up inspection located the thin-ring overlap near T at approximately (+3.3, 0, +11.9) mm in the original CAD frame: the reference servo's conical output-shaft boss meets the original femur's concentric horn seat/ledge.
+- This points to a C018-specific shaft/horn/fastener interface redesign after physical measurement, rather than treating the proxy result as a broad femur-body clearance problem. The proxy is not the delivered C018; its horn fit and the complete D2 motion sweep remain unverified. No clearance or print PASS is claimed.
+- Evidence: [clearance review and sweep files](dev/hardware/d2/clearance_H/REVIEW.md).
 
 ## 2026-12-22 — supervisor input checks, purchase/gate wording, ignore rules (no hardware run)
 
@@ -20,17 +35,17 @@ All simulation/offline; no physical servo test yet (servos arrive the evening of
 - `docs/VERIFICATION.md`: servo purchase done is now separate from fit/power approval; G04a/G04b stay BLOCKED.
 - `.gitignore`: servo logs, calibration CSVs, exported policies/checkpoints. ESP32 WiFi name/password moved from `yertle_lib.cpp` to a git-ignored `wifi_config.h`; the old values were upstream defaults and stay in git history.
 
-## 2026-12-22 — real deployable student (47 inputs) + shoulder-heavy mass check
+## 2026-12-22 — 47-input student baseline and shoulder-heavy mass check (before stance-offset correction)
 
-- Re-distilled from the robust teacher with the fixed obs groups: `yertle_flat_distill/2026-12-22_05-56-13/model_299.pt`. Under randomization: 23 falls over 6 commands (12 forward), servo RMS 72% stop / 93–116% moving, backward -0.12 for -0.20. Nominal: 1 fall. `eval_walk_load.py --shoulder_mass` (133 g per shoulder link, same total, GPT ESTIMATE): 4 falls, 73% / 88–109%. New real-robot candidate; yaw/lateral tracking not yet measured.
+- Re-distilled from the robust teacher with fixed observation groups: `yertle_flat_distill/2026-12-22_05-56-13/model_299.pt`. Randomized evaluation: 23 falls over 6 commands (12 forward), servo RMS 72% at stop / 93–116% while moving, backward speed -0.12 for a -0.20 command. Nominal: 1 fall. `eval_walk_load.py --shoulder_mass` (133 g per shoulder link, same total mass; GPT estimate): 4 falls, 73% / 88–109%. Later inspection found this checkpoint used action offset 0 and stood nearly straight-legged. Treat it as a pre-correction baseline, not a result for the designed stance; repeat evaluation after stance-offset retraining. Yaw/lateral tracking remains unmeasured.
 
 ## 2026-12-22 — fix: distilled "student" was seeing base linear velocity
 
-- Export parity check failed (`policy input 50 != observation 47`). rsl-rl 3.x reads the student observations from the `"policy"` key of `obs_groups`; the inherited `{"student": ...}` key was ignored, so both distilled students used the teacher's observation group (with base linear velocity). Fixed `isaac_lab/rsl_rl_distill_cfg.py` (`{"policy": ["student"], ...}`); `export_policy.py` now refuses a mismatched network and no longer hangs on exit. The student numbers of the two entries below are not valid as deployable-policy evidence; re-distillation pending.
+- Export parity check failed (`policy input 50 != observation 47`). rsl-rl 3.x reads the student observations from the `"policy"` key of `obs_groups`; the inherited `{"student": ...}` key was ignored, so both distilled students used the teacher's observation group (with base linear velocity). Fixed `isaac_lab/rsl_rl_distill_cfg.py` (`{"policy": ["student"], ...}`); `export_policy.py` now refuses a mismatched network and no longer hangs on exit. The student metrics recorded under "robustness training" and the earlier "deployable student policy" entry are not valid as deployable-policy evidence; re-distillation with the corrected observation group is required.
 
 ## 2026-12-22 — robustness training (delay, strength, zero offset)
 
-- Servo-model randomization (`apply_robust.py`; eval `--nominal`). Under the randomization the morning student falls 6,728 times (fails); the retrained student falls once with lower servo load (81–117% of rated). Backward speed -0.15 for -0.20 and trot 63–83%. New real-robot candidate: `yertle_flat_distill/2026-12-22_02-44-43/model_299.pt`.
+- Servo-model randomization (`apply_robust.py`; eval `--nominal`). Under randomization the morning student fell 6,728 times; the retrained policy fell once with servo load 81–117% of rated. Backward speed was -0.15 for a -0.20 command and trot ratio 63–83%. Later observation-group inspection showed this student used the teacher observation, including base velocity. These figures are not deployment evidence for a sensor-only student; retain the robustness result as teacher-level evidence only. Do not use `yertle_flat_distill/2026-12-22_02-44-43/model_299.pt` as a real-robot candidate.
 
 ## 2026-12-22 — phone teleop page (no robot connection)
 
@@ -47,11 +62,11 @@ All simulation/offline; no physical servo test yet (servos arrive the evening of
 
 ## 2026-12-22 — deploy bridge (no hardware commands)
 
-- `dev/hardware/deploy/`: student policy export (weights, observation layout, parity log), numpy runtime, joint <-> encoder count mapping through the D2 linkage with jig calibration, hardware-free checks. 11 offline tests pass; real parity and hardware NOT_RUN.
+- `dev/hardware/deploy/`: student policy export (weights, observation layout, parity log), numpy runtime, joint <-> encoder count mapping through the D2 linkage with jig calibration, hardware-free checks. The bridge entry initially recorded real-policy parity as NOT_RUN; PR #41/#42 later recorded PARITY_OK for the 47-input baseline. Physical hardware remains NOT_RUN. The 11 offline tests are documented as passing.
 
 ## 2026-12-22 — deployable student policy
 
-- Distill stance 4 into a student without base linear velocity, with observation noise, under the D2 servo model (`apply_deploy_student.py`, `eval_walk_load.py --student`). Same walking and servo load as the teacher in simulation (falls 0, moving RMS 108–128% of rated).
+- Distilled stance 4 under the D2 servo model with observation noise and an intended student input without base linear velocity (`apply_deploy_student.py`, `eval_walk_load.py --student`). It initially appeared to match the teacher in simulation (falls 0, moving RMS 108–128% of rated). Later inspection found the inherited observation-group key made the student use the teacher input, including base velocity; these figures are invalid as deployable-student evidence.
 
 ## 2026-12-22 — rename baekgu/ to dev/, clarify inherited-file rule
 
@@ -87,18 +102,6 @@ All simulation/offline; no physical servo test yet (servos arrive the evening of
 - Add a research evidence index and an experiment-record template; explicitly note historical run metadata that was not captured.
 - Label inherited Yertle simulation/ROS 2 demonstrations separately from BAEKGU physical validation and correct the Isaac Lab guide's claim that a generated USD is tracked.
 - Surface existing simulation media with captions that identify their scope. No runtime behavior changed and no new experiment was run.
-
-## v0.1 initialization (2026-12-16)
-
-- Retain Yertle baseline and MIT license; keep original README as README.yertle.md.
-- Add bilingual BAEKGU introduction, attribution, Ubuntu setup, verification gates and QUAD-SWARM roadmap.
-- Add documentation-only research workspace. No hardware, firmware, ROS or simulation behavior changes. No new BAEKGU release tag created.
-
-## 2026-12-17 — parallel roadmap revision (documentation only)
-
-- Clarify inherited code versus new planned features, P0/P1/P2, dependencies, hardware/ROS/RL parallel tracks and Mac/Ubuntu roles.
-- Define proposed quantitative acceptance gates, safety holds and evidence protocol. No new runtime or hardware PASS claimed.
-- Preserve Yertle source/geometry and keep custom head retired. No new release tag or implementation change.
 
 ## 2026-12-21 — domestic servo evaluation (simulation evidence only)
 
@@ -153,3 +156,15 @@ All simulation/offline; no physical servo test yet (servos arrive the evening of
 
 - eval_walk_load.py `--linkage <csv>` reports thigh and knee torque/speed on the servo side for the body-mounted knee servo (virtual work through the linkage Jacobian). Adds the preliminary original-Yertle linkage table (dev/tests/gait-c018/linkage/).
 - Add dev/tests/servo-arrival/: arrival checklist with pass criteria and a characterization plan (speed, step response, static torque, heating, linkage ratio) to replace simulated servo assumptions. All NOT_RUN.
+
+## 2026-12-17 — parallel roadmap revision (documentation only)
+
+- Clarify inherited code versus new planned features, P0/P1/P2, dependencies, hardware/ROS/RL parallel tracks and Mac/Ubuntu roles.
+- Define proposed quantitative acceptance gates, safety holds and evidence protocol. No new runtime or hardware PASS claimed.
+- Preserve Yertle source/geometry and keep custom head retired. No new release tag or implementation change.
+
+## 2026-12-16 — v0.1 initialization
+
+- Retain Yertle baseline and MIT license; keep original README as README.yertle.md.
+- Add bilingual BAEKGU introduction, attribution, Ubuntu setup, verification gates and QUAD-SWARM roadmap.
+- Add documentation-only research workspace. No hardware, firmware, ROS or simulation behavior changes. No new BAEKGU release tag created.
