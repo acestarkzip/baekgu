@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-22 — zero capture + walking supervisor (no hardware run)
+
+- `sts_bus/capture_zero.py`: torque-off, read-only zero-jig capture and hand-move sign capture, writes the calibration CSV `servo_map.py` loads (4 tests).
+- `deploy/supervisor.py`: RUN / STAND (phone lost, zero command) / latched STOP (servo faults, tilt, tracking error, loop overrun, phone stop), command clamp and rate limit (6 tests). Thresholds preliminary.
+
 ## 2026-12-22 — D2 pre-arrival package (GPT)
 
 - `dev/hardware/d2/prearrival_G/`: link mass table frame (servo rows 55 g nominal, link values blank), torque/thermal jig concept, zero jig record, power distribution draft, IMU/computer placement. Review: knee servo owner must match the linkage model (dm/dthigh != 0 implies a non-thigh mount); link masses still needed.
