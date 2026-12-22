@@ -9,6 +9,7 @@
 | [servo_map.py](servo_map.py) | 관절 각도 ↔ 엔코더 카운트. 무릎은 D2 링크 표로 변환·역변환. 영점 지그 보정값이 비어 있으면 거부 | 로봇 제어 컴퓨터 |
 | [dry_run.py](dry_run.py) | `parity`: 시뮬레이션과 numpy 결과 비교. `range`: 모든 목표를 카운트로 바꿔 링크 표·카운트 범위 확인 | 어디서나 |
 | [supervisor.py](supervisor.py) | 보행 루프 안전 감시: RUN / STAND(휴대폰 신호 끊김, 명령 0으로 제자리 서기) / STOP(래치, 토크 OFF: 서보 통신·온도·전압·부하, 기울기 0.6 rad, 관절 추종 오차 0.5 rad 0.3 s, 루프 지연, 휴대폰 정지 버튼). 명령은 첫 시연 범위(vx -0.2~0.3, vy ±0.15, wz ±0.8)로 제한, 가속 제한 | 로봇 제어 컴퓨터 |
+| [phone/](phone/) | 휴대폰 조종: `phone_server.py`(표준 라이브러리만, 같은 Wi-Fi, URL 토큰)가 조종 화면을 띄우고 최신 명령을 보관. 조이스틱(전후·좌우), 회전 슬라이더, 정지 버튼(래치). 50 ms마다 전송, 손 떼면 0, 화면을 내리면 전송 중단 → 감시기가 제자리 서기. 시험 6개 | 로봇 제어 컴퓨터 + 휴대폰 |
 | [test_deploy.py](test_deploy.py), [test_supervisor.py](test_supervisor.py) | 오프라인 시험 11개 + 6개 | 어디서나 |
 
 ```
@@ -30,4 +31,4 @@ python3 dev/hardware/deploy/dry_run.py range --policy /tmp/baekgu_policy --fake-
 
 영점·부호 기록: [sts_bus/capture_zero.py](../sts_bus/capture_zero.py) (토크 OFF, 읽기만)가 `servo_map.py`용 보정 CSV를 만든다.
 
-남은 것: IMU 입력(각속도, 중력 방향), 서보 읽기/쓰기 루프(승인 후), 휴대폰 명령 입력. 감시기 문턱값(기울기, 추종 오차)은 예비값: `dry_run.py parity`가 시뮬레이션 추종 오차를 출력하니 그 값으로 확인 후 조정.
+남은 것: IMU 입력(각속도, 중력 방향), 서보 읽기/쓰기 루프(승인 후). 휴대폰 화면은 `python3 phone/phone_server.py`로 지금도 열어 볼 수 있다 (명령만 출력, 로봇 연결 없음). 감시기 문턱값(기울기, 추종 오차)은 예비값: `dry_run.py parity`가 시뮬레이션 추종 오차를 출력하니 그 값으로 확인 후 조정.

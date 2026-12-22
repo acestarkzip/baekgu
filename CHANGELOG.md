@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 — phone teleop page (no robot connection)
+
+- `deploy/phone/`: stdlib-only LAN server + one-page phone controller (joystick, turn slider, latched STOP, 50 ms send, release = zero, background = stop sending). Feeds `supervisor.py`. 6 tests + headless phone-emulation check (push up 0.24 m/s, release 0, STOP latched).
+
 ## 2026-12-22 — zero capture + walking supervisor (no hardware run)
 
 - `sts_bus/capture_zero.py`: torque-off, read-only zero-jig capture and hand-move sign capture, writes the calibration CSV `servo_map.py` loads (4 tests).
