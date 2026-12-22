@@ -1,6 +1,6 @@
 """Summarize eval_walk_load.py --csv output: one line per run (label, mass) x model x actuator group.
 
-    python3 baekgu/tests/servo-c018/summarize_linkage_csv.py /tmp/lkD/linkD.csv
+    python3 dev/tests/servo-c018/summarize_linkage_csv.py /tmp/lkD/linkD.csv
 
 stop = stop case; move = worst of forward/backward/left/right/turn. RMS and peak are the worst
 leg in the group, in % of rated (0.98 N·m) and N·m. I = group mean current estimate (4 servos).

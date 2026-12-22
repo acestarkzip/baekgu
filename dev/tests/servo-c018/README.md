@@ -61,7 +61,7 @@
 재현:
 
 ```bash
-bash baekgu/tests/servo-c018/apply_c018_sim.sh           # 로컬 작업본만 수정, 커밋 금지
+bash dev/tests/servo-c018/apply_c018_sim.sh           # 로컬 작업본만 수정, 커밋 금지
 $LAB/isaaclab.sh -p $LAB/scripts/tools/convert_urdf.py simulation/yertle.urdf simulation/usd/yertle.usd --merge-joints --headless
 $LAB/isaaclab.sh -p isaac_lab/train.py --task flat --headless --num_envs 4096 --max_iterations 500
 RUN=$(ls -td isaac_lab/runs/yertle_flat/*/ | head -1)
@@ -119,4 +119,4 @@ $LAB/isaaclab.sh -p isaac_lab/play.py --task flat --checkpoint ${RUN}model_499.p
 1. 서보 도착 시 `sts_test.py`로 1개씩 벤치 시험: `scan` → `monitor`(토크 OFF) → `move`(±10°, 토크 20%, 60 °C 정지). 결과를 이 폴더에 날짜별로 추가.
 2. 다리 길이 지렛대 부하에서 10분 왕복 온도 기록 → 시뮬레이션 RMS 추정과 비교.
 3. 보행 보상 개선(발 높이, 대칭, 트롯 리듬) 및 1500 iterations, 3 seed 평가.
-4. `baekgu/hardware/`에 C018용 마운트 변형 설계, 3S LiPo 전원 검토.
+4. `dev/hardware/`에 C018용 마운트 변형 설계, 3S LiPo 전원 검토.

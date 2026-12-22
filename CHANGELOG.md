@@ -1,8 +1,14 @@
 # Changelog
 
+## 2026-12-22 — rename baekgu/ to dev/, clarify inherited-file rule
+
+- Rename the in-repo `baekgu/` folder to `dev/` (it looked like a nested repository); update every link and script path.
+- Clarify per Ace: the separate Yertle fork repository stays untouched; inherited files inside this BAEKGU repository may be improved for BAEKGU with reasons recorded and attribution/MIT license kept (AGENTS.md, REQUIREMENTS, WORKFLOW, README).
+- Rewrite `dev/README.md` to list what the folder actually contains.
+
 ## 2026-12-22 — D2 physical design requirements (documentation)
 
-- Add `baekgu/hardware/d2/`: CAD session's mass-properties template (STEP E) and integration requirements with checklist F01–F14 (STEP F), plus notes on matching the simulation model. Requirements only; all physical values pending.
+- Add `dev/hardware/d2/`: CAD session's mass-properties template (STEP E) and integration requirements with checklist F01–F14 (STEP F), plus notes on matching the simulation model. Requirements only; all physical values pending.
 
 ## 2026-12-22 — servo mass correction (documentation)
 
@@ -10,16 +16,16 @@
 
 ## 2026-12-22 — servo characterization logger
 
-- Add `baekgu/hardware/sts_bus/sts_char.py` (one servo: log / speed C1 / step C2 / hold C3-C4, fast block reads to CSV, summaries, torque OFF on exit and safety stops) and fake-SDK tests. Not run on hardware.
+- Add `dev/hardware/sts_bus/sts_char.py` (one servo: log / speed C1 / step C2 / hold C3-C4, fast block reads to CSV, summaries, torque OFF on exit and safety stops) and fake-SDK tests. Not run on hardware.
 
 ## 2026-12-21 — knee linkage STEP D candidates and per-actuator eval output
 
-- Add the CAD session's STEP D package (D1–D5, thigh reaction ratio in the objective) under `baekgu/tests/gait-c018/linkage/step_d/`. Preliminary, not for print.
+- Add the CAD session's STEP D package (D1–D5, thigh reaction ratio in the objective) under `dev/tests/gait-c018/linkage/step_d/`. Preliminary, not for print.
 - `eval_walk_load.py --csv` writes per model/case/actuator-group (shoulder, thigh, knee) RMS, peak, saturation, speed and current; `summarize_linkage_csv.py` prints one line per mass x model x group.
 
 ## 2026-12-21 — knee linkage STEP C candidates for simulation
 
-- Add the CAD session's crank/link optimization package (C1–C4, X1 sweeps, scripts, servo zero definition, calibration template) under `baekgu/tests/gait-c018/linkage/step_c/`. Preliminary, not for print.
+- Add the CAD session's crank/link optimization package (C1–C4, X1 sweeps, scripts, servo zero definition, calibration template) under `dev/tests/gait-c018/linkage/step_c/`. Preliminary, not for print.
 - `eval_walk_load.py --linkage` accepts several CSVs and reports each on the same rollout; poses outside a grid count as stall instead of being extrapolated.
 
 ## 2026-12-21 — research evidence and portfolio index (documentation only)
@@ -43,14 +49,14 @@
 
 ## 2026-12-21 — domestic servo evaluation (simulation evidence only)
 
-- Record STS3215-C018 (12V 1:345) selection versus 7.4V variants and alternatives, with spec sources, in baekgu/tests/servo-c018/.
+- Record STS3215-C018 (12V 1:345) selection versus 7.4V variants and alternatives, with spec sources, in dev/tests/servo-c018/.
 - Add PyBullet headless and Isaac Lab servo-limit scripts, a bench test script for STS bus servos, and a local-only patch script for C018 Isaac settings.
 - Findings: inherited flat task lacks a base-height reward (policy crawled); Isaac Lab 2.3 ignores `velocity_limit` on implicit actuators. Inherited code unchanged. No gate PASS claimed.
 - Add walking-load evaluation (eval_walk_load.py) results: inherited policy setup saturates knee torque even when standing, for both original and C018 limits; two penalty variants failed (collapse / no walking). Record purchase list and wiring rules. No gate PASS claimed.
 
 ## 2026-12-21 — C018 gait fixes (simulation evidence only)
 
-- Record five local-patch steps in baekgu/tests/gait-c018/: knees mirrored to point backward (upstream stance had all knees forward, so +x walking looked backward), joint-target clipping, base-height target, alive bonus, torque-cost tuning. Best so far (step 5): forward 0.31 m/s at 0.30 command, falls 0, standing current halved; knee saturation while walking and crouched posture remain.
+- Record five local-patch steps in dev/tests/gait-c018/: knees mirrored to point backward (upstream stance had all knees forward, so +x walking looked backward), joint-target clipping, base-height target, alive bonus, torque-cost tuning. Best so far (step 5): forward 0.31 m/s at 0.30 command, falls 0, standing current halved; knee saturation while walking and crouched posture remain.
 - Findings: applied_torque_limits penalty blocks stepping with this actuator model; unclipped targets pin knees at stall. Add `--extra_mass` to eval_walk_load.py for weight sweeps.
 - Add print-fit pre-check: original parts are SpotMicro standard-servo pockets; STS3215 needs redesigned mounts, shoulders and femur connector; mass budget ~2.0–2.15 kg. Inherited code unchanged. No gate PASS claimed.
 
@@ -61,7 +67,7 @@
 
 ## 2026-12-21 — two-bus STS3215 tool (not run on hardware)
 
-- Add baekgu/hardware/sts_bus/: ID map (front 1–6, rear 7–12), pure-python safety rules with unit tests (comm loss incl. one bus lost, over-temp, voltage, sustained load), and a read-only setid/check/monitor tool that turns torque off on both buses on any trip. Checked only with a fake SDK. No motion commands; no gate PASS claimed.
+- Add dev/hardware/sts_bus/: ID map (front 1–6, rear 7–12), pure-python safety rules with unit tests (comm loss incl. one bus lost, over-temp, voltage, sustained load), and a read-only setid/check/monitor tool that turns torque off on both buses on any trip. Checked only with a fake SDK. No motion commands; no gate PASS claimed.
 
 ## 2026-12-21 — weight test and trot gait prior (simulation evidence only)
 
@@ -74,12 +80,12 @@
 ## 2026-12-21 — reproducibility checklist (documentation only)
 
 - Add docs/REPRODUCIBILITY.md: what exists and what is missing to reproduce BAEKGU (local sim patches, checkpoints on a rental laptop, videos, seeds, arrival inspection, actuator data, CAD/print settings, wiring), with the exact patch order for the current simulation state.
-- Record rsl-rl-lib 3.1.2 in DEVELOPMENT_MACHINES.md; record the 2026-12-21 purchase in baekgu/hardware/README.md. No gate PASS claimed.
+- Record rsl-rl-lib 3.1.2 in DEVELOPMENT_MACHINES.md; record the 2026-12-21 purchase in dev/hardware/README.md. No gate PASS claimed.
 
 ## 2026-12-21 — current results and single source for numbers (documentation only)
 
-- baekgu/tests/gait-c018/README.md gains a "current results" table at the top; sections measured on the broken PhysX settings (fix 1–5, weight test, trot steps 1–5) are marked invalid and kept as history.
-- README, docs/EXPERIMENTS.md, docs/VERIFICATION.md and baekgu/tests/README.md now link to that table instead of repeating the outdated fix-5 numbers; README image replaced with the post-fix trot screenshot. No gate PASS claimed.
+- dev/tests/gait-c018/README.md gains a "current results" table at the top; sections measured on the broken PhysX settings (fix 1–5, weight test, trot steps 1–5) are marked invalid and kept as history.
+- README, docs/EXPERIMENTS.md, docs/VERIFICATION.md and dev/tests/README.md now link to that table instead of repeating the outdated fix-5 numbers; README image replaced with the post-fix trot screenshot. No gate PASS claimed.
 - Torque cost -0.02 on fixed physics (apply_sim_fix2.py), 2.3 kg: torque RMS down 7–19% (stop 125%, forward 210% of rated), falls 0, forward tracked; trot% fell for backward/turn. Trot loads two legs at a time, so about 2x standing knee torque appears physical rather than a reward issue. No gate PASS claimed.
 - Stance comparison without training (stand_pose_test.py): straightening the knee so the foot sits midway between hip and knee cuts the largest standing torque from 102% to 60% (thigh 0.35 / shin -0.52) or 30% (0.25 / -0.37) of rated. apply_stance2.py retrains with 0.35 / -0.52 and a 0.24 m height target. No gate PASS claimed.
 - Stance 2 retrain (2.3 kg): falls 0, forward 0.31, standing current 4.2 A, forward saturation 8.7%, but forward RMS 230% because the policy keeps its residual at the ±0.25 rad cap and re-bends the rear knees. apply_stance3.py adds a residual (action_l2) penalty. No gate PASS claimed.
@@ -92,5 +98,5 @@
 
 ## 2026-12-21 — servo-side evaluation and arrival plan (no hardware run)
 
-- eval_walk_load.py `--linkage <csv>` reports thigh and knee torque/speed on the servo side for the body-mounted knee servo (virtual work through the linkage Jacobian). Adds the preliminary original-Yertle linkage table (baekgu/tests/gait-c018/linkage/).
-- Add baekgu/tests/servo-arrival/: arrival checklist with pass criteria and a characterization plan (speed, step response, static torque, heating, linkage ratio) to replace simulated servo assumptions. All NOT_RUN.
+- eval_walk_load.py `--linkage <csv>` reports thigh and knee torque/speed on the servo side for the body-mounted knee servo (virtual work through the linkage Jacobian). Adds the preliminary original-Yertle linkage table (dev/tests/gait-c018/linkage/).
+- Add dev/tests/servo-arrival/: arrival checklist with pass criteria and a characterization plan (speed, step response, static torque, heating, linkage ratio) to replace simulated servo assumptions. All NOT_RUN.

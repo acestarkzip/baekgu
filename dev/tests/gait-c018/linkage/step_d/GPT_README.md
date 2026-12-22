@@ -2,7 +2,7 @@
 2026-12-21 · PRELIMINARY / SIMULATION INPUT ONLY / NOT FOR PRINT / PHYSICAL NOT_RUN
 
 ## Why
-Claude stance-4 rollout (2.3 kg, same joint trajectories converted to servo side): movement RMS/rated C3 180–213%, X1 132–153%; thigh reaction contributed strongly. Source: https://github.com/acestarkzip/baekgu/blob/main/baekgu/tests/gait-c018/README.md (servo-side linkage comparison). This package does NOT rerun Isaac Lab or report new walking torque RMS; it optimizes ideal planar geometry. User now allows X1-style pin angle changes as candidates.
+Claude stance-4 rollout (2.3 kg, same joint trajectories converted to servo side): movement RMS/rated C3 180–213%, X1 132–153%; thigh reaction contributed strongly. Source: https://github.com/acestarkzip/baekgu/blob/main/dev/tests/gait-c018/README.md (servo-side linkage comparison). This package does NOT rerun Isaac Lab or report new walking torque RMS; it optimizes ideal planar geometry. User now allows X1-style pin angle changes as candidates.
 
 Frozen: thigh 130 mm, shin to foot 134 mm, hip +115/-124 mm, knee-back; stance (0.35,-0.52) rad; full ranges thigh [-0.35,1.57], knee [-1.57,-0.23]. Neither axis locations nor URDF nor training policy changed. Max mass target 2.2 kg, 2.3 kg test mass.
 
