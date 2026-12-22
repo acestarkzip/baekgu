@@ -58,18 +58,29 @@ class Bus:
             sys.exit(f"포트를 열 수 없어요: {port} (경로, 권한, 보드레이트 확인)")
 
     def ping(self, i):
-        _, res, _ = self.ph.ping(self.port, i)
+        try:
+            _, res, _ = self.ph.ping(self.port, i)
+        except (IndexError, TypeError, ValueError):
+            return False
         return res == COMM_SUCCESS
 
     def scan(self, max_id=20):
         return [i for i in range(max_id + 1) if self.ping(i)]
 
     def r1(self, i, a):
-        v, res, _ = self.ph.read1ByteTxRx(self.port, i, a)
+        try:
+            v, res, _ = self.ph.read1ByteTxRx(self.port, i, a)
+        except (IndexError, TypeError, ValueError):
+            return None
         return v if res == COMM_SUCCESS else None
 
     def r2(self, i, a):
-        v, res, _ = self.ph.read2ByteTxRx(self.port, i, a)
+        # SDK read*TxRx can raise IndexError when a reply reports success but carries no data
+        # (2026-12-22, ID 6 right after the center write): treat it as a failed read.
+        try:
+            v, res, _ = self.ph.read2ByteTxRx(self.port, i, a)
+        except (IndexError, TypeError, ValueError):
+            return None
         return v if res == COMM_SUCCESS else None
 
     def r2_settled(self, i, a, tries=5):

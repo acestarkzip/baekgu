@@ -174,7 +174,10 @@ class Servo:
 
     def read(self):
         """One block read of 56..70 (pos, speed, load, volt, temp, ..., current). None on failure."""
-        data, res, _ = self.ph.readTxRx(self.port, self.id, PRESENT_POS, PRESENT_CURRENT + 2 - PRESENT_POS)
+        try:
+            data, res, _ = self.ph.readTxRx(self.port, self.id, PRESENT_POS, PRESENT_CURRENT + 2 - PRESENT_POS)
+        except (IndexError, TypeError, ValueError):  # empty "success" reply: counts as a missed read
+            return None
         if res != COMM_SUCCESS or not data or len(data) < PRESENT_CURRENT + 2 - PRESENT_POS:
             return None
         w = lambda a: data[a - PRESENT_POS] | (data[a - PRESENT_POS + 1] << 8)  # noqa: E731 (little endian)

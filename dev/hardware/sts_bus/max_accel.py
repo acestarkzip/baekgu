@@ -51,7 +51,10 @@ def main():
         """Read with retries: right after an EEPROM write (2026-12-22, ID 2) the first read of 85
         failed and 41 read 251, although the new value had taken effect."""
         for k in range(tries):
-            v, res, _ = ph.read1ByteTxRx(port, a.id, addr)
+            try:
+                v, res, _ = ph.read1ByteTxRx(port, a.id, addr)
+            except (IndexError, TypeError, ValueError):   # empty "success" reply
+                v, res = None, -1
             if res == COMM_SUCCESS:
                 return v
             time.sleep(0.05)
