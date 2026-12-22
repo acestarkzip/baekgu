@@ -1,0 +1,10 @@
+feature,preliminary_value,unit,status,measure_or_verify
+q_thigh_fixture,0.35,rad,LOCKED_SIM_REFERENCE,Keep fixture pose at 0.35 rad
+q_knee_fixture,-0.52,rad,LOCKED_SIM_REFERENCE,Keep fixture pose at -0.52 rad
+T_to_S_U,-20,mm,PRELIMINARY_D2_REFERENCE,"axis center-to-center, CAD planar U rear"
+T_to_S_V,-20,mm,PRELIMINARY_D2_REFERENCE,"axis center-to-center, CAD planar V up"
+servo_spline_major_diameter,,mm,MEASURE_AT_ARRIVAL,do not drill from a guessed value
+horn_bolt_pattern,,mm,MEASURE_AT_ARRIVAL,"count, PCD, thread, pilot diameter"
+axis_bore_diameter,,mm,MEASURE_AT_ARRIVAL,bearing/shaft axis; use measured physical axis
+fixture_thickness,,mm,TBD_AFTER_CLEARANCE,physical assembly clearance
+leg_mirror_sign,,-,MEASURE_AT_ARRIVAL,per servo and each leg
