@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 — fix: distilled "student" was seeing base linear velocity
+
+- Export parity check failed (`policy input 50 != observation 47`). rsl-rl 3.x reads the student observations from the `"policy"` key of `obs_groups`; the inherited `{"student": ...}` key was ignored, so both distilled students used the teacher's observation group (with base linear velocity). Fixed `isaac_lab/rsl_rl_distill_cfg.py` (`{"policy": ["student"], ...}`); `export_policy.py` now refuses a mismatched network and no longer hangs on exit. The student numbers of the two entries below are not valid as deployable-policy evidence; re-distillation pending.
+
 ## 2026-12-22 — robustness training (delay, strength, zero offset)
 
 - Servo-model randomization (`apply_robust.py`; eval `--nominal`). Under the randomization the morning student falls 6,728 times (fails); the retrained student falls once with lower servo load (81–117% of rated). Backward speed -0.15 for -0.20 and trot 63–83%. New real-robot candidate: `yertle_flat_distill/2026-12-22_02-44-43/model_299.pt`.

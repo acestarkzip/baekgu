@@ -67,6 +67,11 @@ def main():
     acts = {type(m).__name__ for m in pol.student.modules() if not isinstance(m, (torch.nn.Linear, torch.nn.Sequential))}
     if acts - {"ELU"} and acts:
         sys.exit(f"unexpected activations {acts}")
+    n_in = lin[0].weight.shape[1]
+    n_obs = sum(int(np.prod(d)) for d in base.observation_manager.group_obs_term_dim["student"])
+    if n_in != n_obs:
+        sys.exit(f"student network takes {n_in} inputs but the student observation group has {n_obs}: "
+                 "the checkpoint was not trained on the deployable observations (see rsl_rl_distill_cfg.py obs_groups)")
     w = {f"W{i}": l.weight.detach().cpu().numpy() for i, l in enumerate(lin)}
     w.update({f"b{i}": l.bias.detach().cpu().numpy() for i, l in enumerate(lin)})
     norm = getattr(pol, "student_obs_normalizer", None)
@@ -132,4 +137,5 @@ def main():
 
 if __name__ == "__main__":
     main()
-    app.close()
+    sys.stdout.flush()
+    os._exit(0)   # app.close() can hang after the export is written
