@@ -1,0 +1,35 @@
+{
+  "status": "simulation baseline; not production release",
+  "thigh_mm": 130,
+  "shin_to_foot_mm": 134,
+  "hip_front_x_mm": 115,
+  "hip_rear_x_mm": -124,
+  "knee_back": true,
+  "stance_rad": [
+    0.35,
+    -0.52
+  ],
+  "thigh_range_rad": [
+    -0.35,
+    1.57
+  ],
+  "knee_range_rad": [
+    -1.57,
+    -0.23
+  ],
+  "D2_lengths_mm": {
+    "T_A": 24.90407,
+    "T_B": 25.83955,
+    "S_C": 33.9865,
+    "K_P": 32.67393,
+    "A_P": 126.76028,
+    "B_C": 36.34238
+  },
+  "D2_pin_phase_delta_rad": {
+    "P": -0.58809,
+    "B": -0.41355
+  },
+  "mass_goal_kg": 2.2,
+  "nominal_servo_g": 55,
+  "servo_count": 12
+}
