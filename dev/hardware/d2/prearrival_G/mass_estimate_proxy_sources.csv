@@ -2,9 +2,9 @@ source_mesh,sha256_or_git_blob_sha,volume_cm3,urdf_link_mapping,material_density
 simulation/meshes/frame.obj,ec160401e172ffb908e82d500875d35e05539e5a,261.781365,base_link aggregate,1.24,0.30,ESTIMATE_PROXY,legacy Yertle mesh; merged with fixed frame child
 simulation/meshes/shell.obj,ba3e863303e0c29f2e592bedd322cf84a59bb7ec,182.489266,base_link aggregate,1.24,0.30,ESTIMATE_PROXY,fixed child frame visual at zero origin; folded into requested base_link row
 simulation/meshes/lf_shoulder.obj,6c050f11ec0524b31fdd5df3624989b0ef1f3835,62.648846,lf_shoulder,1.24,0.30,ESTIMATE_PROXY,legacy Yertle mesh
-simulation/meshes/rf_shoulder.obj,27f0057322c4ea9c7c3f5e2773efb27fa91c9219,62.648835,rf_shoulder,1.24,0.30,ESTIMATE_PROXY,fetch exact blob SHA from current repository before formal provenance lock
+simulation/meshes/rf_shoulder.obj,27f0057322c4ea9c7c3f5e2773efb27fa91c9219,62.648835,rf_shoulder,1.24,0.30,ESTIMATE_PROXY,Git blob SHA pinned; legacy Yertle mesh
 simulation/meshes/lb_shoulder.obj,4c45355891294b415ab0c0af19584f3c4284a39b,62.648734,lb_shoulder,1.24,0.30,ESTIMATE_PROXY,fetch exact blob SHA from current repository before formal provenance lock
 simulation/meshes/rb_shoulder.obj,ae6ddf39fc0a0906aadf833cc7521375c3221ba2,62.648723,rb_shoulder,1.24,0.30,ESTIMATE_PROXY,fetch exact blob SHA from current repository before formal provenance lock
 simulation/meshes/femur.obj,719dcb1b122ab274e3bf3886f71c159e7825ad2d,32.588046,"lf_thigh,rf_thigh,lb_thigh,rb_thigh",1.24,0.30,ESTIMATE_PROXY,shared legacy Yertle mesh
 simulation/meshes/tibia.obj,a0f8ef0070527da9075b1e9cd55ced694c5cf5ea,39.206210,"lf_shin,rf_shin,lb_shin,rb_shin",1.24,0.30,ESTIMATE_PROXY,shared legacy Yertle mesh
-simulation/baekgu.urdf,c249886cc4298fc64604044d08f5d119b780767e,NA,visual transforms used,NA,NA,REFERENCE,URDF SHA recorded at estimate generation
+simulation/baekgu.urdf,c249886cc4298fc64604044d08f5d119b780767e,NA,visual transforms used,NA,NA,REFERENCE,Git blob SHA recorded at estimate generation
