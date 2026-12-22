@@ -11,7 +11,7 @@ This adds a parametric OpenSCAD datum and fit starter plus a measurement form. R
 - D2 stance centerline points T/S/K/P/A/B/C from step_d jig_stance_coordinates.csv. These are 2D stance datums, not hole diameters or full 3D assembly geometry.
 - Allowed ranges: thigh -0.35…1.57 rad; knee -1.57…-0.23 rad.
 - Preliminary mechanical stop targets 0.02 rad outside the software range: thigh -0.37 and 1.59; knee -1.59 and -0.21 rad. This margin is provisional and must be tuned to real clearances. Do not change URDF/simulation limits.
-- Knee servo body is provisionally assigned to the shoulder link per the previous D2 mass package; confirm against actual assembly CAD.
+- Owner-locked D2 actuator ownership: both the thigh-servo and knee-servo housings are fixed to the shoulder link. Thigh actuator axis T drives q_thigh; knee actuator axis S drives the S-C, B-C, A-P, K-P linkage. See D2_servo_axis_ownership.csv.
 
 ## Knee-servo mounting gate
 
@@ -21,7 +21,7 @@ Owner-confirmed D2 condition: both thigh-servo and knee-servo housings are fixed
 
 File: parametric_d2_single_leg.scad
 
-Use PART="preview" to inspect D2 datum points and link reach. Enter measured interfaces and export each part independently. Example command uses demonstration values only and must not be used as-is:
+Use PART="preview" to inspect D2 datum points and link reach. PART="shoulder_axis_gauge" creates only a non-load-bearing T/S axis-spacing gauge, not a servo holder. Enter measured interfaces and export each trial part independently. Example command uses demonstration values only and must not be used as-is:
 
     openscad -o thigh.stl -D 'PART="thigh"' -D 'axis_pin_d=5' parametric_d2_single_leg.scad
 
@@ -38,7 +38,7 @@ Cable channel starts from a provisional 4 mm cable OD plus 1.5 mm clearance. Rep
 ## Print order
 
 1. Complete measurement form and update the parameter file.
-2. Print a clearance coupon and pin-hole gauge first; check by hand without forcing the servo.
+2. Print the T/S shoulder-axis gauge, clearance coupons, and pin-hole gauges first; check by hand without forcing either servo.
 3. Print one leg, assemble unpowered, and verify links, stance, range, cable routing, stop contact, and 134 mm loaded contact distance.
 4. Record changes. If any locked link length or axis position changes, notify simulation and revalidate gait.
 5. After the first leg passes, verify mirrored handedness and cable exit direction separately, then print the other three.
