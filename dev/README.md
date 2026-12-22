@@ -7,7 +7,7 @@
 | 폴더 | 내용 | 상태 |
 |---|---|---|
 | [tests/](tests/README.md) | 시험 기록과 스크립트: 서보 선정·부하 평가(servo-c018), 보행 학습·링크 비교·서보 모델(gait-c018), 서보 도착 점검·특성 측정 계획(servo-arrival) | 시뮬레이션 기록 있음, 실물 NOT_RUN |
-| [hardware/](hardware/README.md) | 구매 내역, 서보 버스 도구와 특성 측정 기록기(sts_bus), D2 실물 설계 요구사항(d2) | 도구는 가짜 SDK 시험만, 실물 NOT_RUN |
+| [hardware/](hardware/README.md) | 구매 내역, 서보 버스 도구와 특성 측정 기록기(sts_bus), D2 실물 설계 요구사항(d2), 학생 정책 배포 연결부(deploy) | 도구는 가짜 SDK 시험만, 실물 NOT_RUN |
 | [simulation/](simulation/README.md) | 로봇별 고정 색상 URDF 생성·검사 (백구 흰색, 황구 노란색, 흑구 검은색) | 사용 중 |
 
 대표 수치는 [보행 기록의 현재 결과 표](tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준) 한 곳에만 둔다.

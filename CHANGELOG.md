@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 — deploy bridge (no hardware commands)
+
+- `dev/hardware/deploy/`: student policy export (weights, observation layout, parity log), numpy runtime, joint <-> encoder count mapping through the D2 linkage with jig calibration, hardware-free checks. 11 offline tests pass; real parity and hardware NOT_RUN.
+
 ## 2026-12-22 — deployable student policy
 
 - Distill stance 4 into a student without base linear velocity, with observation noise, under the D2 servo model (`apply_deploy_student.py`, `eval_walk_load.py --student`). Same walking and servo load as the teacher in simulation (falls 0, moving RMS 108–128% of rated).
