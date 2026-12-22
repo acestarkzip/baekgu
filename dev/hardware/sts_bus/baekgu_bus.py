@@ -72,6 +72,18 @@ class Bus:
         v, res, _ = self.ph.read2ByteTxRx(self.port, i, a)
         return v if res == COMM_SUCCESS else None
 
+    def r2_settled(self, i, a, tries=5):
+        """Read after an EEPROM write: wait, clear the port, retry. On 2026-12-22 (ID 2) the
+        first read right after writing address 85 failed and another register read wrong."""
+        time.sleep(0.2)
+        self.port.clearPort()
+        for _ in range(tries):
+            v = self.r2(i, a)
+            if v is not None:
+                return v
+            time.sleep(0.05)
+        return None
+
     def w1(self, i, a, v):
         return self.ph.write1ByteTxRx(self.port, i, a, v)[0] == COMM_SUCCESS
 
@@ -115,9 +127,12 @@ def cmd_setid(a):
             sys.exit("취소했어요.")
         bus.torque_off([old])
         ok = bus.w1(old, LOCK, 0) and bus.w1(old, ID_ADDR, a.new_id)
-        time.sleep(0.05)
+        time.sleep(0.2)                  # EEPROM write (see r2_settled)
         ok = ok and bus.w1(a.new_id, LOCK, 1)
-        print("완료" if ok and bus.ping(a.new_id) else "실패: 전원과 배선을 확인하고 다시 해보세요.")
+        time.sleep(0.2)
+        bus.port.clearPort()
+        pinged = any(bus.ping(a.new_id) or time.sleep(0.05) for _ in range(5))
+        print("완료" if ok and pinged else "실패: 전원과 배선을 확인하고 다시 해보세요.")
     finally:
         bus.close()
 
@@ -157,8 +172,8 @@ def cmd_center(a):
             time.sleep(0.05)
             bus.w2(i, GOAL_POS, CENTER)
             bus.torque_off([i])
-            time.sleep(0.05)
-            pos, ofs = bus.r2(i, PRESENT_POS), bus.r2(i, OFS)
+            ofs = bus.r2_settled(i, OFS)
+            pos = bus.r2_settled(i, PRESENT_POS)
             good = ok and pos is not None and abs(pos - CENTER) <= CENTER_TOL
             print(f"  ID {i:2d}  {before[i][0]:4d} → {pos if pos is not None else '----':>4}  "
                   f"offset {before[i][1]:+5d} → {signed(ofs, 11) if ofs is not None else '----':>5}  "

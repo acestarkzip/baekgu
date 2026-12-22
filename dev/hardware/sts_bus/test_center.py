@@ -20,6 +20,7 @@ class PortHandler:
     def openPort(self): return True
     def setBaudRate(self, b): return True
     def closePort(self): pass
+    def clearPort(self): pass
 
 
 class PacketHandler:
