@@ -26,6 +26,22 @@ ENV/
 learning/runs/
 isaac_lab/runs/
 
+# ---- Exported policies / checkpoints (publish only with approval) ----
+model_*.pt
+policy.npz
+policy.json
+parity.npz
+baekgu_policy*/
+
+# ---- Real-servo logs and per-robot calibration (blank templates stay tracked; use
+#      `git add -f` to publish a reviewed file) ----
+sts_char_logs/
+*calibration*.csv
+!*calibration_template.csv
+
+# ---- Wi-Fi credentials (copy wifi_config.example.h) ----
+wifi_config.h
+
 # ---- colcon build logs ----
 ros2/log/
 

@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from supervisor import RUN, STAND, STOP, Supervisor  # noqa: E402
 
+NAN, INF = float("nan"), float("inf")
 IDS = list(range(1, 13))
 Q = [0.0, 0.35, -0.52] * 4
 
@@ -23,7 +24,7 @@ class T(unittest.TestCase):
 
     def go(self, cmd=(0.3, 0, 0), phone_dt=0.0, **kw):
         self.t += 0.02
-        args = dict(now=self.t, roll=0.0, pitch=0.0, telemetry=tel(), q=Q, target=Q,
+        args = dict(now=self.t, sensor_time=self.t, roll=0.0, pitch=0.0, telemetry=tel(), q=Q, target=Q,
                     phone_cmd=cmd, phone_time=self.t - phone_dt)
         args.update(kw)
         return self.s.step(**args)
@@ -62,7 +63,7 @@ class T(unittest.TestCase):
         bad = tel()
         bad[7] = None
         for k in range(3):
-            st, _, why = s.step(now=k, roll=0, pitch=0, telemetry=bad, q=Q, target=Q,
+            st, _, why = s.step(now=k, sensor_time=k, roll=0, pitch=0, telemetry=bad, q=Q, target=Q,
                                 phone_cmd=(0, 0, 0), phone_time=k)
         self.assertEqual(st, STOP)
         self.assertIn("통신", why)
@@ -77,9 +78,47 @@ class T(unittest.TestCase):
     def test_phone_stop_and_overruns(self):
         self.assertEqual(self.go(phone_stop=True)[0], STOP)
         s = Supervisor(IDS)
-        states = [s.step(now=k, roll=0, pitch=0, telemetry=tel(), q=Q, target=Q, phone_cmd=(0, 0, 0),
-                         phone_time=k, loop_dt=0.05)[0] for k in range(5)]
+        states = [s.step(now=k, sensor_time=k, roll=0, pitch=0, telemetry=tel(), q=Q, target=Q,
+                         phone_cmd=(0, 0, 0), phone_time=k, loop_dt=0.05)[0] for k in range(5)]
         self.assertEqual(states, [RUN] * 4 + [STOP])
+
+
+    def assert_latched_stop(self, **kw):
+        self.s.reset()
+        self.assertEqual(self.go()[0], RUN)
+        st, c, why = self.go(**kw)
+        self.assertEqual((st, c), (STOP, [0.0, 0.0, 0.0]), kw)
+        self.assertTrue(why)
+        self.assertEqual(self.go()[0], STOP)      # good input again: still stopped
+
+    def test_bad_joint_arrays_stop(self):
+        for bad in (Q[:3], Q + [0.0], [], None, Q[:5] + [NAN] + Q[6:], Q[:11] + [INF], Q[:11] + [None]):
+            self.assert_latched_stop(q=bad)
+            self.assert_latched_stop(target=bad)
+
+    def test_bad_imu_time_and_telemetry_stop(self):
+        for kw in (dict(roll=NAN), dict(pitch=INF), dict(roll=None), dict(now=NAN), dict(loop_dt=NAN),
+                   dict(telemetry=None), dict(telemetry=tel(temp=NAN)), dict(telemetry=tel(load_pct=NAN))):
+            self.assert_latched_stop(**kw)
+
+    def test_stale_sensors_stop(self):
+        self.assertEqual(self.go(sensor_time=self.t - 0.05)[0], RUN)     # 0.07 s old
+        for bad in (self.t - 0.2, self.t + 10.0, NAN, None):
+            self.assert_latched_stop(sensor_time=bad)
+        with self.assertRaises(TypeError):        # the caller cannot forget it
+            self.s.step(now=0, roll=0, pitch=0, telemetry=tel(), q=Q, target=Q, phone_cmd=(0, 0, 0), phone_time=0)
+
+    def test_bad_phone_input_stands(self):
+        for kw in (dict(cmd=(NAN, NAN, NAN)), dict(cmd=(0.3, 0)), dict(cmd=None),
+                   dict(phone_time=NAN), dict(phone_time=1e9)):
+            self.s.reset()
+            for _ in range(100):
+                st, c, _ = self.go(**kw)
+            self.assertEqual((st, c), (STAND, [0.0, 0.0, 0.0]), kw)
+            self.assertEqual(self.go()[0], RUN)   # good command again -> runs
+
+    def test_phone_stop_wins_over_bad_input(self):
+        self.assertEqual(self.go(phone_stop=True, q=None)[2], "휴대폰 정지 버튼")
 
 
 if __name__ == "__main__":

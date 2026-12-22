@@ -7,7 +7,10 @@ the caller must then turn torque off on BOTH buses. Rules:
   * over-temperature: temp >= max_temp_c
   * under/over-voltage: volt < min_volt or volt > max_volt
   * sustained load: |load| >= max_load_pct for `load_cycles` consecutive cycles
+  * invalid telemetry: temp, volt or load missing, not a number, or NaN/inf (every comparison
+    with NaN is false, so it would otherwise pass the rules above)
 """
+import math
 from dataclasses import dataclass, field
 
 
@@ -41,6 +44,12 @@ class SafetyMonitor:
                     return f"ID {i}: {self.missed[i]}회 연속 응답 없음 (통신 끊김)"
                 continue
             self.missed[i] = 0
+            try:
+                valid = all(math.isfinite(t[k]) for k in ("temp", "volt", "load_pct"))
+            except (KeyError, TypeError):
+                valid = False
+            if not valid:
+                return f"ID {i}: 온도·전압·부하 값이 잘못됨"
             if t["temp"] >= L.max_temp_c:
                 return f"ID {i}: 온도 {t['temp']}°C ≥ {L.max_temp_c}°C"
             if not (L.min_volt <= t["volt"] <= L.max_volt):

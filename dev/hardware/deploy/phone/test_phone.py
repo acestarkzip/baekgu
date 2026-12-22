@@ -72,10 +72,10 @@ class T(unittest.TestCase):
         tel = {i: dict(temp=30, volt=12.0, load_pct=5.0) for i in range(1, 13)}
         s.update({"vx": 0.3, "seq": 1})
         cmd, t, stop = s.latest()
-        st, c, _ = sup.step(now=0.02, roll=0, pitch=0, telemetry=tel, q=q, target=q,
+        st, c, _ = sup.step(now=0.02, sensor_time=0.02, roll=0, pitch=0, telemetry=tel, q=q, target=q,
                             phone_cmd=cmd, phone_time=t, phone_stop=stop)
         self.assertEqual(st, RUN)
-        st, c, _ = sup.step(now=0.5, roll=0, pitch=0, telemetry=tel, q=q, target=q,
+        st, c, _ = sup.step(now=0.5, sensor_time=0.5, roll=0, pitch=0, telemetry=tel, q=q, target=q,
                             phone_cmd=cmd, phone_time=t, phone_stop=stop)
         self.assertEqual(st, STAND)                   # no packet for 0.5 s
 
