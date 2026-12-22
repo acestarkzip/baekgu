@@ -1,0 +1,78 @@
+part_id,leg,cad_revision,urdf_owner_link,mass_source,mass_g,com_x_local_m,com_y_local_m,com_z_local_m,ixx_kg_m2,iyy_kg_m2,izz_kg_m2,ixy_kg_m2,ixz_kg_m2,iyz_kg_m2,status,note
+shoulder_motor,lf,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+thigh_motor,lf,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+knee_motor,lf,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+upper_holder,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+holder_cap,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+shoulder_adapter,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+femur,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+tibia,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+double_rocker,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+servo_crank,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+knee_crank,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+long_link,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+short_link,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+foot,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+bearing_pins_fasteners,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+wire,lf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+shoulder_motor,rf,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+thigh_motor,rf,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+knee_motor,rf,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+upper_holder,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+holder_cap,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+shoulder_adapter,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+femur,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+tibia,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+double_rocker,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+servo_crank,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+knee_crank,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+long_link,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+short_link,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+foot,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+bearing_pins_fasteners,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+wire,rf,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+shoulder_motor,lb,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+thigh_motor,lb,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+knee_motor,lb,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+upper_holder,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+holder_cap,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+shoulder_adapter,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+femur,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+tibia,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+double_rocker,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+servo_crank,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+knee_crank,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+long_link,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+short_link,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+foot,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+bearing_pins_fasteners,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+wire,lb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+shoulder_motor,rb,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+thigh_motor,rb,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+knee_motor,rb,D2,,vendor_nominal,55,,,,,,,,,,PENDING_TRANSFORM_AND_SCALE,nominal only; verify actual with/without horn; assign moving owner after assembly
+upper_holder,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+holder_cap,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+shoulder_adapter,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+femur,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+tibia,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+double_rocker,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+servo_crank,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+knee_crank,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+long_link,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+short_link,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+foot,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+bearing_pins_fasteners,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+wire,rb,D2,,pending,,,,,,,,,,,PENDING_CAD,check counted once
+body_shell,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+frame,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+mounting_plate,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+battery,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+raspberry_pi_5,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+cooler,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+imu,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+bus_controller,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+power_distribution,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+dc_dc_regulator,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+cables,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+optional_camera,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,
+optional_lidar,body,D2,,pending,,,,,,,,,,,PENDING_CAD_OR_MEASUREMENT,

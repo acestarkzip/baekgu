@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 — D2 physical design requirements (documentation)
+
+- Add `baekgu/hardware/d2/`: CAD session's mass-properties template (STEP E) and integration requirements with checklist F01–F14 (STEP F), plus notes on matching the simulation model. Requirements only; all physical values pending.
+
 ## 2026-12-22 — servo mass correction (documentation)
 
 - C018 weight 89 g (source not verifiable) corrected to nominal 55 g in the servo table and the weight budget (now about 1.6–1.75 kg). Simulation mass (2.15 kg model, 2.3 kg eval) intentionally unchanged until CAD mass properties; actual weight to be measured at arrival.

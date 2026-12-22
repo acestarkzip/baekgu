@@ -1,0 +1,9 @@
+point,U_mm_rear,V_mm_up,status
+T,0.0,0.0,planar reference only; NOT drill diameter
+S,-20.0,-19.999999999999993,planar reference only; NOT drill diameter
+K,44.576699667589224,-122.1184107511867,planar reference only; NOT drill diameter
+P,64.28448298069986,-96.05715639671678,planar reference only; NOT drill diameter
+A,14.262182164387855,20.415750352968097,planar reference only; NOT drill diameter
+B,-13.516914219739117,22.022156437976605,planar reference only; NOT drill diameter
+C,-44.69558363913184,3.349739419801768,planar reference only; NOT drill diameter
+foot_URDF,21.906264892611752,-254.18676951706783,planar reference only; NOT drill diameter
