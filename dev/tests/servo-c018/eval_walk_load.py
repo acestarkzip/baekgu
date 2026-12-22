@@ -45,6 +45,8 @@ parser.add_argument("--csv", default=None, help="also write per model/case/actua
 parser.add_argument("--linkage", default=None, help="linkage CSV(s), comma-separated: also report servo-side thigh/knee torque and speed for each, on the same rollout")
 parser.add_argument("--student", action="store_true",
                     help="checkpoint is a distilled student (isaac_lab/distill.py): deployable observations only")
+parser.add_argument("--nominal", action="store_true",
+                    help="turn off servo-model randomization (delay, strength, offset) from apply_robust.py")
 parser.add_argument("--extra_mass", type=float, default=None,
                     help="kg added to the base, fixed for every env (URDF total 2.15 kg); default keeps training randomisation")
 AppLauncher.add_app_launcher_args(parser)
@@ -114,6 +116,10 @@ def main():
     else:
         env_cfg = YertleFlatEnvCfg_PLAY()
     env_cfg.scene.num_envs = args.num_envs
+    if args.nominal:
+        for k in ("delay_steps", "strength_range", "offset_range"):
+            if hasattr(env_cfg.actions.joint_pos, k):
+                setattr(env_cfg.actions.joint_pos, k, 0)
     cmd = env_cfg.commands.base_velocity
     cmd.heading_command = False
     cmd.rel_standing_envs = 0.0

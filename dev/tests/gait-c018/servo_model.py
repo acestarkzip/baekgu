@@ -14,6 +14,12 @@ torque-speed curve  S(w) = stall * max(1 - |w| / vmax, floor):
     shoulder     |tau|       <= S(qd_shoulder)
 The thigh bound is conservative (symmetric, uses last step's knee torque). Simulation model
 only: real torque-speed curve, heating and linkage zero/sign are unmeasured.
+
+Optional reality-gap randomization (all off by default; apply_robust.py turns it on), resampled
+per env at every episode reset:
+    delay_steps     hold each target for k in [0, delay_steps] policy steps (bus/compute latency)
+    strength_range  per env and joint, servo torque x U(1 - s, 1 + s) (unit-to-unit, voltage)
+    offset_range    per env and joint, target + U(-o, o) rad (zero calibration error)
 """
 from __future__ import annotations
 
@@ -71,12 +77,50 @@ class ServoLimitedTrotAction(ResidualTrotAction):
         a = self._asset
         self._si, self._ti, self._ki = leg_indices(list(a.joint_names))
         self._grid = load_grid(cfg.linkage_csv, a.device)
-        self._lim = torch.full((a.num_instances, a.num_joints), cfg.stall, device=a.device)
+        n, j = a.num_instances, a.num_joints
+        self._lim = torch.full((n, j), cfg.stall, device=a.device)
         self._calls = 0
+        self._strength = torch.ones(n, j, device=a.device)
+        self._offset = torch.zeros(n, self.action_dim, device=a.device)
+        self._delay = torch.zeros(n, dtype=torch.long, device=a.device)
+        self._hist = None                       # (delay_steps + 1, n, action_dim), newest first
+        self._fresh = torch.ones(n, dtype=torch.bool, device=a.device)
 
-    def _servo_torque(self, w):
+    def reset(self, env_ids=None):
+        super().reset(env_ids)
+        c, dev = self.cfg, self._asset.device
+        ids = torch.arange(self.num_envs, device=dev) if env_ids is None else torch.as_tensor(env_ids, device=dev)
+        if ids.numel() == 0:
+            return
+        if c.strength_range > 0:
+            self._strength[ids] = 1.0 + c.strength_range * (2 * torch.rand(len(ids), self._strength.shape[1], device=dev) - 1)
+        if c.offset_range > 0:
+            self._offset[ids] = c.offset_range * (2 * torch.rand(len(ids), self.action_dim, device=dev) - 1)
+        if c.delay_steps > 0:
+            self._delay[ids] = torch.randint(0, c.delay_steps + 1, (len(ids),), device=dev)
+        self._fresh[ids] = True
+
+    def process_actions(self, actions):
+        super().process_actions(actions)
         c = self.cfg
-        return c.stall * (1.0 - w.abs() / c.vmax).clamp(min=c.floor)
+        if c.offset_range <= 0 and c.delay_steps <= 0:
+            return
+        p = self._processed_actions + self._offset
+        if c.delay_steps > 0:
+            if self._hist is None:
+                self._hist = p.unsqueeze(0).repeat(c.delay_steps + 1, 1, 1)
+            self._hist = torch.roll(self._hist, 1, dims=0)
+            self._hist[0] = p
+            f = self._fresh
+            if f.any():                         # new episode: no stale targets from the last one
+                self._hist[:, f] = p[f]
+            p = self._hist[self._delay, torch.arange(p.shape[0], device=p.device)]
+        self._fresh[:] = False
+        self._processed_actions = p
+
+    def _servo_torque(self, w, joints):
+        c = self.cfg
+        return c.stall * self._strength[:, joints] * (1.0 - w.abs() / c.vmax).clamp(min=c.floor)
 
     def _update_limits(self):
         c, d = self.cfg, self._asset.data
@@ -85,10 +129,11 @@ class ServoLimitedTrotAction(ResidualTrotAction):
         A, B = lookup(self._grid, q[:, ti], q[:, ki])
         w_knee = A * qd[:, ti] + B * qd[:, ki]
         lim = self._lim
-        lim[:, ki] = B.abs() * self._servo_torque(w_knee)
+        lim[:, ki] = B.abs() * self._servo_torque(w_knee, ki)
         knee_servo = tau[:, ki].abs() / B.abs()
-        lim[:, ti] = (self._servo_torque(qd[:, ti]) - A.abs() * knee_servo).clamp(min=c.floor * c.stall)
-        lim[:, si] = self._servo_torque(qd[:, si])
+        lim[:, ti] = torch.maximum(self._servo_torque(qd[:, ti], ti) - A.abs() * knee_servo,
+                                   c.floor * c.stall * self._strength[:, ti])
+        lim[:, si] = self._servo_torque(qd[:, si], si)
         self._asset.write_joint_effort_limit_to_sim(lim)
         for act in self._asset.actuators.values():  # keep applied_torque estimates consistent
             act.effort_limit[:] = lim[:, act.joint_indices]
@@ -108,6 +153,9 @@ class ServoLimitedTrotActionCfg(ResidualTrotActionCfg):
     vmax: float = 4.71       # rad/s, no-load
     floor: float = 0.15      # fraction of stall kept at/above no-load speed (holding torque)
     update_every: int = 1    # physics steps between limit updates
+    delay_steps: int = 0         # max target delay in policy steps (0 = off)
+    strength_range: float = 0.0  # servo torque x U(1 - s, 1 + s) per env and joint (0 = off)
+    offset_range: float = 0.0    # rad, target offset U(-o, o) per env and joint (0 = off)
 
 
 def servo_torques_l2(env, csv: str = DEFAULT_CSV, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")):
