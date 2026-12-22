@@ -24,6 +24,7 @@ Notes
 """
 
 import argparse
+import math
 import os
 import sys
 
@@ -208,6 +209,11 @@ def main():
     print("model                case      falls  vx_cmd vx_meas  height  tauRMSmax  RMS/rated  tauPeak  sat%   vel@lim%  I_mean  I_p95  trot%  worst joint")
     summary = []
     csv_rows = []
+    track = []  # per case: vy, yaw rate, mean front/rear thigh and knee angle
+    th_f = [i for i, nm in enumerate(names) if nm.endswith("f_thigh")]
+    th_b = [i for i, nm in enumerate(names) if nm.endswith("b_thigh")]
+    kn_f = [i for i, nm in enumerate(names) if nm.endswith("f_shin")]
+    kn_b = [i for i, nm in enumerate(names) if nm.endswith("b_shin")]
     with torch.inference_mode():
         for name, vx, vy, wz in CASES:
             obs = env.get_observations()
@@ -216,6 +222,8 @@ def main():
             falls = 0
             n = 0
             vx_meas, heights = [], []
+            vy_sum = wz_sum = 0.0
+            pose_sum = torch.zeros(4, device=base.device)
             trot = 0.0
             z = lambda: torch.zeros(len(names), device=base.device)  # noqa: E731
             acc = {m: dict(tau_sq=z(), peak=0.0, sat=0.0, vel_lim=0.0, currents=[], j_peak=z(), j_sat=z(),
@@ -231,6 +239,10 @@ def main():
                 n += 1
                 vx_meas.append(float(robot.data.root_lin_vel_b[:, 0].mean()))
                 heights.append(float(robot.data.root_pos_w[:, 2].mean()))
+                vy_sum += float(robot.data.root_lin_vel_b[:, 1].mean())
+                wz_sum += float(robot.data.root_ang_vel_b[:, 2].mean())
+                q = robot.data.joint_pos
+                pose_sum += torch.stack([q[:, th_f].mean(), q[:, th_b].mean(), q[:, kn_f].mean(), q[:, kn_b].mean()])
                 c = sensor.data.net_forces_w[:, feet, :].norm(dim=-1) > 1.0  # lf rb rf lb
                 diag = (c[:, 0] & c[:, 1] & ~c[:, 2] & ~c[:, 3]) | (~c[:, 0] & ~c[:, 1] & c[:, 2] & c[:, 3])
                 trot += float(diag.float().mean())
@@ -252,6 +264,8 @@ def main():
                     a["j_vsq"] += (vel ** 2).mean(dim=0)
                     a["j_vpeak"] = torch.maximum(a["j_vpeak"], vel.max(dim=0).values)
                     a["j_tabs"] += tau.mean(dim=0)
+            pose = (pose_sum / n * 180 / math.pi).tolist()
+            track.append((name, vy, vy_sum / n, wz, wz_sum / n, falls, pose))
             for m, _ in models:
                 a = acc[m]
                 rms = (a["tau_sq"] / n).sqrt()
@@ -280,6 +294,10 @@ def main():
                             vel_at_lim_pct=round(float(a["j_vlim"][idx].mean()) / n * 100, 2),
                             current_group_mean_A=round(float(a["j_tabs"][idx].sum()) / n / args.stall * args.stall_current, 2),
                             worst_joint=names[idx[int(r.argmax())]]))
+    print(f"\n# {args.label}: tracking and posture (mean over {args.num_envs} envs; angles in deg, design stance thigh +20.1 / knee -29.8)")
+    print("case      falls  vy_cmd vy_meas  yaw_cmd yaw_meas  thigh_F thigh_R  knee_F  knee_R")
+    for name, vy, vym, wz, wzm, falls, (tf, tb, kf, kb) in track:
+        print(f"{name:9s} {falls:5d}  {vy:+.2f}   {vym:+.2f}    {wz:+.2f}    {wzm:+.2f}    {tf:+6.1f}  {tb:+6.1f}  {kf:+6.1f}  {kb:+6.1f}", flush=True)
     print("\nfalls = 넘어진 env 수(전체 envs 중). RMS/rated 100% 이상 = 연속 보행 시 과열 위험. "
           "vel@lim% = 관절 속도가 무부하 속도의 95% 이상인 비율(높으면 속도 부족). I = 서보 12개 합계 추정 전류(A). "
           "trot% = 대각선 두 발(lf+rb 또는 rf+lb)만 땅에 닿아 있는 시간 비율(걷는 중 높을수록 트롯에 가까움).")
