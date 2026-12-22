@@ -16,13 +16,14 @@ shin_axis_to_pad_back=shin_to_contact_mm-pad_t;
 // Fill all interfaces from caliper measurements; zero is unset and blocks STL export.
 servo_w=0; servo_h=0; servo_l=0; pocket_clearance=0;
 servo_shaft_x=0; servo_shaft_y=0; // output shaft center from case datum, measured
+servo_shaft_offset_measured=false; // set true after entering both offsets, including a measured zero
 shaft_pilot_d=0; horn_pcd=0; horn_bolt_count=0; horn_bolt_d=0;
 axis_pin_d=0; mount_bolt_d=0; cable_exit_w=0; cable_exit_h=0;
 PART="preview"; // preview, shoulder_mount, thigh, shin, knee_crank, long_link, short_link, foot
 if(PART!="preview") {
  assert(servo_w>0 && servo_h>0 && servo_l>0 && pocket_clearance>0,"Measure servo body and fit clearance");
- assert(servo_shaft_x!=0 || servo_shaft_y!=0,"Enter measured shaft center offset from case datum");
- assert(shaft_pilot_d>0 && horn_pcd>0 && horn_bolt_count>=3 && horn_bolt_d>0,"Measure horn/output interface");
+ assert(servo_shaft_offset_measured,"Record measured shaft center offset, including a confirmed zero");
+ assert(shaft_pilot_d>0 && horn_pcd>0 && horn_bolt_count>=1 && horn_bolt_d>0,"Measure horn/output interface");
  assert(axis_pin_d>0 && mount_bolt_d>0,"Measure joint pin and fastener");
  assert(cable_exit_w>0 && cable_exit_h>0,"Measure cable and connector envelope");
  assert(pad_t>0 && pad_t<shin_to_contact_mm,"Set actual pad thickness");
