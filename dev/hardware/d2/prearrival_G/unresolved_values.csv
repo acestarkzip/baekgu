@@ -1,0 +1,13 @@
+item,current_status,resolve_by,do_not_assume
+D2 structural part mass/COM/inertia,blank / PRELIMINARY,D2 CAD revision + slicer estimates + scale + link frame transforms,original Yertle mass or template placeholder is not final D2 mass
+C018 per-unit mass/inertia with accessories,55 g nominal only,weigh each servo bare and with horn/fasteners/cable separately,do not put same horn mass in both servo and link
+servo attachment owner,parent-link provisional per CSV,inspect actual mount/housing in final assembly,actuator joint name is not necessarily mass owner
+servo spline/horn interface,unmeasured,physical motor/horn inspection,no assumed shaft/hole/PCD
+test jig material/rated load,TBD,load analysis and static proof on separate safe rig,SCAD is concept-only
+fuse and conductor ratings,TBD,"measure current/inrush, choose wire/connectors, voltage drop and thermal test",simulation 10 A peak is not a validated current limit
+3S pack capability,nominal only,"confirm max voltage, discharge rating, chemistry, connector and protection",do not assume 3S meets all C018 loads
+IMU model and transform,TBD,datasheet axis + installed orientation measurement,do not infer axis labels from package silkscreen alone
+computer assembly mass/COM,TBD,weigh board + cooler + storage + mount + DC/DC + cables,bare-board mass is not full assembly
+foot pad loaded contact offset,TBD,measure pad thickness and compression under robot load,134 mm remains contact datum with pad included
+physical stops/cable clearance,TBD,check all D2 range combinations and mirrored legs,do not change simulation link lengths/ranges to force fit
+C3/C4 thermal test duty,TBD,take cycle/duty from validated simulation and define sensor positions,single servo jig does not prove gait endurance

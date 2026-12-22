@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 — D2 pre-arrival package (GPT)
+
+- `dev/hardware/d2/prearrival_G/`: link mass table frame (servo rows 55 g nominal, link values blank), torque/thermal jig concept, zero jig record, power distribution draft, IMU/computer placement. Review: knee servo owner must match the linkage model (dm/dthigh != 0 implies a non-thigh mount); link masses still needed.
+
 ## 2026-12-22 — deploy bridge (no hardware commands)
 
 - `dev/hardware/deploy/`: student policy export (weights, observation layout, parity log), numpy runtime, joint <-> encoder count mapping through the D2 linkage with jig calibration, hardware-free checks. 11 offline tests pass; real parity and hardware NOT_RUN.
