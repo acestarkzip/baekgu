@@ -4,14 +4,20 @@
   setid    give a NEW id to the ONLY servo on a port (writes EEPROM, asks for "yes")
   check    ping both buses, report missing/unexpected IDs and one telemetry row per servo
   monitor  read all 12 at ~10 Hz with torque OFF; on any safety trip, torque OFF on both buses
+  center   make the CURRENT shaft position read 2048 (180 deg) on the servos of one port, without
+           turning the shaft (writes the servo's offset; asks for "yes"; re-reads to verify).
+           Do it BEFORE horns are fitted. Persistence across power-off: verify on hardware.
 
-No motion commands here: moving joints comes later, after human approval of each test.
+No motion commands here (center writes an offset; the shaft does not turn): moving joints comes
+later, after human approval of each test.
 Needs: pip install feetech-servo-sdk   (module: scservo_sdk)
 
 Examples
   python3 baekgu_bus.py setid --port /dev/ttyACM0 --new-id 1
   python3 baekgu_bus.py check --front /dev/ttyACM0 --rear /dev/ttyACM1
   python3 baekgu_bus.py monitor --front /dev/ttyACM0 --rear /dev/ttyACM1 --seconds 60
+  python3 baekgu_bus.py center --port /dev/ttyACM0            # every BAEKGU id found on the port
+  python3 baekgu_bus.py center --port /dev/ttyACM0 --ids 2    # one servo
 """
 import argparse
 import sys
@@ -29,6 +35,10 @@ except ImportError:  # keep --help usable without the SDK
 # STS3215 control table
 ID_ADDR, LOCK = 5, 55                      # EEPROM id, EEPROM lock flag
 TORQUE_ENABLE = 40
+OFS = 31                                   # EEPROM position offset (2 bytes, sign bit 11)
+GOAL_POS, TORQUE_LIMIT = 42, 48
+CALIBRATE_HERE = 128                       # TORQUE_ENABLE value: "current position becomes 2048"
+CENTER, CENTER_TOL = 2048, 3               # Feetech SMS_STS::CalibrationOfs() writes this (see center)
 PRESENT_POS, PRESENT_LOAD = 56, 60
 PRESENT_VOLT, PRESENT_TEMP, PRESENT_CURRENT = 62, 63, 69
 STEPS_PER_DEG = 4096 / 360.0
@@ -64,6 +74,9 @@ class Bus:
 
     def w1(self, i, a, v):
         return self.ph.write1ByteTxRx(self.port, i, a, v)[0] == COMM_SUCCESS
+
+    def w2(self, i, a, v):
+        return self.ph.write2ByteTxRx(self.port, i, a, v)[0] == COMM_SUCCESS
 
     def telemetry(self, i):
         pos, load = self.r2(i, PRESENT_POS), self.r2(i, PRESENT_LOAD)
@@ -107,6 +120,58 @@ def cmd_setid(a):
         print("완료" if ok and bus.ping(a.new_id) else "실패: 전원과 배선을 확인하고 다시 해보세요.")
     finally:
         bus.close()
+
+
+def cmd_center(a):
+    """Feetech's own SMS_STS::CalibrationOfs(ID) is writeByte(ID, TORQUE_ENABLE, 128): the servo
+    stores an offset so that its present position reads 2048. The shaft does not turn. Guards in
+    case the servo briefly enables torque: torque limit 5 % and goal = present position before,
+    goal = 2048 and torque OFF right after."""
+    bus = Bus(a.port)
+    ids = []
+    try:
+        found = [i for i in bus.scan(a.max_id) if 1 <= i <= 12]
+        ids = [int(x) for x in a.ids.split(",")] if a.ids else found
+        missing = [i for i in ids if i not in found]
+        if not ids or missing:
+            ids = [i for i in ids if i in found]
+            sys.exit(f"응답하는 BAEKGU ID: {found}. 요청 {ids} 중 응답 없음: {missing or '-'}")
+        print(f"{bus.name}: 가운데 맞출 서보 {ids}")
+        before = {}
+        for i in ids:
+            pos, ofs = bus.r2(i, PRESENT_POS), bus.r2(i, OFS)
+            if pos is None or ofs is None:
+                sys.exit(f"ID {i}를 읽을 수 없어요.")
+            before[i] = (pos, signed(ofs, 11))
+            print(f"  ID {i:2d}  지금 {pos:4d} ({pos / STEPS_PER_DEG:5.1f}°)  offset {before[i][1]:+5d}")
+        print(f"지금 축 위치를 {CENTER} (180°)로 정해요. 축은 돌지 않아요 (서보 EEPROM의 offset 기록).\n"
+              "혼을 끼우지 않았고 손이 떨어져 있으면 yes 입력:")
+        if input().strip() != "yes":
+            sys.exit("취소했어요.")
+        bad = []
+        for i in ids:
+            bus.torque_off([i])
+            bus.w2(i, TORQUE_LIMIT, 50)
+            bus.w2(i, GOAL_POS, before[i][0])
+            ok = bus.w1(i, TORQUE_ENABLE, CALIBRATE_HERE)
+            time.sleep(0.05)
+            bus.w2(i, GOAL_POS, CENTER)
+            bus.torque_off([i])
+            time.sleep(0.05)
+            pos, ofs = bus.r2(i, PRESENT_POS), bus.r2(i, OFS)
+            good = ok and pos is not None and abs(pos - CENTER) <= CENTER_TOL
+            print(f"  ID {i:2d}  {before[i][0]:4d} → {pos if pos is not None else '----':>4}  "
+                  f"offset {before[i][1]:+5d} → {signed(ofs, 11) if ofs is not None else '----':>5}  "
+                  f"{'OK' if good else '실패'}")
+            if not good:
+                bad.append(i)
+    finally:
+        bus.torque_off(ids)
+        bus.close()
+        print("토크 OFF")
+    if bad:
+        sys.exit(f"실패: {bad}. 전원과 배선을 확인하고 그 ID만 다시 하세요.")
+    print(f"완료: {len(ids)}개 모두 {CENTER}±{CENTER_TOL}. 전원을 껐다 켠 뒤 check로 유지되는지 확인하세요.")
 
 
 def open_buses(a):
@@ -167,9 +232,10 @@ def cmd_monitor(a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("mode", choices=["setid", "check", "monitor"])
+    p.add_argument("mode", choices=["setid", "check", "monitor", "center"])
     p.add_argument("--port", default="/dev/ttyACM0", help="setid: the port with ONE servo")
     p.add_argument("--new-id", type=int)
+    p.add_argument("--ids", help="center: comma-separated ids (default: every BAEKGU id on --port)")
     p.add_argument("--front", default="/dev/ttyACM0")
     p.add_argument("--rear", default="/dev/ttyACM1")
     p.add_argument("--max-id", type=int, default=20)
@@ -179,7 +245,7 @@ def main():
     a = p.parse_args()
     if a.mode == "setid" and a.new_id is None:
         p.error("setid에는 --new-id 가 필요해요")
-    {"setid": cmd_setid, "check": cmd_check, "monitor": cmd_monitor}[a.mode](a)
+    {"setid": cmd_setid, "check": cmd_check, "monitor": cmd_monitor, "center": cmd_center}[a.mode](a)
 
 
 if __name__ == "__main__":
