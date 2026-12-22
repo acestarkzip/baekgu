@@ -20,6 +20,16 @@ per env at every episode reset:
     delay_steps     hold each target for k in [0, delay_steps] policy steps (bus/compute latency)
     strength_range  per env and joint, servo torque x U(1 - s, 1 + s) (unit-to-unit, voltage)
     offset_range    per env and joint, target + U(-o, o) rad (zero calibration error)
+
+Servo motion profile (DRAFT 2026-12-22, off by default; from unloaded hardware measurements,
+dev/tests/servo-arrival/README.md): the STS3215 does not jump to a new goal. After ~0.03 s of pure
+delay it moves along a trapezoid profile: acceleration capped by register 85 (factory 50 ->
+~8.7 rad/s^2; 150 -> ~19.5 rad/s^2 measured on ID 2) and speed capped near 5.0 rad/s (register 84).
+    delay_min_steps     lower end of the per-episode delay (measured ~0.03 s = 1.5 policy steps)
+    accel_limit         rad/s^2 of the internal setpoint (0 = off: the PD sees the raw target)
+    accel_range         per env and joint, accel_limit x U(1 - r, 1 + r)
+    profile_vmax        rad/s cap of the internal setpoint
+The PD then tracks the setpoint, so torque-speed limits above still apply on top.
 """
 from __future__ import annotations
 
@@ -64,6 +74,19 @@ def lookup(grid, qt, qk):
     return A[i, j], B[i, j]
 
 
+def profile_step(sp, spv, target, accel, vmax, dt):
+    """One physics step of a trapezoid setpoint follower (pure torch, unit-tested).
+    Accelerates at <= accel toward target, cruises at <= vmax, brakes so it stops at the target."""
+    e = target - sp
+    v_des = torch.sign(e) * torch.minimum(torch.sqrt(2.0 * accel * e.abs()), torch.full_like(e, vmax))
+    spv = spv + (v_des - spv).clamp(-accel * dt, accel * dt)
+    nxt = sp + spv * dt
+    crossed = (target - nxt) * e <= 0                 # would pass the target this step: land on it
+    nxt = torch.where(crossed, target, nxt)
+    spv = torch.where(crossed, torch.zeros_like(spv), spv)
+    return nxt, spv
+
+
 def leg_indices(names):
     return ([names.index(f"{l}_shoulder") for l in LEGS], [names.index(f"{l}_thigh") for l in LEGS],
             [names.index(f"{l}_shin") for l in LEGS])
@@ -87,6 +110,10 @@ class ServoLimitedTrotAction(ResidualTrotAction):
         self._delay = torch.zeros(n, dtype=torch.long, device=a.device)
         self._hist = None                       # (delay_steps + 1, n, action_dim), newest first
         self._fresh = torch.ones(n, dtype=torch.bool, device=a.device)
+        self._sp = None                         # profile setpoint (n, action_dim), None until first use
+        self._spv = torch.zeros(n, self.action_dim, device=a.device)
+        self._accel = torch.full((n, self.action_dim), max(cfg.accel_limit, 1e-6), device=a.device)
+        self._sp_reset = torch.ones(n, dtype=torch.bool, device=a.device)
 
     def reset(self, env_ids=None):
         super().reset(env_ids)
@@ -99,7 +126,12 @@ class ServoLimitedTrotAction(ResidualTrotAction):
         if c.offset_range > 0:
             self._zero_err[ids] = c.offset_range * (2 * torch.rand(len(ids), self.action_dim, device=dev) - 1)
         if c.delay_steps > 0:
-            self._delay[ids] = torch.randint(0, c.delay_steps + 1, (len(ids),), device=dev)
+            self._delay[ids] = torch.randint(min(c.delay_min_steps, c.delay_steps), c.delay_steps + 1, (len(ids),), device=dev)
+        if c.accel_limit > 0:
+            r = c.accel_range * (2 * torch.rand(len(ids), self.action_dim, device=dev) - 1)
+            self._accel[ids] = c.accel_limit * (1.0 + r)
+            self._spv[ids] = 0.0
+            self._sp_reset[ids] = True
         self._fresh[ids] = True
 
     def process_actions(self, actions):
@@ -144,7 +176,20 @@ class ServoLimitedTrotAction(ResidualTrotAction):
         if self._calls % self.cfg.update_every == 0:
             self._update_limits()
         self._calls += 1
-        super().apply_actions()
+        c = self.cfg
+        if c.accel_limit <= 0:
+            super().apply_actions()
+            return
+        q = self._asset.data.joint_pos[:, self._joint_ids]
+        if self._sp is None:
+            self._sp = q.clone()
+        r = self._sp_reset
+        if r.any():                             # new episode: start the profile where the joints are
+            self._sp[r] = q[r]
+            self._sp_reset[:] = False
+        self._sp, self._spv = profile_step(self._sp, self._spv, self._processed_actions, self._accel,
+                                           c.profile_vmax, self._env.physics_dt)
+        self._asset.set_joint_position_target(self._sp, joint_ids=self._joint_ids)
 
 
 @configclass
@@ -158,6 +203,10 @@ class ServoLimitedTrotActionCfg(ResidualTrotActionCfg):
     delay_steps: int = 0         # max target delay in policy steps (0 = off)
     strength_range: float = 0.0  # servo torque x U(1 - s, 1 + s) per env and joint (0 = off)
     offset_range: float = 0.0    # rad, target offset U(-o, o) per env and joint (0 = off)
+    delay_min_steps: int = 0     # DRAFT: lower end of the delay range (1 = 20 ms; measured ~30 ms)
+    accel_limit: float = 0.0     # DRAFT: rad/s^2 servo setpoint acceleration (0 = off; 8.7 @ reg85=50, 19.5 @ 150)
+    accel_range: float = 0.0     # DRAFT: accel_limit x U(1 - r, 1 + r)
+    profile_vmax: float = 5.0    # DRAFT: rad/s setpoint speed cap (measured 4.9-5.0 unloaded, register 84)
 
 
 def servo_torques_l2(env, csv: str = DEFAULT_CSV, asset_cfg: SceneEntityCfg = SceneEntityCfg("robot")):
