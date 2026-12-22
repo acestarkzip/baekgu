@@ -18,6 +18,7 @@ The shaft does not move: torque is turned off first and left off.
 """
 import argparse
 import sys
+import time
 
 try:
     from scservo_sdk import COMM_SUCCESS, PacketHandler, PortHandler
@@ -46,9 +47,15 @@ def main():
     if not port.openPort() or not port.setBaudRate(a.baud):
         sys.exit(f"포트를 열 수 없어요: {a.port}")
 
-    def r1(addr):
-        v, res, _ = ph.read1ByteTxRx(port, a.id, addr)
-        return v if res == COMM_SUCCESS else None
+    def r1(addr, tries=5):
+        """Read with retries: right after an EEPROM write (2026-12-22, ID 2) the first read of 85
+        failed and 41 read 251, although the new value had taken effect."""
+        for k in range(tries):
+            v, res, _ = ph.read1ByteTxRx(port, a.id, addr)
+            if res == COMM_SUCCESS:
+                return v
+            time.sleep(0.05)
+        return None
 
     def w1(addr, v):
         return ph.write1ByteTxRx(port, a.id, addr, v)[0] == COMM_SUCCESS
@@ -70,6 +77,8 @@ def main():
             sys.exit("취소했어요.")
         ok = w1(TORQUE_ENABLE, 0) and w1(LOCK, 0) and w1(MAX_ACCEL, a.value)
         w1(LOCK, 1)
+        time.sleep(0.2)      # let the servo finish its EEPROM write before reading back
+        port.clearPort()
         after = show(f"ID {a.id} 이후")
         if not ok or after["85 최대 가속도"] != a.value:
             sys.exit(f"실패: 85가 {after['85 최대 가속도']}로 읽혀요 (원하는 값 {a.value}).")
