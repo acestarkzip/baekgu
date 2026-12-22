@@ -47,6 +47,9 @@ parser.add_argument("--student", action="store_true",
                     help="checkpoint is a distilled student (isaac_lab/distill.py): deployable observations only")
 parser.add_argument("--nominal", action="store_true",
                     help="turn off servo-model randomization (delay, strength, offset) from apply_robust.py")
+parser.add_argument("--delay_steps", type=int, default=None, help="override servo-model max delay (policy steps)")
+parser.add_argument("--strength_range", type=float, default=None, help="override servo strength randomization")
+parser.add_argument("--offset_range", type=float, default=None, help="override target offset randomization (rad)")
 parser.add_argument("--extra_mass", type=float, default=None,
                     help="kg added to the base, fixed for every env (URDF total 2.15 kg); default keeps training randomisation")
 AppLauncher.add_app_launcher_args(parser)
@@ -120,6 +123,9 @@ def main():
         for k in ("delay_steps", "strength_range", "offset_range"):
             if hasattr(env_cfg.actions.joint_pos, k):
                 setattr(env_cfg.actions.joint_pos, k, 0)
+    for k in ("delay_steps", "strength_range", "offset_range"):
+        if getattr(args, k) is not None and hasattr(env_cfg.actions.joint_pos, k):
+            setattr(env_cfg.actions.joint_pos, k, getattr(args, k))
     cmd = env_cfg.commands.base_velocity
     cmd.heading_command = False
     cmd.rel_standing_envs = 0.0
