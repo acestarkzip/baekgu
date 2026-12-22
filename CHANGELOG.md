@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-22 — deployable student policy
+
+- Distill stance 4 into a student without base linear velocity, with observation noise, under the D2 servo model (`apply_deploy_student.py`, `eval_walk_load.py --student`). Same walking and servo load as the teacher in simulation (falls 0, moving RMS 108–128% of rated).
+
 ## 2026-12-22 — rename baekgu/ to dev/, clarify inherited-file rule
 
 - Rename the in-repo `baekgu/` folder to `dev/` (it looked like a nested repository); update every link and script path.
