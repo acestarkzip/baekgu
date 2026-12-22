@@ -8,11 +8,11 @@
 
 3. **Pi 전원**: 배선도에 서보 레일과 별도인 Pi 5용 5 V / 5 A DC/DC 분기를 명확히 표기했습니다. 변환기 및 입력 배선/보호 정격은 최종 전장 검토가 필요합니다.
 
-## 링크 질량 값이 아직 비어 있는 이유
+## 링크 질량 예비값 및 적용 제한
 
 요청하신 CAD volume × material density × infill 계산을 D2 링크별로 적용하려면, 먼저 부피를 base_link, 각 *_shoulder, *_thigh, *_shin에 귀속시키고 각 출력 부품의 재료와 슬라이서 구조를 알아야 합니다. 저장소의 mass_E/cad_reference_geometry.csv는 기존 Yertle STEP 및 non-load-bearing B draft에서 뽑은 82개 solid reference이며 urdf_owner=UNASSIGNED입니다. 이는 완성된 D2 load-bearing CAD가 아닙니다. 밀도·벽수/상하단 두께·인필율도 고정되어 있지 않고 CAD global 좌표를 URDF link-local로 변환한 자료도 없습니다. 이 값을 D2 링크 ESTIMATE로 써 넣으면 실제로는 추측을 CAD 추정으로 표시하게 되므로 여전히 공란으로 두었습니다.
 
-추정치를 채우기 위해 필요한 입력은 다음과 같습니다.
+최종 D2 값으로 바꾸기 위해 필요한 입력은 다음과 같습니다.
 
 - D2의 현재 assembly STEP/FCStd와 각 부품의 URDF link owner 또는 링크별 분리 형상
 - 프린트 부품별 재료 밀도와 슬라이서 설정(인필, 벽수, 상·하단 두께, 출력 방향)
