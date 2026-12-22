@@ -27,12 +27,7 @@ There are 2 options for controlling the robot. You can run The python GUI script
 There are a few references to IP addresses in the code. You will have to modify them in the python and the .ino file.  I am working on making this easier.
 <br><br>
 The robot will want to connect to WiFi when it starts.
-The default login details are: <br>
-* SSID : <b>dog-net</b>
-
-* PASSWORD: <b>dognet123</b>
-
-You can change these near the top of the <b>yertle_lib.cpp</b> file.
+There are no default login details. Copy <b>ESP32/firmware/wifi_config.example.h</b> to <b>wifi_config.h</b> in the same folder and set your network name and password there. Git ignores that file, so your password is not published. The firmware does not build without it.
 <br><br>
 
 </p>

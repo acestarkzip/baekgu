@@ -193,7 +193,7 @@ On Debian/Ubuntu, tkinter is a separate system package: `sudo apt install python
 
 You do not need the physical robot to try it. Launch the GUI, press **Start Simulation** to open the PyBullet digital twin, then drive it with the arrow keys.
 
-**Building the firmware:** open `software/ESP32/firmware/firmware.ino` in the Arduino IDE with the ESP32 board package installed, along with the `FaBoPWM_PCA9685` and `MPU9250` libraries. WiFi credentials and IP addresses are set near the top of `yertle_lib.cpp`.
+**Building the firmware:** open `software/ESP32/firmware/firmware.ino` in the Arduino IDE with the ESP32 board package installed, along with the `FaBoPWM_PCA9685` and `MPU9250` libraries. WiFi credentials go in `wifi_config.h` (copy `wifi_config.example.h`); IP addresses are set near the top of `yertle_lib.cpp`.
 
 - - -
 <br>

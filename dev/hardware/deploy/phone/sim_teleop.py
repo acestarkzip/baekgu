@@ -80,7 +80,8 @@ def main():
             roll, pitch = float(torch.atan2(g[1], -g[2])), float(torch.atan2(-g[0], -g[2]))
             q = robot.data.joint_pos[0].tolist()
             tgt = term.processed_actions[0].tolist()
-            state, use, why = sup.step(now=time.monotonic(), roll=roll, pitch=pitch, telemetry={}, q=q,
+            now = time.monotonic()               # simulation state is read right here, so it is fresh
+            state, use, why = sup.step(now=now, sensor_time=now, roll=roll, pitch=pitch, telemetry={}, q=q,
                                        target=tgt, phone_cmd=cmd, phone_time=t_rx, phone_stop=stop)
             src.set_state(state, why, use)
             if state == STOP:

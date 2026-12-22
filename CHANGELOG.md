@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 — supervisor input checks, purchase/gate wording, ignore rules (no hardware run)
+
+- `deploy/supervisor.py`, `sts_bus/safety.py`: NaN, a wrong joint count or stale sensor values now latch STOP (before: stayed RUN); a bad phone command gives STAND (before: NaN became full reverse). `sensor_time` is a new required argument of `Supervisor.step()`. Details in `dev/hardware/deploy/README.md`.
+- `docs/VERIFICATION.md`: servo purchase done is now separate from fit/power approval; G04a/G04b stay BLOCKED.
+- `.gitignore`: servo logs, calibration CSVs, exported policies/checkpoints. ESP32 WiFi name/password moved from `yertle_lib.cpp` to a git-ignored `wifi_config.h`; the old values were upstream defaults and stay in git history.
+
 ## 2026-12-22 — real deployable student (47 inputs) + shoulder-heavy mass check
 
 - Re-distilled from the robust teacher with the fixed obs groups: `yertle_flat_distill/2026-12-22_05-56-13/model_299.pt`. Under randomization: 23 falls over 6 commands (12 forward), servo RMS 72% stop / 93–116% moving, backward -0.12 for -0.20. Nominal: 1 fall. `eval_walk_load.py --shoulder_mass` (133 g per shoulder link, same total, GPT ESTIMATE): 4 falls, 73% / 88–109%. New real-robot candidate; yaw/lateral tracking not yet measured.

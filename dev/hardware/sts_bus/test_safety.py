@@ -35,6 +35,12 @@ class T(unittest.TestCase):
         m = SafetyMonitor(list(ALL))
         self.assertIn("전압", m.update({**{i: ok() for i in ALL}, 8: ok(volt=10.0)}))
 
+    def test_invalid_telemetry_trips(self):
+        nan = float("nan")
+        for bad in (ok(temp=nan), ok(volt=nan), ok(load=nan), ok(temp=None), {"temp": 35, "volt": 12.0}):
+            m = SafetyMonitor(list(ALL))
+            self.assertIn("잘못됨", m.update({**{i: ok() for i in ALL}, 4: bad}), bad)
+
     def test_sustained_load_only(self):
         r = {i: ok() for i in ALL}
         r[9] = ok(load=-90)

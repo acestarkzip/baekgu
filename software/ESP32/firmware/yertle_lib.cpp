@@ -24,9 +24,14 @@ Flags flag;
 String InputDataString;
 
 
-// WiFi settings; change to match your network.
-const char* ssid = "dog-net";
-const char* password = "dognet123";
+// WiFi settings live in wifi_config.h, which git ignores so real credentials are not published.
+#if !__has_include("wifi_config.h")
+#error "Copy wifi_config.example.h to wifi_config.h and set your WiFi name and password"
+#endif
+#include "wifi_config.h"
+
+const char* ssid = WIFI_SSID;
+const char* password = WIFI_PASSWORD;
 
 unsigned int localUdpPort = 1234;  //  port to listen on
 

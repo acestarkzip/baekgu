@@ -7,6 +7,7 @@
 원본 기준선 9d04e2d2c1da07d5845807bd36b242b1d0eff843: 초기화 이전 122 tree entries, 98 blobs, 22 STL 및 원본 tag v1.0.0/MIT 일치가 기존 기록에 남아 있다. 이번 문서 수정 전 main ed547217d0bffb193897b0ca6a779e78000447b5. 원형 코드/파일 보존은 Git 검증이며 runtime 검증은 아니다. 원본 README의 실험은 upstream evidence. BAEKGU 자체 USD 생성, ROS 실행, 학습, 조립, 보행, 군집, LeRobot은 이 문서 개정에서 시험하지 않았다. Go2 환경 실습도 별개이다.
 
 2026-12-21 서보 후보 평가(STS3215-C018 선택, 시뮬레이션 근거만, 실물 NOT_RUN): [dev/tests/servo-c018](../dev/tests/servo-c018/README.md). 유통사 샘플 판매 불가로 G04a 샘플 단계 없이 일괄 구매 결정; G04a/G04b 상태는 변경하지 않음.
+2026-12-22 구매와 승인 구분: C018 12개, 드라이버 보드 2개, 시험용 12V 5A 어댑터 2개, USB 케이블 2개는 2026-12-21 구매함 ([구매 내역](../dev/hardware/README.md)). 구매는 관문 통과가 아니며, 장착(fit)·전원 안전 검토·승인은 아직 없어 G04a/G04b는 BLOCKED 유지.
 2026-12-21 C018 보행(수정 1~5차, 트롯 1~5단계, PhysX 반복 4/0 원인 확인 후 재학습)과 출력물 사전 점검(시뮬레이션/형상 분석만, 실물 NOT_RUN): [dev/tests/gait-c018](../dev/tests/gait-c018/README.md). 대표 수치는 그 문서의 "현재 결과" 표에만 둔다. 게이트 상태 변경 없음.
 2026-12-21 재현성 점검표(G11 준비 목록, 빠진 항목과 다음 조치): [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 
@@ -20,8 +21,8 @@
 | G01 | URDF 12/12 actuated joints 이름/축/limit/mesh 매핑; 누락 mesh 0; USD import 오류 0; mass/inertia 유효성; 10회 × 30초 안정 자세, 낙상/NaN/비의도 충돌 0, roll/pitch RMS ≤5° (평지) | NOT_RUN |
 | G02 | ROS 2 12/12 관절 명령 매핑 및 invalid/NaN/limit rejection 100%; 10분 통신에서 20Hz 명령 nominal, loop latency p95 ≤50ms (측정 가능한 동일 시계), drop <1%; rosbag record/replay simulator-only, TF 중복/순환 0; stale/deadman 10/10 안전 전환 | NOT_RUN |
 | G03 | RL smoke 1–16 env, 100 iterations NaN/inf 0; 이후 3 독립 seed, 각 5 command cases (stop/forward/backward/left/right) × 20 episodes × 10s, 300 episodes 전체; 안정 성공 ≥90%, hard-limit violations 0, vx RMSE ≤0.10 m/s, yaw-rate RMSE ≤0.30 rad/s; 명령별 결과 공개 | NOT_RUN |
-| G04a | 샘플별 모델/치수/정격/공급 증거 100%, 무전원 fit 시험 계획과 개별 예산 승인; 전기 시험은 별도 전원 안전 검토 필요 | BLOCKED: 샘플 구매 미승인 |
-| G04 (G04b) | KR BOM 필수 부품 100% 수량/재고/모델/정격/치수/조달 증거, 샘플 fit pass; 전원 worst-case/peak current 검토, 정격 이내 및 검토된 여유율, 보호/충전/배선 승인; 미해결 critical 0 | BLOCKED: 전체 구매 보류 |
+| G04a | 샘플별 모델/치수/정격/공급 증거 100%, 무전원 fit 시험 계획과 개별 예산 승인; 전기 시험은 별도 전원 안전 검토 필요 | BLOCKED: 구매는 완료(샘플 단계 없이 C018 12개); 실물 치수·무전원 fit·전원 안전 검토 미완료 |
+| G04 (G04b) | KR BOM 필수 부품 100% 수량/재고/모델/정격/치수/조달 증거, 샘플 fit pass; 전원 worst-case/peak current 검토, 정격 이내 및 검토된 여유율, 보호/충전/배선 승인; 미해결 critical 0 | BLOCKED: 서보·보드·시험용 전원만 구매 완료; fit, 보행용 배터리·전원 분배·보호 설계 및 승인 미완료 |
 | G05 | 단일 서보→다리→전체: 12/12 방향/오프셋/범위/센서 provenance, 측정 도구로 각도 교정 목표 ≤5° MAE; 각 단계 10/10 동작, 정지 10/10, 10회 × 30초 지지된 자세; 승인된 전압·전류·온도 한계 초과 0, 기초 저속 보행 5/5 감독 시험 | BLOCKED G04 |
 | G06 | 측정 가능한 관측 schema 100% 확인; unavailable/estimated 표시; export parity ≥1000 sampled observations max abs action diff ≤1e-4 (같은 precision/normalization); calibrated sim vs bench joint-step RMSE ≤5° 초기 목표; 지지된 시험 통과 후 평지 직진 1m 10회 중 ≥9 성공, 90° 회전 10회 중 ≥9 성공 (±15°), 낙상·한계 초과·비의도 재가동 0; 정지 fault 10/10 | BLOCKED G02/G03/G05 |
 | G07 | 데이터 MVP 50 episodes 목표, usable timestamp/state/action 100%, 누출 0, train/val/test episode split 70/15/15 근사, 최소 3 seed 비교 RL-only/IL-only/hybrid, held-out ≥20 episodes/case, 성공률 ≥80% 및 실패 공개; 실제 학습 및 실물 적용은 별도 구분 | NOT_RUN 가상; 실물 BLOCKED |
