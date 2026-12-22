@@ -105,4 +105,17 @@ SERVOS[4]["raw"] = 1000
 SERVOS[4]["ofs"] = 0
 assert run(["--ids", "4"]) in (0, None) and (SERVOS[4]["raw"] - SERVOS[4]["ofs"]) % 4096 == 2048
 PacketHandler.write1ByteTxRx = _w
+# SDK IndexError (empty success reply) on reads right after the write, as on ID 6
+_r = PacketHandler.read2ByteTxRx
+CALLS = {"n": 0}
+def empty_reply(self, port, i, a):
+    if i == 6 and SERVOS[6]["ofs"] != 0 and CALLS["n"] < 3:
+        CALLS["n"] += 1
+        raise IndexError("list index out of range")
+    return _r(self, port, i, a)
+PacketHandler.read2ByteTxRx = empty_reply
+SERVOS[6]["ofs"] = 0
+assert run(["--ids", "6"]) in (0, None), "retries must survive IndexError"
+assert SERVOS[6]["torque"] == 0
+PacketHandler.read2ByteTxRx = _r
 print("center tests: OK")

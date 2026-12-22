@@ -30,11 +30,17 @@ class Bus:
             sys.exit(f"보드레이트 설정 실패: {baud}")
 
     def r1(self, i, a):
-        v, res, err = self.ph.read1ByteTxRx(self.port, i, a)
+        try:
+            v, res, err = self.ph.read1ByteTxRx(self.port, i, a)
+        except (IndexError, TypeError, ValueError):  # empty "success" reply (seen 2026-12-22)
+            return None
         return v if res == COMM_SUCCESS else None
 
     def r2(self, i, a):
-        v, res, err = self.ph.read2ByteTxRx(self.port, i, a)
+        try:
+            v, res, err = self.ph.read2ByteTxRx(self.port, i, a)
+        except (IndexError, TypeError, ValueError):  # empty "success" reply (seen 2026-12-22)
+            return None
         return v if res == COMM_SUCCESS else None
 
     def w1(self, i, a, v):
@@ -59,7 +65,10 @@ def fmt(t):
 def cmd_scan(bus, a):
     found = []
     for i in range(0, a.max_id + 1):
-        model, res, err = bus.ph.ping(bus.port, i)
+        try:
+            model, res, err = bus.ph.ping(bus.port, i)
+        except (IndexError, TypeError, ValueError):
+            continue
         if res == COMM_SUCCESS:
             found.append(i)
             print(f"ID {i}: 응답함 (model {model})")
