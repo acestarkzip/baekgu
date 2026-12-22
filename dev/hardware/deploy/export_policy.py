@@ -98,15 +98,21 @@ def main():
                        "clip": None if t.clip is None else list(t.clip)} for n, d, t in zip(names, dims, tcfgs)],
         "obs_joint_names": list(robot.data.joint_names),
         "action_joint_names": list(term._joint_names),
-        "default_joint_pos": robot.data.default_joint_pos[0, jids].cpu().numpy().tolist(),
+        # the action term's own offset (can differ from the articulation default pose that the
+        # joint_pos observation is relative to; 2026-12-22 parity found a 0.35 rad thigh gap)
+        "default_joint_pos": (term._offset[0].cpu().numpy().tolist() if torch.is_tensor(term._offset)
+                              else [float(term._offset)] * len(term._joint_names)),
         "obs_default_joint_pos": robot.data.default_joint_pos[0].cpu().numpy().tolist(),
         "action_scale": float(term.cfg.scale),
+        "articulation_default_joint_pos": robot.data.default_joint_pos[0, jids].cpu().numpy().tolist(),
         "raw_limit": float(term.cfg.raw_limit),
         "clip": clip,
         "trot": {"period": float(term.cfg.period), "thigh_swing": gp.THIGH_SWING, "shin_lift": gp.SHIN_LIFT,
                  "stand_cmd": gp.STAND_CMD, "legs": gp.REF_LEGS, "max_amp": 0.25},
     }
     json.dump(meta, open(os.path.join(args.out, "policy.json"), "w"), indent=1)
+    print("OFFSETS action", np.round(meta["default_joint_pos"], 3).tolist(),
+          "| articulation default", np.round(meta["articulation_default_joint_pos"], 3).tolist(), flush=True)
 
     # --- parity rollout ---
     rec = {k: [] for k in ("ang_vel", "gravity", "command", "q", "qd", "prev_action", "t", "obs", "raw", "target")}
