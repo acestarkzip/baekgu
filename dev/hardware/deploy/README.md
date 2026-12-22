@@ -47,4 +47,16 @@ python3 dev/hardware/deploy/dry_run.py range --policy /tmp/baekgu_policy --fake-
 
 영점·부호 기록: [sts_bus/capture_zero.py](../sts_bus/capture_zero.py) (토크 OFF, 읽기만)가 `servo_map.py`용 보정 CSV를 만든다.
 
+### 휴대폰으로 시뮬레이션 조종 (2026-12-22, 화면 녹화에서 발췌)
+
+![휴대폰 조종 시뮬레이션](phone/media/sim_teleop_2026-12-22.gif)
+
+왼쪽 Isaac Sim, 오른쪽 휴대폰 조종 화면(같은 노트북에서 브라우저로 연 phone_server 페이지). 14초 발췌: 조이스틱 전진 0.29 m/s → 회전. 원본 88초 녹화, 8 fps로 줄임.
+
+![전진, 옆걸음, 회전, 정지 버튼](phone/media/sim_teleop_states_2026-12-22.jpg)
+
+전진 0.29 m/s / 옆걸음 0.15 m/s / 회전 0.80 rad/s / 정지 버튼(래치, "휴대폰 정지 버튼").
+
+주의: 화면 속 정책은 `yertle_flat_distill/2026-12-22_02-44-43` (실물 오차 학습 학생). 이후 이 정책이 몸통 이동 속도를 입력으로 보고 있었고(학습 설정 오류) 거의 편 다리 자세였음이 밝혀졌다 ([정정](../../tests/gait-c018/README.md), 위 "실제 학생 정책 일치 검사"). 휴대폰 → 감시기 → 정책 경로가 동작한다는 근거로만 쓰고, 실물용 정책의 보행 근거로 쓰지 않는다. 시뮬레이션 결과이며 실물 아님.
+
 남은 것: IMU 입력(각속도, 중력 방향), 서보 읽기/쓰기 루프(승인 후). 휴대폰 화면은 `python3 phone/phone_server.py`로 지금도 열어 볼 수 있다 (명령만 출력, 로봇 연결 없음). [phone/sim_teleop.py](phone/sim_teleop.py)는 같은 경로(휴대폰 → 감시기 → 정책)로 Isaac Lab GUI의 학생 정책을 조종한다 (시뮬레이션에서만 STOP 3초 뒤 자동 리셋). 2026-12-22 노트북 실행 확인: 실물 오차 학습 학생 정책으로 전진·옆걸음·회전·정지 버튼(래치, "휴대폰 정지 버튼" 표시) 동작, 6초 간격 프레임에서는 감시기의 기울기·추종 오차 정지가 보이지 않음 (화면 녹화 88초, 수치 로그 NOT_CAPTURED). 감시기 문턱값(기울기, 추종 오차)은 예비값: `dry_run.py parity`가 시뮬레이션 추종 오차를 출력하니 그 값으로 확인 후 조정.
