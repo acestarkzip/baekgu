@@ -81,7 +81,9 @@ class ServoLimitedTrotAction(ResidualTrotAction):
         self._lim = torch.full((n, j), cfg.stall, device=a.device)
         self._calls = 0
         self._strength = torch.ones(n, j, device=a.device)
-        self._offset = torch.zeros(n, self.action_dim, device=a.device)
+        # NOT self._offset: that is JointAction's stance offset (use_default_offset / offset). Overwriting it
+        # (bug until 2026-12-22) made the stance 0 and added the zero error twice.
+        self._zero_err = torch.zeros(n, self.action_dim, device=a.device)
         self._delay = torch.zeros(n, dtype=torch.long, device=a.device)
         self._hist = None                       # (delay_steps + 1, n, action_dim), newest first
         self._fresh = torch.ones(n, dtype=torch.bool, device=a.device)
@@ -95,7 +97,7 @@ class ServoLimitedTrotAction(ResidualTrotAction):
         if c.strength_range > 0:
             self._strength[ids] = 1.0 + c.strength_range * (2 * torch.rand(len(ids), self._strength.shape[1], device=dev) - 1)
         if c.offset_range > 0:
-            self._offset[ids] = c.offset_range * (2 * torch.rand(len(ids), self.action_dim, device=dev) - 1)
+            self._zero_err[ids] = c.offset_range * (2 * torch.rand(len(ids), self.action_dim, device=dev) - 1)
         if c.delay_steps > 0:
             self._delay[ids] = torch.randint(0, c.delay_steps + 1, (len(ids),), device=dev)
         self._fresh[ids] = True
@@ -105,7 +107,7 @@ class ServoLimitedTrotAction(ResidualTrotAction):
         c = self.cfg
         if c.offset_range <= 0 and c.delay_steps <= 0:
             return
-        p = self._processed_actions + self._offset
+        p = self._processed_actions + self._zero_err
         if c.delay_steps > 0:
             if self._hist is None:
                 self._hist = p.unsqueeze(0).repeat(c.delay_steps + 1, 1, 1)
