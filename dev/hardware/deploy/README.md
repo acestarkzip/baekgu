@@ -31,4 +31,4 @@ python3 dev/hardware/deploy/dry_run.py range --policy /tmp/baekgu_policy --fake-
 
 영점·부호 기록: [sts_bus/capture_zero.py](../sts_bus/capture_zero.py) (토크 OFF, 읽기만)가 `servo_map.py`용 보정 CSV를 만든다.
 
-남은 것: IMU 입력(각속도, 중력 방향), 서보 읽기/쓰기 루프(승인 후). 휴대폰 화면은 `python3 phone/phone_server.py`로 지금도 열어 볼 수 있다 (명령만 출력, 로봇 연결 없음). [phone/sim_teleop.py](phone/sim_teleop.py)는 같은 경로(휴대폰 → 감시기 → 정책)로 Isaac Lab GUI의 학생 정책을 조종한다 (시뮬레이션에서만 STOP 3초 뒤 자동 리셋). 2026-12-22 노트북 실행 확인: 실물 오차 학습 학생 정책으로 전진·옆걸음·회전·정지 버튼(래치, "휴대폰 정지 버튼" 표시) 동작, 감시기의 기울기·추종 오차 정지는 이 조작 동안 발생하지 않음 (화면 녹화 88초, 수치 로그 NOT_CAPTURED). 감시기 문턱값(기울기, 추종 오차)은 예비값: `dry_run.py parity`가 시뮬레이션 추종 오차를 출력하니 그 값으로 확인 후 조정.
+남은 것: IMU 입력(각속도, 중력 방향), 서보 읽기/쓰기 루프(승인 후). 휴대폰 화면은 `python3 phone/phone_server.py`로 지금도 열어 볼 수 있다 (명령만 출력, 로봇 연결 없음). [phone/sim_teleop.py](phone/sim_teleop.py)는 같은 경로(휴대폰 → 감시기 → 정책)로 Isaac Lab GUI의 학생 정책을 조종한다 (시뮬레이션에서만 STOP 3초 뒤 자동 리셋). 2026-12-22 노트북 실행 확인: 실물 오차 학습 학생 정책으로 전진·옆걸음·회전·정지 버튼(래치, "휴대폰 정지 버튼" 표시) 동작, 6초 간격 프레임에서는 감시기의 기울기·추종 오차 정지가 보이지 않음 (화면 녹화 88초, 수치 로그 NOT_CAPTURED). 감시기 문턱값(기울기, 추종 오차)은 예비값: `dry_run.py parity`가 시뮬레이션 추종 오차를 출력하니 그 값으로 확인 후 조정.
