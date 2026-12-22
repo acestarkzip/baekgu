@@ -38,3 +38,15 @@ python3 sts_char.py hold  --id 3 --seconds 600 --torque-limit 1000 --label C4_kn
 안전 정지: 온도 60 °C 이상, 전압 10.5~12.8 V 밖, 3회 연속 읽기 실패, 위치가 시작점 ±(각도 + 10°) 밖 (`log` 제외). CSV는 `sts_char_logs/`에 저장된다. 요약의 속도는 위치 미분(10 ms 창) 기준이고, 순간 최대보다 95% 값(`vel_p95_rad_s`)을 대표값으로 쓴다.
 
 기록: 각 단계 결과(ID, 전압, 온도, 이상 유무)를 dev/tests/ 아래 날짜별로 남긴다. 결과 없이 PASS로 적지 않는다.
+
+## 영점 보정 기록 (capture_zero.py, 2026-12-22)
+
+토크 OFF, 읽기만 한다. 다리를 영점 지그(어깨 0, 허벅지 0.35, 무릎 -0.52 rad)에 고정하고 `zero`로 12개 엔코더 값을 2초간 읽어 흔들림(4 counts 이내)을 확인한 뒤 저장. `sign`은 손으로 관절을 + 방향으로 조금 움직여 부호를 기록 (기어 서보를 손으로 돌려도 되는지 공급사 안내 확인, 천천히 작은 각도). 결과 CSV는 [deploy/servo_map.py](../deploy/servo_map.py)가 그대로 읽는다. 흔들린 관절은 값을 지우고 다시 하라고 알려 준다.
+
+```
+python3 capture_zero.py zero --front /dev/ttyACM0 --rear /dev/ttyACM1 --out calibration.csv
+python3 capture_zero.py sign --front /dev/ttyACM0 --rear /dev/ttyACM1 --out calibration.csv
+python3 capture_zero.py show --out calibration.csv
+```
+시험: `python3 test_capture_zero.py` (가짜 읽기, 4개 통과). 실물: NOT_RUN.
+

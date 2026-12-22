@@ -31,6 +31,9 @@ def cmd_parity(a):
         eo = max(eo, float(np.abs(o - r["obs"][i]).max()))
         er = max(er, float(np.abs(pol.mlp(r["obs"][i]) - r["raw"][i]).max()))
         et = max(et, float(np.abs(pol.targets(r["raw"][i], r["t"][i], r["command"][i]) - r["target"][i]).max()))
+    trk = np.abs(r["q"][1:] - r["target"][:-1]).max(axis=1)   # joint vs previous step's target
+    print(f"tracking |q - target| in sim: median {np.median(trk):.3f}, p99 {np.percentile(trk, 99):.3f}, "
+          f"max {trk.max():.3f} rad (supervisor stops at 0.5 rad held 0.3 s; includes episode resets)")
     ok = eo < 1e-4 and er < 1e-3 and et < 1e-4
     print(f"steps {len(r['t'])}: max |obs diff| {eo:.2e}, |raw diff| {er:.2e}, |target diff| {et:.2e} rad")
     print("PARITY_OK" if ok else "PARITY_FAIL")

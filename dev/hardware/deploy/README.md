@@ -8,7 +8,8 @@
 | [policy_runtime.py](policy_runtime.py) | numpy만으로 관측 구성, MLP, 잔차 트롯 목표 계산 (torch·Isaac 불필요) | 로봇 제어 컴퓨터 |
 | [servo_map.py](servo_map.py) | 관절 각도 ↔ 엔코더 카운트. 무릎은 D2 링크 표로 변환·역변환. 영점 지그 보정값이 비어 있으면 거부 | 로봇 제어 컴퓨터 |
 | [dry_run.py](dry_run.py) | `parity`: 시뮬레이션과 numpy 결과 비교. `range`: 모든 목표를 카운트로 바꿔 링크 표·카운트 범위 확인 | 어디서나 |
-| [test_deploy.py](test_deploy.py) | 오프라인 시험 11개 | 어디서나 |
+| [supervisor.py](supervisor.py) | 보행 루프 안전 감시: RUN / STAND(휴대폰 신호 끊김, 명령 0으로 제자리 서기) / STOP(래치, 토크 OFF: 서보 통신·온도·전압·부하, 기울기 0.6 rad, 관절 추종 오차 0.5 rad 0.3 s, 루프 지연, 휴대폰 정지 버튼). 명령은 첫 시연 범위(vx -0.2~0.3, vy ±0.15, wz ±0.8)로 제한, 가속 제한 | 로봇 제어 컴퓨터 |
+| [test_deploy.py](test_deploy.py), [test_supervisor.py](test_supervisor.py) | 오프라인 시험 11개 + 6개 | 어디서나 |
 
 ```
 # 노트북 (repo 루트)
@@ -27,4 +28,6 @@ python3 dev/hardware/deploy/dry_run.py range --policy /tmp/baekgu_policy --fake-
 4. 개선: 시뮬레이션 함수(관측, `ResidualTrotAction`, `_ref_offsets`)를 numpy로 옮기고, 입력 순서·관절 순서는 내보낸 `policy.json`에서 읽어 맞춤. `parity.npz`로 시뮬레이션과 같은 값을 내는지 검사.
 5. 결과: 오프라인 시험 11개 통과 (가짜 정책·가짜 보정 사용; 기준 궤적, 관측 배치, 클립, D2 왕복 변환 오차 < 0.006 rad, 빈 보정·표 밖 자세·카운트 범위 초과 거부). 실제 학생 정책 parity: NOT_RUN (노트북에서 export 필요). 실물 시험: NOT_RUN.
 
-남은 것: 영점·부호 실측 후 보정 CSV, IMU 입력(각속도, 중력 방향), 서보 읽기/쓰기 루프와 안전 정지(승인 후), 휴대폰 명령 입력.
+영점·부호 기록: [sts_bus/capture_zero.py](../sts_bus/capture_zero.py) (토크 OFF, 읽기만)가 `servo_map.py`용 보정 CSV를 만든다.
+
+남은 것: IMU 입력(각속도, 중력 방향), 서보 읽기/쓰기 루프(승인 후), 휴대폰 명령 입력. 감시기 문턱값(기울기, 추종 오차)은 예비값: `dry_run.py parity`가 시뮬레이션 추종 오차를 출력하니 그 값으로 확인 후 조정.
