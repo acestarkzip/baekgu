@@ -1,33 +1,19 @@
-item,parameter,unit,how_to_measure,status,measured_value,notes
-servo,body_width_mm,mm,caliper across case at pocket datum,REQUIRED,,
-servo,body_length_mm,mm,caliper case length excluding harness,REQUIRED,,
-servo,body_height_mm,mm,caliper thickness at pocket datum,REQUIRED,,
-servo,shaft_offset_x_mm,mm,case datum to output shaft center,REQUIRED,,
-servo,shaft_offset_y_mm,mm,case datum to output shaft center,REQUIRED,,
-servo,output_pilot_diameter_mm,mm,measure output bearing or pilot,REQUIRED,,
-servo,horn_pcd_mm,mm,measure center circle of horn mounting holes,REQUIRED,,
-servo,horn_bolt_count,count,count mounting holes,REQUIRED,,
-servo,horn_bolt_diameter_mm,mm,measure horn hole or fastener,REQUIRED,,
-servo,horn_spline_profile,text,photo and dimensions,record spline shape orientation and screw,REQUIRED,,
-servo,mount_ear_pattern,text,mm,verify ears and hole centers; envelope alone is insufficient,REQUIRED,,
-servo,cable_exit_w_mm,mm,connector maximum width,REQUIRED,,
-servo,cable_exit_h_mm,mm,connector maximum height,REQUIRED,,
-servo,cable_outer_diameter_mm,mm,measure cable bundle OD,REQUIRED,,
-joint,axis_pin_diameter_mm,mm,measure pin or shoulder bolt and bearing fit,REQUIRED,,
-joint,mount_bolt_diameter_mm,mm,measure selected fastener,REQUIRED,,
-foot,pad_free_thickness_mm,mm,uncompressed pad,REQUIRED,,
-foot,pad_loaded_thickness_mm,mm,under expected per-foot load,REQUIRED,,
-foot,contact_datum_mm,mm,confirm pad outer face leaves 134 mm from K,REQUIRED,,
-servo,role_and_serials,text,record serial/model for shoulder thigh and knee units,REQUIRED,,
-servo,case_outer_dims_C018,mm,measure actual case only; BrainUs nominal 45.2x24.7x35 is reference,REQUIRED,,
-servo,reference_STEP_bbox,mm,STS3215_03a reference BREP is 45.4x24.8x39.6 overall and may include output features; do not treat as actual C018 case,REFERENCE_ONLY,,
-servo,case_roll_T_deg,deg,record measured/selected body roll for thigh motor at T,REQUIRED,,
-servo,case_roll_S_deg,deg,record measured/selected body roll for knee motor at S,REQUIRED,,
-servo,horn_clocking_T_deg,deg,record horn spline index at stance for thigh servo,REQUIRED,,
-servo,horn_clocking_S_deg,deg,record horn spline index at stance for knee servo,REQUIRED,,
-linkage,T_to_S_axis_centers,mm,D2 planar reference T=(0,0) S=(-20,-20) gives 28.284 mm; verify actual 3D mounting datum,REFERENCE_ONLY,,
-linkage,S_to_C_crank_mm,mm,D2 nominal pin-center length 33.9865 mm,LOCKED_REFERENCE,,
-linkage,B_to_C_link_mm,mm,D2 nominal pin-center length 36.34238 mm,LOCKED_REFERENCE,,
-linkage,A_to_P_link_mm,mm,D2 nominal pin-center length 126.76028 mm,LOCKED_REFERENCE,,
-linkage,K_to_P_crank_mm,mm,D2 nominal pin-center length 32.67393 mm,LOCKED_REFERENCE,,
-linkage,axis_transverse_offsets_mm,mm,measure all pivots along URDF transverse axis and from shoulder carrier datum,REQUIRED,,
+item,parameter,unit,method_or_source,status,default_or_reference,final_value,notes
+fit_tune,FIT_CLEARANCE_MM,mm_per_side,Select the coupon label that fits the horn by hand without force,SET_AFTER_PRINT,0.20,,"C010=0.10; C020=0.20; C030=0.30"
+fit_tune,SERVO_AXIS_FROM_CASE_END_MM,mm,Use the orthogonal side photo with near case end and output axis visible,SET_AFTER_PRINT,10.2,,"Default from SO-ARM100 STEP; drawing 12.5 mm is interpreted centerline-to-axis"
+print_check,horn_coupon_label,text,Record the best fitting marked coupon,OBSERVE,,,"Do not hammer or force the horn"
+print_check,Gauge_0_case_fit,text,Check body insertion by hand,OBSERVE,,,"Print unscaled at 100%; does not establish cable clearance"
+photo,side_photo_horn_installed,text,Photo perpendicular to servo side,RECORD,,,"Show near case end, output axis, and installed horn in the same view"
+reference,servo_model,text,FEETECH ST-3215-C018 product specification,LOCKED,ST-3215-C018,,"12V 1:345 option"
+reference,case_envelope_mm,mm,FEETECH C018 specification,LOCKED,45.2 x 24.7 x 35,,"Nominal body envelope"
+reference,servo_mass_g,g,FEETECH C018 specification,REFERENCE,55 +/- 1,,"Nominal bare-servo mass"
+reference,output_spline,text,FEETECH C018 specification,LOCKED,25T / OD5.9 mm,,"Output shaft reference"
+reference,output_axis_from_case_center_mm,mm,FEETECH C018 drawing and SO-ARM100 STEP,INTERPRETED,12.5,,"Drawing 12.5 mm interpreted from body longitudinal centerline"
+reference,output_axis_from_near_end_mm,mm,SO-ARM100 STS3215_03a STEP,REFERENCE,10.2,,"Starting value used by SERVO_AXIS_FROM_CASE_END_MM"
+reference,horn_geometry,text,v0.3 accepted coupon reference geometry,LOCKED,"Ø19.95 seat; 4 holes on 14 mm circle; Ø9 center register",,"Coupon fit clearance remains tunable"
+reference,D2_thigh_length_mm,mm,URDF/D2 locked baseline,LOCKED,130,,"Do not change"
+reference,D2_shin_contact_length_mm,mm,URDF/D2 locked baseline,LOCKED,134,,"Loaded contact point including pad"
+structural_gate,axis_pin_diameter_mm,mm,Engineering design value,OPEN,,,"Not a post-print servo-fit tuning value"
+structural_gate,mount_fastener_selection,text,Engineering design value,OPEN,,,"Ensure horn screw cannot touch servo case; free protrusion toward case <=0.5 mm"
+structural_gate,cable_exit_and_strain_relief,text,Engineering layout value,OPEN,,,"Verify full-range path after 3D assembly is defined"
+structural_gate,mechanical_stop_faces,text,Engineering design value,OPEN,,,"Bear between structural links outside allowed joint range"
