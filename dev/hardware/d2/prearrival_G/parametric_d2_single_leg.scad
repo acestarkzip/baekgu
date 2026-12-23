@@ -15,30 +15,41 @@ knee_stop_max_rad=knee_max_rad+stop_margin_rad;
 plate_t=5; plate_w=18; link_w=12; edge_margin=5;
 cable_d=4; cable_clearance=1.5; pad_t=3;
 shin_axis_to_pad_back=shin_to_contact_mm-pad_t;
-// C018 baseline and the only two post-coupon fit values to tune.
-// FIT_CLEARANCE_MM is per-side radial clearance; 0.20 matches coupon C020.
-FIT_CLEARANCE_MM=0.20;
-// From the near short case end face to output-axis center. STEP baseline; confirm by side photo.
+// Separate fit controls. HORN comes from coupon C010/C020/C030;
+// BODY comes from the printed SO-ARM100 Gauge_0 fit. Positive body clearance
+// expands each side of the STEP pocket; negative clearance reduces it.
+HORN_FIT_CLEARANCE_MM=0.20; // per-side; default matches coupon C020
+BODY_POCKET_CLEARANCE_MM=0.00; // per-side signed adjustment; pending Gauge_0 result
+BODY_POCKET_CLEARANCE_CONFIRMED=false; // set true only after recording Gauge_0 fit
+// Near short case end face to output-axis center; STEP baseline.
 SERVO_AXIS_FROM_CASE_END_MM=10.2;
-// Fixed FEETECH C018 nominal case envelope; reference values, not tuning controls.
-servo_w=24.7; servo_h=35; servo_l=45.2;
-// C018 output shaft and v0.3 accepted SO-ARM100 horn reference geometry.
+// Fixed motor-seat envelope from SO-ARM100 Motor_holder_SO101_Base/Wrist STEP.
+BODY_POCKET_REF_L_MM=45.4; BODY_POCKET_REF_W_MM=24.6; BODY_POCKET_REF_H_MM=35.5;
+body_pocket_l_mm=BODY_POCKET_REF_L_MM+2*BODY_POCKET_CLEARANCE_MM;
+body_pocket_w_mm=BODY_POCKET_REF_W_MM+2*BODY_POCKET_CLEARANCE_MM;
+body_pocket_h_mm=BODY_POCKET_REF_H_MM+2*BODY_POCKET_CLEARANCE_MM;
+servo_axis_from_case_center_mm=BODY_POCKET_REF_L_MM/2-SERVO_AXIS_FROM_CASE_END_MM; // 12.5 mm at default
+// Fixed C018/output horn reference values; not printer-fit controls.
+C018_CASE_L_MM=45.2; C018_CASE_W_MM=24.7; C018_CASE_H_MM=35;
 shaft_pilot_d=5.9; horn_pcd=14; horn_bolt_count=4; horn_bolt_d=3;
-pocket_clearance=FIT_CLEARANCE_MM;
-servo_axis_from_case_center_mm=servo_l/2-SERVO_AXIS_FROM_CASE_END_MM;
+horn_outer_d=19.95; horn_flange_t=2.5; horn_center_register_d=9.0;
+horn_hole_xy=4.9497474683; // PCD14 square rotated 45 degrees, from accepted v0.3 coupon
+horn_seat_axial_gap=0.15;
 axis_pin_d=0; mount_bolt_d=0; cable_exit_w=0; cable_exit_h=0; // structural/layout gates remain unset
-axis_gauge_boss_d=20; axis_gauge_web_w=12; shaft_pilot_clearance=FIT_CLEARANCE_MM;
+axis_gauge_boss_d=20; axis_gauge_web_w=12; shaft_pilot_clearance=HORN_FIT_CLEARANCE_MM;
 show_servo_case_envelopes=false; // preview only; case orientation still needs the full 3D layout
-PART="preview"; // preview, shoulder_axis_gauge, thigh, shin, knee_crank, long_link, short_link, foot
+PART="preview"; // preview, shoulder_axis_gauge, thigh, servo_crank, shin, knee_crank, long_link, short_link, foot
 if(PART!="preview") {
- assert(FIT_CLEARANCE_MM>=0 && FIT_CLEARANCE_MM<=0.5,"Use a fit value represented by the printed coupon");
- assert(SERVO_AXIS_FROM_CASE_END_MM>0 && SERVO_AXIS_FROM_CASE_END_MM<servo_l,"Check the C018 case-end datum");
- assert(servo_w>0 && servo_h>0 && servo_l>0 && pocket_clearance>0,"C018 body envelope and fit clearance");
+ assert(HORN_FIT_CLEARANCE_MM>=0 && HORN_FIT_CLEARANCE_MM<=0.5,"Use a fit value represented by coupon C010/C020/C030");
+ assert(body_pocket_l_mm>0 && body_pocket_w_mm>0 && body_pocket_h_mm>0,"Invalid body pocket clearance adjustment");
+ assert(BODY_POCKET_CLEARANCE_CONFIRMED,"Record Gauge_0 fit before exporting a leg component");
+ assert(SERVO_AXIS_FROM_CASE_END_MM>0 && SERVO_AXIS_FROM_CASE_END_MM<BODY_POCKET_REF_L_MM,"Check output-axis end datum");
+ assert(C018_CASE_L_MM>0 && C018_CASE_W_MM>0 && C018_CASE_H_MM>0,"C018 nominal case reference dimensions");
  assert(shaft_pilot_d>0 && horn_pcd>0 && horn_bolt_count>=1 && horn_bolt_d>0,"Check C018 output/horn reference interface");
  assert(axis_pin_d>0 && mount_bolt_d>0,"Set structural joint pin and fastener design");
  assert(cable_exit_w>0 && cable_exit_h>0,"Measure cable and connector envelope");
  assert(pad_t>0 && pad_t<shin_to_contact_mm,"Set actual pad thickness");
- assert(shaft_pilot_clearance>0,"Set measured shaft fit clearance for gauge");
+ assert(shaft_pilot_clearance>0,"Set horn/output fit clearance");
 }
 T=[0,0]; S=[-20,-20]; K=[44.5766996676,-122.1184107512];
 P=[64.2844829807,-96.0571563967]; A=[14.2621821644,20.4157503530];
@@ -52,13 +63,29 @@ module linkpart(p,q,w=link_w) difference() {
  bar(p,q,w);
  for(v=[p,q]) translate([v[0],v[1],0]) cylinder(d=axis_pin_d,h=plate_t+2,center=true);
 }
-// Preview keep-out: axis point is located SERVO_AXIS_FROM_CASE_END_MM from the near end.
+// Preview of the nominal servo-pocket envelope, centered from the axis/end datum.
 module servo_case_proxy(p,case_angle=0) {
  translate([p[0],p[1],0]) rotate([0,0,case_angle])
    translate([servo_axis_from_case_center_mm,0,0])
-     cube([servo_l+2*FIT_CLEARANCE_MM,servo_h+2*FIT_CLEARANCE_MM,servo_w+2*FIT_CLEARANCE_MM],center=true);
+     cube([body_pocket_l_mm,body_pocket_h_mm,body_pocket_w_mm],center=true);
 }
-module thigh() linkpart(T,K,plate_w);
+// Link with SO-ARM100 horn seat, center register and four PCD14 M3 pass holes.
+// This follows the horn-to-link attachment represented in the SO101 Assembly STEP.
+module servo_horn_link(p,q,w=link_w) difference() {
+ union() {
+   bar(p,q,w);
+   translate([p[0],p[1],0]) cylinder(d=horn_outer_d+2*HORN_FIT_CLEARANCE_MM,h=plate_t,center=true);
+ }
+ translate([p[0],p[1],plate_t/2-(horn_flange_t+horn_seat_axial_gap)/2])
+   cylinder(d=horn_outer_d+2*HORN_FIT_CLEARANCE_MM,h=horn_flange_t+horn_seat_axial_gap+0.02,center=true);
+ translate([p[0],p[1],0]) cylinder(d=horn_center_register_d+2*HORN_FIT_CLEARANCE_MM,h=plate_t+2,center=true);
+ for(sx=[-1,1],sy=[-1,1])
+   translate([p[0]+sx*horn_hole_xy,p[1]+sy*horn_hole_xy,0])
+     cylinder(d=horn_bolt_d+2*HORN_FIT_CLEARANCE_MM,h=plate_t+2,center=true);
+ translate([q[0],q[1],0]) cylinder(d=axis_pin_d,h=plate_t+2,center=true);
+}
+module thigh() servo_horn_link(T,K,plate_w);
+module servo_crank() servo_horn_link(S,C,plate_w);
 module shin() {
  q=[K[0]+(FOOT[0]-K[0])*shin_axis_to_pad_back/shin_to_contact_mm,
     K[1]+(FOOT[1]-K[1])*shin_axis_to_pad_back/shin_to_contact_mm];
@@ -92,6 +119,7 @@ if(PART=="preview") {
  color("red") translate([FOOT[0],FOOT[1],0]) cylinder(d=12,h=plate_t+1,center=true);
 } else if(PART=="shoulder_axis_gauge") shoulder_axis_gauge();
 else if(PART=="thigh") thigh();
+else if(PART=="servo_crank") servo_crank();
 else if(PART=="shin") shin();
 else if(PART=="knee_crank") knee_crank();
 else if(PART=="long_link") long_link();
