@@ -35,7 +35,7 @@ Thigh motor/femur proxy collision volume is about 1.60 mm³ at thigh 0.55 and 59
 
 Estimate method: capsule-like plate volume from the D2 center distances, with the v0.3 horn recess/pilot/four M3 holes subtracted where applicable; equivalent FDM solid fraction accounts for 3 walls, 4 top/bottom layers and 15–20% infill. These are geometry estimates, not Bambu Studio output. The carrier and caps are excluded, so this is not a whole-leg quote.
 
-Servo mass is entered separately: two shoulder-mounted C018 motors = **110 g nominal**, excluding any kit item not yet weighed. The body-mounted shoulder DOF servo is another 55 g, owned by `base_link`, and is excluded from the detachable leg subtotal. Original Yertle shoulder reference estimate 23.31 g is not a D2 carrier estimate.
+Servo mass is entered separately: two shoulder-mounted C018 motors = **110 g nominal**, excluding any kit item not yet weighed. The body-mounted shoulder DOF servo is another 55 g, owned by `base_link`, and is excluded from the detachable leg subtotal. Original Yertle shoulder reference estimate 23.31 g is not a D2 carrier estimate. The closed-chain crank/rod masses have no defensible single URDF link owner yet; keep those rows separate until the simulator maps the mechanism or documents a lumped-mass approximation.
 
 ## 출력 방향 및 분할
 
