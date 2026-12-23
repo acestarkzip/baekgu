@@ -36,6 +36,8 @@ Use three separate physical fit controls in the SCAD:
 
 The C018 nominal case envelope (45.2 × 24.7 × 35 mm), the 03a STEP shaft/horn geometry, the D2 link dimensions and axis positions remain fixed. SO-ARM100 README identifies the 12 V/30 kg·cm STS3215 as the follower-arm motor option; C018 is treated as the same 03a mechanical envelope for this design. The v0.3 coupon governs the horn-to-link counterbore and M3 pass-hole fit; the SO101 Assembly STEP is the reference for the spline-driven horn, center retainer screw and four-bolt horn-to-part connection.
 
+The SCAD now has a shared `c018_servo_pocket_void()` primitive using the Base/Wrist STEP reference dimensions and BODY_POCKET_CLEARANCE_MM. The present starter still has no load-bearing shoulder-carrier outer shape to subtract it from, so this parameter is ready for the carrier CAD but does not yet yield a shoulder-holder STL.
+
 The print form needs no caliper readings. Record the labeled horn coupon result, Gauge_0 fit (tight / acceptable / loose), and an orthogonal side photo showing the near case end, shaft and installed horn. Use Gauge_0 only for BODY_POCKET_CLEARANCE_MM and the coupon only for HORN_FIT_CLEARANCE_MM. Structural pin/fastener/cable/stop design gates remain separate engineering items and still block release of a load-bearing leg STL until resolved.
 
 ## Stops and cables
