@@ -6,7 +6,9 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 
 ## 2026-12-24 daily summary
 
-Overnight simulation on the Ubuntu laptop (finished 23:04 KST 12-23, backup made).
+Overnight simulation on the Ubuntu laptop (finished 23:04 KST 12-23, backup made); morning re-evaluation.
+
+- **Policy #6 is sensitive to rotor inertia (simulation)**: re-evaluated with the knee acceleration limit on the servo side of the linkage, 40–60 ms delay and joint-target clipping. At armature 0.009–0.018 kg·m²: 5–12 falls, forward 0.20–0.23, yaw 0.55–0.62, servo load ≤104%. At armature 0: 32–191 falls; at 0.028: 70–81 falls (load up to 170%), mostly walking backward. The real C018 value is unmeasured, so #6 is a candidate only inside that band. The worse 0.018 result versus the previous evaluation is not yet attributed (three settings changed together). Evidence: [gait-c018](dev/tests/gait-c018/README.md).
 
 - **Policy #6 holds at the measured 40 rad/s²; retrain #7 failed (simulation)**: #6 at armature 0.018 and servo acceleration 40 (the measured trot-tracking value): 5 falls (none forward or backward), forward 0.25, backward -0.15, yaw 0.77, servo load up to 104%, joints inside the leg CAD range; no randomization 0 falls; shoulder-heavy 9 falls; armature 0.028: 24 falls and 163% backward load. Retrain #7 with acceleration 40 in training barely turns (yaw 0.11–0.15 of 0.80), stands nose-down and loads servos more (up to 119–165%), the same pattern as #3–#5. #6 stays the real-robot candidate; acceleration limits are for evaluation, not training. Evidence: [gait-c018](dev/tests/gait-c018/README.md).
 
