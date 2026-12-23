@@ -36,11 +36,13 @@ STANCE = (0.35, -0.52)
 
 # ------------------------------------------------------------------ servo setpoint (same rule as profile_step)
 def profile(sp, v, target, accel, dt, vmax=5.0):
-    e = target - sp
-    v = v + np.clip(np.sign(e) * np.minimum(np.sqrt(2 * accel * np.abs(e)), vmax) - v, -accel * dt, accel * dt)
-    nxt = sp + v * dt
-    hit = (target - nxt) * e <= 0
-    return np.where(hit, target, nxt), np.where(hit, 0.0, v)
+    """Speed never changes by more than accel * dt, also when the target moves (PR 92 rule)."""
+    e, dv = target - sp, accel * dt
+    want = np.sign(e) * np.minimum(np.sqrt((0.5 * dv) ** 2 + 2 * accel * np.abs(e)) - 0.5 * dv, vmax)
+    new = v + np.clip(want - v, -dv, dv)
+    nxt = sp + new * dt
+    land = ((target - nxt) * e <= 0) & (np.abs(v) <= dv)       # only if it can stop there within this step
+    return np.where(land, target, nxt), np.where(land, 0.0, new)
 
 
 def tracking():
@@ -100,7 +102,7 @@ def ik(leg, x, y, z):
     return [roll, math.atan2(-x, -zp) - math.atan2(L2 * math.sin(knee), L1 + L2 * math.cos(knee)), knee]
 
 
-def crawl(vx, wz=0.0, period=2.0, height=0.22, duty=0.8, lift=0.025, sway=0.02, lead=-0.06, xoff=0.0,
+def crawl(vx, wz=0.0, period=2.4, height=0.22, duty=0.8, lift=0.02, sway=0.03, lead=0.0, xoff=-0.01,
           order=("lb", "lf", "rb", "rf")):
     """One foot in the air at a time; the body sways sideways away from the lifted side."""
     start, sw = {leg: i * 0.25 for i, leg in enumerate(order)}, 1 - duty
@@ -218,22 +220,21 @@ def trot_open():
 
 
 def crawl_open():
-    print("open-loop crawl (period 2.0 s, one foot in the air), 15 s, zero error +-0.03 rad unless noted")
-    g, six = crawl(0.1), range(6)
+    # the default crawl settings were picked with zero-error seeds 0-2; these seeds were not used for that
+    print("open-loop crawl (period 2.4 s, one foot in the air), 15 s, zero error +-0.03 rad unless noted")
+    g, six, twelve = crawl(0.1), range(100, 106), range(100, 112)
     for a in (8.7, 14.9, 19.5, 26):
         report(f"forward 0.1, accel {a}, no error", [simulate(g, a)])
-    report("forward 0.1, accel 8.7", [simulate(g, 8.7, zero_error=s) for s in range(12)])
-    report("forward 0.1, accel 19.5", [simulate(g, 19.5, zero_error=s) for s in range(12)])
+    for a in (8.7, 14.9, 19.5, 26):
+        report(f"forward 0.1, accel {a}", [simulate(g, a, zero_error=s) for s in twelve])
     report("  + servo strength 80 %", [simulate(g, 19.5, zero_error=s, strength=0.8) for s in six])
     report("  + friction 0.5", [simulate(g, 19.5, zero_error=s, mu=0.5) for s in six])
     report("  + delay 40 ms, rotor inertia 0.028", [simulate(g, 19.5, 0.028, zero_error=s, delay_s=0.04) for s in six])
     report("forward 0.05", [simulate(crawl(0.05), 19.5, zero_error=s) for s in six])
     report("forward 0.15", [simulate(crawl(0.15), 19.5, zero_error=s) for s in six])
     report("turn 0.3 rad/s", [simulate(crawl(0.0, 0.3), 19.5, zero_error=s) for s in six])
-    b = dict(period=1.6, height=0.245, sway=0.035, xoff=0.01)
-    report("turn 0.3 rad/s, 1.6 s variant", [simulate(crawl(0.0, 0.3, **b), 19.5, zero_error=s) for s in six])
-    report("backward 0.1, 1.6 s variant, reversed leg order",
-           [simulate(crawl(-0.1, order=("lf", "lb", "rf", "rb"), **b), 19.5, zero_error=s) for s in six])
+    report("backward 0.1, reversed leg order",
+           [simulate(crawl(-0.1, order=("lf", "lb", "rf", "rb")), 19.5, zero_error=s) for s in six])
 
 
 def load():
@@ -241,7 +242,7 @@ def load():
     for j in (0.0, 0.018, 0.028):
         for name, g, a in (("trot 0.5 s, 0.3 m/s, accel 60", trot(0.5, 0.40, 0.16), 60),
                            ("trot 0.8 s, 0.3 m/s, accel 19.5", trot(0.8, 0.30, 0.25), 19.5),
-                           ("crawl 2.0 s, 0.1 m/s, accel 19.5", crawl(0.1), 19.5)):
+                           ("crawl 2.4 s, 0.1 m/s, accel 19.5", crawl(0.1), 19.5)):
             report(f"rotor inertia {j}: {name}", [simulate(g, a, j, seconds=10, level=30.0)])
 
 
