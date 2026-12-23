@@ -28,15 +28,11 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 D2 = HERE.parent / "gait-c018/linkage/step_d/linkage_sweep_D2.csv"
 sys.path.insert(0, str(HERE.parents[1] / "hardware/deploy"))
+from crawl_gait import BACK, FORWARD, HIP, L1, L2, LEGS, PERIOD, TX, YO, crawl_pose  # noqa: E402  (the robot's gait)
 from servo_map import WORK_RANGE  # noqa: E402  (one source for the leg CAD working range)
 
 STALL, RATED, VMAX, KP, KD = 2.94, 0.98, 4.71, 25.0, 0.5
-L1, L2, YO = 0.130, 0.134, 0.027                        # thigh, shin (to the foot tip), shoulder-to-leg offset (m)
-LEGS = ("lf", "rf", "lb", "rb")
-HIP = {"lf": (0.090, 0.037), "rf": (0.090, -0.040), "lb": (-0.081, 0.038), "rb": (-0.081, -0.040)}
-TX = {"lf": 0.025, "rf": 0.025, "lb": -0.043, "rb": -0.043}
 STANCE = (0.35, -0.52)
-BACK = ("lf", "lb", "rf", "rb")                          # leg order for walking backward
 
 
 # ------------------------------------------------------------------ servo setpoint (same rule as profile_step)
@@ -97,36 +93,12 @@ def trot(period, lift, swing, vx=0.3):
     return f
 
 
-def ik(leg, x, y, z):
-    yo = YO if leg[0] == "l" else -YO
-    x -= TX[leg]
-    zp = -math.sqrt(max(y * y + z * z - yo * yo, 1e-9))
-    roll = (math.atan2(z, y) - math.atan2(zp, yo) + math.pi) % (2 * math.pi) - math.pi
-    c = (min(x * x + zp * zp, (L1 + L2 - 1e-4) ** 2) - L1 ** 2 - L2 ** 2) / (2 * L1 * L2)
-    knee = -math.acos(max(-1.0, min(1.0, c)))
-    return [roll, math.atan2(-x, -zp) - math.atan2(L2 * math.sin(knee), L1 + L2 * math.cos(knee)), knee]
-
-
-def crawl(vx, wz=0.0, period=1.8, height=0.24, duty=0.8, lift=0.015, sway=0.02, lead=0.0, xoff=0.0,
-          order=("lb", "lf", "rb", "rf")):
-    """One foot in the air at a time; the body sways sideways away from the lifted side."""
-    start, sw = {leg: i * 0.25 for i, leg in enumerate(order)}, 1 - duty
-
+def crawl(vx, wz=0.0, period=PERIOD, order=FORWARD, **gait):
+    """Reference crawl with a constant command: stride, lift and sway ramp in over the first period.
+    The pose itself and its settings live in dev/hardware/deploy/crawl_gait.py, which the robot uses."""
     def f(t):
-        g, ramp, out = t / period, min(1.0, max(0.0, t / period)), []
-        body_y = -sway * ramp * math.sin(2 * math.pi * (g + lead))
-        for leg in LEGS:
-            s = (g - start[leg] - (0.25 - sw) / 2) % 1
-            hx, hy = HIP[leg]
-            fx, fy = hx + TX[leg] + xoff, hy + (YO if leg[0] == "l" else -YO)
-            if s < sw:
-                u = s / sw
-                p, h = u - math.sin(2 * math.pi * u) / (2 * math.pi) - 0.5, lift * (1 - math.cos(2 * math.pi * u)) / 2
-            else:
-                p, h = 0.5 - (s - sw) / duty, 0.0
-            stride = ramp * period * duty * p
-            out += ik(leg, fx + (vx - wz * fy) * stride - hx, fy + wz * fx * stride - body_y - hy, -height + ramp * h)
-        return out
+        ramp = min(1.0, max(0.0, t / period))
+        return crawl_pose(t / period, vx * ramp, wz * ramp, ramp, order, period=period, **gait)
     return f
 
 

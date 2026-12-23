@@ -14,7 +14,10 @@ Modes that move or hold the servo ask for "yes" first.
          on a 100 mm arm, log load/current/temp (C3 short, C4 --seconds 600)
 
 Safety stops: temp >= --max-temp (60 C) on every sample for --temp-hold-s (single spikes are counted, not stopped), volt outside 10.5-12.8 V, 3 failed reads in a row,
-position leaving center +- (deg + 10). --torque-limit caps output (0-1000 = 0-100%).
+|load| >= --max-load (80 %) on every sample for 1.5 s, position leaving center +- (deg + 10). --torque-limit caps output (0-1000 = 0-100%).
+Before torque comes on, register 41 (acceleration) is written and read back; if it does not take the requested value the run
+is refused, because a servo with a lost write follows like the factory setting (dev/tests/servo-arrival, 2026-12-23).
+Next to every CSV a .json keeps the settings of that run, including the 41 and 85 values read from the servo.
 Needs: pip install feetech-servo-sdk   (module: scservo_sdk)
 
 Examples
@@ -27,6 +30,7 @@ Examples
 """
 import argparse
 import csv
+import json
 import math
 import os
 import sys
@@ -45,6 +49,7 @@ PRESENT_POS, PRESENT_SPEED, PRESENT_LOAD = 56, 58, 60
 PRESENT_VOLT, PRESENT_TEMP, PRESENT_CURRENT = 62, 63, 69
 STEPS = 4096
 RAD_PER_STEP = 2 * math.pi / STEPS
+LOAD_HOLD_S = 1.5       # same as safety.Limits.load_hold_s: before the servo's own overload protection (2 s)
 FIELDS = ["t", "goal", "pos", "deg", "speed_raw", "vel_rad_s", "load_pct", "volt", "temp", "current_a"]
 
 
@@ -232,6 +237,8 @@ class Recorder:
         self.rows, self.missed, self.t0 = [], 0, time.time()
         self.stop_reason = None
         self.hot_since, self.temp_spikes, self.temp_spike_max = None, 0, None
+        self.load_since = None
+        self.settings = {}
 
     def sample(self, goal):
         r = self.s.read()
@@ -253,10 +260,16 @@ class Recorder:
             self.temp_spike_max = max(self.temp_spike_max or 0, r["temp"])
         else:
             self.hot_since = None
+        if abs(r["load_pct"]) < a.max_load:
+            self.load_since = None
+        elif self.load_since is None:
+            self.load_since = r["t"]
         if self.hot_since is not None and r["t"] - self.hot_since >= a.temp_hold_s:
             self.stop_reason = f"온도 {r['temp']}°C ≥ {a.max_temp}°C 가 {r['t'] - self.hot_since:.2f}초 지속"
         elif not (a.min_volt <= r["volt"] <= a.max_volt):
             self.stop_reason = f"전압 {r['volt']:.1f}V (허용 {a.min_volt}~{a.max_volt}V)"
+        elif self.load_since is not None and r["t"] - self.load_since >= LOAD_HOLD_S:
+            self.stop_reason = f"부하 {r['load_pct']:.0f}% 가 {r['t'] - self.load_since:.1f}초 지속 (한도 {a.max_load:.0f}%)"
         elif a.mode != "log" and abs(r["pos"] - self.center) > (a.degrees + 10) * STEPS / 360:
             self.stop_reason = f"위치가 허용 범위 밖 ({r['deg']:.1f}°)"
         return r
@@ -275,6 +288,10 @@ class Recorder:
             w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
             w.writeheader()
             w.writerows(self.rows)
+        keys = ("mode", "id", "label", "accel", "speed", "torque_limit", "degrees", "file", "column")
+        with open(path[:-4] + ".json", "w") as f:
+            json.dump({**{k: getattr(self.a, k) for k in keys}, **self.settings, "stop_reason": self.stop_reason},
+                      f, ensure_ascii=False, indent=1)
         return path
 
 
@@ -284,20 +301,30 @@ def confirm(text):
         sys.exit("취소했어요.")
 
 
-def enable_hold(s, a, center):
-    s.w2(TORQUE_LIMIT, a.torque_limit)
-    s.w1(ACCEL, a.accel)
-    # 2026-12-23: in 24 track runs with --accel 254 (all 12 servos, reg 85 = 254) some runs followed like
-    # ~47 rad/s^2 and others like ~8 (factory level), even on the same servo. The write result was never
-    # checked, so read 41 back, rewrite up to 3 times, and print it so each log can be matched to it.
-    got = s.r1(ACCEL)
-    for _ in range(3):
-        if got == a.accel:
-            break
-        s.w1(ACCEL, a.accel)
+def set_accel(s, accel, tries=4):
+    """Write register 41 and read it back. Returns (41 as read, 85 as read); 41 differs from accel if it never took.
+    2026-12-23: in 24 track runs with --accel 254 (all 12 servos, register 85 = 254) 8 followed like ~47 rad/s^2 and
+    16 like ~8 (factory level), even on the same servo; with this read-back all later runs were fast. Register 85 is
+    returned because it caps 41 (2026-12-22: 41 read 50 after 254 was written while 85 was 50)."""
+    got = None
+    for _ in range(tries):
+        s.w1(ACCEL, accel)
         time.sleep(0.01)
         got = s.r1(ACCEL)
-    print(f"가속 레지스터: 41 요청 {a.accel} / 읽음 {got}, 85 = {s.r1(MAX_ACCEL)}")
+        if got == accel:
+            break
+    return got, s.r1(MAX_ACCEL)
+
+
+def enable_hold(s, a, center, rec=None):
+    s.w2(TORQUE_LIMIT, a.torque_limit)
+    got, cap = set_accel(s, a.accel)
+    print(f"가속 레지스터: 41 요청 {a.accel} / 읽음 {got}, 85 = {cap}")
+    if rec is not None:
+        rec.settings = dict(reg41_read=got, reg85_read=cap)
+    if got != a.accel:                      # torque is still off here
+        sys.exit(f"가속 설정(41)이 {a.accel}로 바뀌지 않아 시작하지 않아요 (읽음 {got}, 85 = {cap}). "
+                 "전원을 껐다 켜고 max_accel.py read로 85를 확인하세요.")
     s.w2(GOAL_SPEED, a.speed)
     s.w2(GOAL_POS, center)  # hold where it is, so enabling torque causes no jump
     s.w1(TORQUE_ENABLE, 1)
@@ -323,6 +350,7 @@ def main():
                    help="stop only if temp stays >= --max-temp on every sample this long (bad readings last ~1 ms)")
     p.add_argument("--min-volt", type=float, default=10.5)
     p.add_argument("--max-volt", type=float, default=12.8)
+    p.add_argument("--max-load", type=float, default=80.0, help="percent; stop when held for 1.5 s")
     p.add_argument("--label", default="run")
     p.add_argument("--out", default="sts_char_logs")
     a = p.parse_args()
@@ -355,7 +383,7 @@ def main():
                 sys.exit("현재 위치에서 ±각도가 0~4095 범위를 넘어요. 혼을 가운데 근처로 돌린 뒤 다시 하세요.")
             confirm(f"{a.mode}: 현재 위치 ±{a.degrees}°, 토크 상한 {a.torque_limit / 10:.0f}%, {a.cycles}회. "
                     "혼에 아무것도 달지 않았고 손이 떨어져 있나요?")
-            enable_hold(s, a, center)
+            enable_hold(s, a, center, rec)
             rec.run_until(time.time() + 0.5, center)
             goals = [center + d, center - d] if a.mode == "speed" else [center + d, center, center - d, center]
             for _ in range(a.cycles):
@@ -369,7 +397,7 @@ def main():
                 sys.exit("현재 위치에서 ±각도가 0~4095 범위를 넘어요. 혼을 가운데 근처로 돌린 뒤 다시 하세요.")
             confirm(f"track: {os.path.basename(a.file)} {a.column}, 현재 위치 {min(degs):+.1f}~{max(degs):+.1f}°, "
                     f"{times[-1]:.1f}초, 토크 상한 {a.torque_limit / 10:.0f}%. 혼에 아무것도 달지 않았고 손이 떨어져 있나요?")
-            enable_hold(s, a, center)
+            enable_hold(s, a, center, rec)
             rec.run_until(time.time() + 0.5, center)
             t0 = time.time()
             for k, x in enumerate(degs):
@@ -381,7 +409,7 @@ def main():
         else:  # hold
             confirm(f"hold: 현재 위치를 토크 상한 {a.torque_limit / 10:.0f}%로 {a.seconds:.0f}초 유지. "
                     "팔과 추가 떨어져도 다치지 않게 고정했나요?")
-            enable_hold(s, a, center)
+            enable_hold(s, a, center, rec)
             rec.run_until(time.time() + a.seconds, center)
     except KeyboardInterrupt:
         print("\n중단했어요.")

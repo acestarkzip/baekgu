@@ -55,7 +55,6 @@ assert run(["write", "--value", "100"]) in (0, None) and REG[85] == 100 and REG[
 order = [a for a, _ in LOG]
 assert order.index(55) < order.index(85), "unlock before writing 85"
 assert run(["write", "--value", "50"]) in (0, None) and REG[85] == 50
-import max_accel as m  # noqa: E402
 _w = PacketHandler.write1ByteTxRx
 def busy_after_lock(self, port, i, a, v):   # first 2 reads after the final lock fail, like ID 2
     r = _w(self, port, i, a, v)

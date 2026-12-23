@@ -1,6 +1,6 @@
 # 저속 네박자 걸음 사전 검사 (2026-12-23, 시뮬레이션 근거만, 실물 NOT_RUN)
 
-질문: 실측한 서보 가속도(레지스터 85 = 150에서 19.5 rad/s²)로도 1차 목표 속도의 걸음이 가능한가. 스크립트: [low_speed_gait_check.py](low_speed_gait_check.py) (CPU, MuJoCo, 약 3분). Isaac Lab 결과가 아니고 정책도 없다. 대표 수치 표([gait-c018](../gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준))를 바꾸지 않는다.
+질문: 실측한 서보 가속도(레지스터 85 = 150에서 19.5 rad/s²)로도 1차 목표 속도의 걸음이 가능한가. 스크립트: [low_speed_gait_check.py](low_speed_gait_check.py) (CPU, MuJoCo, 약 3분). 걸음 자체는 [crawl_gait.py](../../hardware/deploy/crawl_gait.py)에 있고, 로봇 실행기까지 넣은 확인은 [아래](#로봇-실행기까지-넣은-확인-2026-12-23-밤). Isaac Lab 결과가 아니고 정책도 없다. 대표 수치 표([gait-c018](../gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준))를 바꾸지 않는다.
 
 ```bash
 pip install numpy mujoco
@@ -40,6 +40,32 @@ python3 dev/tests/low-speed-gait/low_speed_gait_check.py all
 
 회전자 관성의 영향 (몸통을 가상 스프링으로 수평 유지, 0.3 m/s 명령 트롯): 관성 0 → 0.018 → 0.028일 때 0.5 s 트롯(가속 60)의 부하는 68 → 116 → 178 %, 0.8 s 트롯(19.5)은 65 → 104 → 116 %, 네박자 걸음은 60 → 66 → 76 %. 0.5 s 트롯은 관성을 넣으면 몸이 튀며 0.51\~0.57 m/s로 달려서 같은 속도 비교가 아니다.
 
+## 로봇 실행기까지 넣은 확인 (2026-12-23 밤)
+
+스크립트: [crawl_runtime_check.py](crawl_runtime_check.py) (CPU, MuJoCo, 약 10분). Isaac Lab도 실물도 아니다.
+
+1. **무엇을**: 휴대폰 명령 → [supervisor.py](../../hardware/deploy/supervisor.py) → [crawl_gait.py](../../hardware/deploy/crawl_gait.py) → 범위 제한 → 엔코더 카운트까지 로봇이 쓸 코드를 그대로 돌리고, 서보 쪽만 시뮬레이션.
+2. **문제**: 위 표는 일정한 명령을 관절에 바로 넣은 결과라, 명령이 바뀔 때와 멈출 때를 보지 않았다. 무릎 서보가 링크를 거친다는 점도 빠져 있었다.
+3. **원인**: N/A (확인 범위 확대).
+4. **개선**: 서보의 가속·속도 제한, PD, 토크-속도 한계, 회전자 관성을 모두 D2 링크 건너 서보 쪽에 둠. 서보 값은 이날 실측(가속 47 -8\~+10 %, 지연 42 ms), 관성 0.018(추정), 영점 오차 ±0.03 rad, 마찰 0.5\~0.9.
+5. **결과** (각 20회):
+
+| 상황 | 넘어지지 않음 | 최대 기울기 | 가장 힘든 서보 RMS / 정격 |
+|---|---|---:|---:|
+| 시연 순서 (서기, 전진, 후진, 좌·우 회전, 전진+회전, 정지 버튼) | 20 / 20 | 5° | 74 % |
+| 같음 + 관성 0.028, 지연 60 ms | 20 / 20 | 6° | 77 % |
+| 같음 + 가속 19.5 | 20 / 20 | 6° | 76 % |
+| 0.3\~1.5초마다 바뀌는 무작위 조이스틱 | 20 / 20 | 5° | 75 % |
+| 걷는 중 휴대폰 끊김 (10초 서 있다가 앉음) | 20 / 20 | 4° | 96 % |
+| 같은 시연, 토크 상한 50 % / 40 % | 20 / 20, 20 / 20 | 5° | 71 % / 68 % |
+| **서보 12개 중 1개만 8.5 rad/s²** | **15 / 20** | 9° | 87 % |
+| 3개 / 8개가 8.5 rad/s² | 9 / 20, 8 / 20 | 15° | 89 % |
+
+- 넘어지지 않은 모든 실행이 앉은 뒤 토크 OFF로 끝났고, 다리 작업 범위를 벗어난 목표는 없었다.
+- **서보 하나만 느려도 4번 중 1번 넘어진다.** 그래서 [시작 점검](../../hardware/sts_bus/README.md#시작-점검-prepare-2026-12-23)은 하나라도 다르면 출발을 막는다.
+- 토크를 스톨의 40 % (1.18 N·m)로 막아도 걷는다. 첫 조립 시험에서 다리 부품이 받는 힘을 줄이는 데 쓸 수 있다. 토크 상한 레지스터(48)와 N·m의 관계는 측정 전이고, 넘어질 때의 충격은 줄이지 못한다.
+- 한계: 발은 점 접촉, 바닥은 평평, 다리는 휘지 않음, 몸통 관성은 자리표시값. 부하가 걸린 서보의 응답은 측정 전.
+
 ## 해석과 한계
 
 - 뜻: 실측 가속도 안에서도 G03의 0.1 m/s급 전진·후진·회전 기준 걸음이 존재하고, 같은 모델에서 서보 부하도 정격 아래다. 정책이나 자세 제어를 얹기 전의 출발점으로 쓸 수 있다.
@@ -48,7 +74,7 @@ python3 dev/tests/low-speed-gait/low_speed_gait_check.py all
 - 독립 재계산 (영점 오차 seed 300\~329, 각 30회, 가속 19.5): 전진 30, 후진 29, 좌회전 30, 우회전 30. 지연 40 ms + 회전자 관성 0.028에서는 전진 30, 후진 26, 회전 30 / 30. 후진이 가장 약하다.
 - 다음 확인: Isaac Lab에서 같은 걸음 재생, `armature`를 넣은 서보 모델로 #2 재평가, 아래 측정.
 
-## 서보 1개로 걸음 추종 측정 (준비만 됨, 실물 NOT_RUN)
+## 서보로 걸음 추종 측정 (2026-12-23 저녁 12개 완료, 무부하)
 
 계단 시험(C2)은 멈춘 목표만 본다. 걸음은 목표가 20 ms마다 바뀌므로, 위 전진 걸음의 앞왼다리 목표를 서보 1개에 그대로 보내 늦는 정도를 잰다. [bench_target.py](bench_target.py)가 [bench_target_crawl.csv](bench_target_crawl.csv)(7.2초, 시작·끝 0°)를 만들고, [sts_char.py](../../hardware/sts_bus/sts_char.py) `track`이 재생·기록한다. 무릎 열은 무릎 관절이 아니라 D2 링크를 거친 **무릎 서보**의 각도다.
 
@@ -66,13 +92,17 @@ python3 dev/tests/low-speed-gait/low_speed_gait_check.py all
 ```
 T=../../tests/low-speed-gait/bench_target_crawl.csv
 python3 max_accel.py read --port <포트> --id 2                    # 지금 값 기록 (2026-12-22 이후 150)
-python3 sts_char.py track --port <포트> --id 2 --file $T --column thigh_deg      --torque-limit 1000 --label a150_thigh
-python3 sts_char.py track --port <포트> --id 2 --file $T --column knee_servo_deg --torque-limit 1000 --label a150_knee
+python3 sts_char.py track --port <포트> --id 2 --file $T --column thigh_deg      --torque-limit 1000 --accel 254 --label a150_thigh
+python3 sts_char.py track --port <포트> --id 2 --file $T --column knee_servo_deg --torque-limit 1000 --accel 254 --label a150_knee
 python3 max_accel.py write --port <포트> --id 2 --value 254       # yes 확인, 축은 돌지 않음
-python3 sts_char.py step  --port <포트> --id 2 --degrees 10 --cycles 3 --torque-limit 1000 --label a254
-python3 sts_char.py track --port <포트> --id 2 --file $T --column thigh_deg      --torque-limit 1000 --label a254_thigh
-python3 sts_char.py track --port <포트> --id 2 --file $T --column knee_servo_deg --torque-limit 1000 --label a254_knee
+python3 sts_char.py step  --port <포트> --id 2 --degrees 10 --cycles 3 --torque-limit 1000 --accel 254 --label a254
+python3 sts_char.py track --port <포트> --id 2 --file $T --column thigh_deg      --torque-limit 1000 --accel 254 --label a254_thigh
+python3 sts_char.py track --port <포트> --id 2 --file $T --column knee_servo_deg --torque-limit 1000 --accel 254 --label a254_knee
 python3 ../../tests/low-speed-gait/bench_target.py compare --log sts_char_logs/<파일>   # numpy 필요, 서보 없이도 됨
 ```
+
+결과 (12개, [기록](../servo-arrival/README.md#무부하-최종-점검-2026-12-23-20232032-kst-맥북-12개--5번)): 85 = 41 = 254에서 늦음 72\~76 ms, 오차 RMS 3.7\~3.9°, 맞춘 값은 가속 43\~52 rad/s², 지연 40\~45 ms. 가속과 지연은 서로 바꿔 맞출 수 있어 따로 믿기 어렵다: 47 / 42 ms로 만든 궤적을 35 / 30 ms나 60 / 45 ms로 맞춰도 차이가 0.4° 이하다 (계산). 시뮬레이션에는 **두 값을 짝으로** 넣는다.
+
+`--accel 254`를 빼면 41 = 0이 되어 85 = 254여도 약 20 rad/s²다 (처음 이 문서의 명령에는 빠져 있었음).
 
 판단: 85 = 150에서 예상(130 / 120 ms)과 비슷하면 시뮬레이션 서보 모델을 움직이는 목표에도 써도 된다. 크게 다르면 `compare`가 맞춘 가속·지연으로 위 걸음을 다시 계산한 뒤 Isaac으로 넘어간다. 무부하 결과이므로 다리를 달면 더 늦을 수 있다. 시험: `python3 test_bench_target.py`.

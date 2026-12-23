@@ -1,15 +1,17 @@
 """profile_step against the 2026-12-22 unloaded hardware steps (no Isaac Lab): python3 test_servo_profile.py"""
 import ast
+import csv
 import math
+import sys
 from pathlib import Path
 
 import torch
 
 src = Path(__file__).with_name("servo_model.py").read_text()
-fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "profile_step")
+fns = [n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name in ("profile_step", "profile_step_linked")]
 ns = {"torch": torch}
-exec(compile(ast.Module([fn], []), "servo_model.py", "exec"), ns)
-profile_step = ns["profile_step"]
+exec(compile(ast.Module(fns, []), "servo_model.py", "exec"), ns)
+profile_step, profile_step_linked = ns["profile_step"], ns["profile_step_linked"]
 
 
 def step_response(accel, deg=10.0, vmax=5.0, dt=0.005, T=0.6):
@@ -56,4 +58,56 @@ for accel in (8.7, 19.5, 30.0, 45.0, 60.0):
         worst, rms = track(accel, period, lift)
         print(f"moving target, period {period} s, lift {lift}: accel limit {accel}, peak {worst:.1f} rad/s^2, rms error {rms:.3f} rad")
         assert worst <= accel * 1.001, (accel, worst)
+
+
+# knee limits on the servo side: against the exact way (limit the crank angle from the D2 table, invert it for the knee)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "hardware/deploy"))
+from servo_map import Linkage  # noqa: E402
+
+LK = Linkage()
+SLOPE = {}
+with open(Path(__file__).with_name("linkage") / "step_d/linkage_sweep_D2.csv") as f:
+    for r in csv.DictReader(f):
+        SLOPE[round(float(r["q_thigh_rad"]), 4), round(float(r["q_knee_rad"]), 4)] = float(r["dm_dthigh"]), float(r["dm_dknee"])
+KEYS = torch.tensor(list(SLOPE), dtype=torch.float64)
+VALS = torch.tensor(list(SLOPE.values()), dtype=torch.float64)
+
+
+def trot_target(k, period=0.5, lift=0.40, swing=0.16):              # gait_prior reference at 0.3 m/s, new target every 20 ms
+    s = (k // 4 * 0.02 / period) % 1.0
+    u = (s % 0.5) / 0.5
+    return (0.35 + swing * (2 * u - 1), -0.52) if s < 0.5 else (0.35 + swing * (1 - 2 * u), -0.52 - lift * math.sin(math.pi * u))
+
+
+def linked(accel, dt=0.005, seconds=5.0):
+    sp, v = torch.tensor([trot_target(0)], dtype=torch.float64), torch.zeros(1, 2, dtype=torch.float64)
+    ex = torch.tensor([sp[0, 0].item(), float(LK.motor(sp[0, 0].item(), sp[0, 1].item()))], dtype=torch.float64)
+    exv, jsp, jv = torch.zeros(2, dtype=torch.float64), sp.clone(), v.clone()
+    acc, worst, d2, low, low_joint = torch.full((1, 2), accel, dtype=torch.float64), 0.0, [], 0.0, 0.0
+    for k in range(int(seconds / dt)):
+        th, kn = trot_target(k)
+        tgt = torch.tensor([[th, kn]], dtype=torch.float64)
+        a, b = VALS[(KEYS - sp).abs().sum(dim=1).argmin()]
+        v0 = v.clone()
+        sp, v = profile_step_linked(sp, v, tgt, acc, 5.0, dt, [0], [1], a.view(1, 1), b.view(1, 1))
+        worst = max(worst, ((v - v0).abs() / dt).max().item())
+        ex, exv = profile_step(ex, exv, torch.tensor([th, float(LK.motor(th, kn))], dtype=torch.float64), acc[0], 5.0, dt)
+        exact = LK.knee_from_motor(ex[0].item(), ex[1].item())
+        jsp, jv = profile_step(jsp, jv, tgt, acc, 5.0, dt)
+        if k * dt >= 1.0:
+            d2.append((sp[0, 1].item() - exact) ** 2)
+            low, low_joint = min(low, sp[0, 1].item()), min(low_joint, jsp[0, 1].item())
+    return worst, math.sqrt(sum(d2) / len(d2)), (-0.52 - low) / 0.40, (-0.52 - low_joint) / 0.40
+
+
+for accel in (30.5, 47.0):
+    worst, rms, lift, lift_joint = linked(accel)
+    print(f"servo-side limit {accel}: peak {worst:.1f} rad/s^2, knee within {rms:.3f} rad RMS of the exact linkage; "
+          f"trot knee lift reaches {lift * 100:.0f} % (joint-side limit: {lift_joint * 100:.0f} %)")
+    assert worst <= accel * 1.001 and rms < 0.02 and lift < lift_joint, (worst, rms, lift, lift_joint)
+sp, v = torch.zeros(1, 2), torch.zeros(1, 2)                                # a still target is reached exactly
+for _ in range(400):
+    sp, v = profile_step_linked(sp, v, torch.tensor([[0.3, -0.4]]), torch.full((1, 2), 30.0), 5.0, 0.005, [0], [1],
+                                torch.tensor([[0.79]]), torch.tensor([[1.07]]))
+assert (sp - torch.tensor([[0.3, -0.4]])).abs().max() < 1e-6, sp
 print("servo profile tests: OK")

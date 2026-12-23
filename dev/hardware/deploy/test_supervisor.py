@@ -192,6 +192,44 @@ class T(unittest.TestCase):
         self.s.reset()
         self.assertEqual(self.go()[0], RUN)
 
+    def test_phone_gone_for_long_sits(self):
+        self.s = Supervisor(IDS, joint_names=NAMES)
+        for _ in range(1000):                     # 20 s before the phone ever connects: keeps standing
+            st = self.go(phone_time=None)[0]
+        self.assertEqual(st, STAND)
+        for _ in range(50):
+            self.go()
+        t0, seen = self.t, []
+        for _ in range(int(14 / 0.02)):
+            st, _, why = self.go(phone_time=t0)
+            if not seen or seen[-1][1] != st:
+                seen.append((self.t - t0, st, why))
+        self.assertEqual([x[1] for x in seen], [RUN, STAND, SIT, STOP])
+        self.assertAlmostEqual(seen[2][0], 10.0, delta=0.05)
+        self.assertIn("휴대폰 신호", seen[2][2])
+
+    def test_phone_back_in_time_walks_again(self):
+        self.s = Supervisor(IDS, joint_names=NAMES)
+        self.go()
+        for _ in range(450):                      # 9 s
+            self.assertNotEqual(self.go(phone_dt=5.0)[0], SIT)
+        self.assertEqual(self.go()[0], RUN)
+        for _ in range(450):                      # the 10 s start again
+            self.assertNotEqual(self.go(phone_dt=5.0)[0], SIT)
+
+    def test_phone_gone_without_joint_names_only_stands(self):
+        self.go()                                 # no SIT possible: cutting torque would drop a standing robot
+        for _ in range(1000):
+            st = self.go(phone_dt=5.0)[0]
+        self.assertEqual(st, STAND)
+
+    def test_config_fault_sits(self):
+        self.s = Supervisor(IDS, joint_names=NAMES)
+        self.assertEqual(self.go()[0], RUN)
+        st, _, why = self.go(config_fault="ID 8: 41(가속) 읽음 0, 요청 254")
+        self.assertEqual(st, SIT)
+        self.assertIn("ID 8", why)
+
     def test_no_joint_names_stops_at_once(self):
         self.assertEqual(self.go(phone_stop=True)[0], STOP)
         for bad in (NAMES[:11], NAMES[:11] + [NAMES[0]], NAMES[:11] + ["rb_knee"]):

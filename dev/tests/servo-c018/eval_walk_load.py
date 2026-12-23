@@ -49,6 +49,10 @@ parser.add_argument("--student", action="store_true",
 parser.add_argument("--accel", type=float, default=None,
                     help="override servo-profile setpoint accel rad/s^2 (0 = off, for policies trained without it)")
 parser.add_argument("--delay_min", type=int, default=None, help="override minimum delay steps (0 for pre-profile policies)")
+parser.add_argument("--delay_max", type=int, default=None,
+                    help="override maximum delay steps (trained 2 = 40 ms; servos measured 40-45 ms, so also check 3)")
+parser.add_argument("--link_profile", action="store_true",
+                    help="servo acceleration and speed caps on the servo side of the knee linkage (servo_model.py profile_linkage)")
 parser.add_argument("--nominal", action="store_true",
                     help="turn off servo-model randomization (delay, strength, offset) from apply_robust.py")
 parser.add_argument("--shoulder_mass", action="store_true",
@@ -171,6 +175,17 @@ def main():
         env_cfg.actions.joint_pos.accel_limit = args.accel      # 0 = off (policies trained before the servo profile)
     if args.delay_min is not None and hasattr(env_cfg.actions.joint_pos, "delay_min_steps"):
         env_cfg.actions.joint_pos.delay_min_steps = args.delay_min
+    if args.delay_max is not None or args.link_profile:     # refuse to run a check that would silently do nothing
+        term_cfg = env_cfg.actions.joint_pos
+        if not hasattr(term_cfg, "profile_linkage"):
+            sys.exit("isaac_lab/servo_model.py is older than these options: run apply_servo_profile.py again")
+        if args.link_profile and term_cfg.accel_limit <= 0:
+            sys.exit("--link_profile needs an acceleration limit: add --accel (47 measured, 30.5 cautious)")
+        if args.delay_max is not None:
+            term_cfg.delay_steps = args.delay_max
+        term_cfg.profile_linkage = args.link_profile
+        print(f"servo profile: accel {term_cfg.accel_limit} rad/s^2, knee limits on the "
+              f"{'servo' if args.link_profile else 'joint'} side, delay {term_cfg.delay_min_steps}-{term_cfg.delay_steps} steps")
     if args.nominal:
         for k in ("delay_steps", "strength_range", "offset_range"):
             if hasattr(env_cfg.actions.joint_pos, k):

@@ -8,6 +8,10 @@
 
 서보 없이 우분투에서 시뮬레이션 작업, 저녁에는 맥북에서 서보 측정.
 
+- **서보 시작 점검, 네박자 걸음 실행기, 감시기 보강 (오프라인 시험과 CPU 시뮬레이션만, 실물 NOT_RUN)**: 하나의 서보만 공장 가속으로 느려도 시뮬레이션에서 20번 중 5번 넘어짐 → `baekgu_bus.py prepare`가 41·48·85를 다시 읽고 하나라도 다르면 출발 금지, `sts_char.py`도 41이 안 바뀌면 시작 거부. 정책 없이 걷는 [crawl_gait.py](dev/hardware/deploy/crawl_gait.py) 추가: 시연 순서, 무작위 조이스틱, 휴대폰 끊김, 토크 상한 40\~50 %에서 140 / 140 넘어지지 않음. 휴대폰이 10초 끊기면 앉기 (이전에는 시간 제한 없이 서 있음). `sts_char.py`에 부하 80 % 1.5초 정지와 설정 기록(`.json`). 근거: [low-speed-gait](dev/tests/low-speed-gait/README.md), [deploy](dev/hardware/deploy/README.md), [sts_bus](dev/hardware/sts_bus/README.md).
+- **정책 #6 재평가 준비 (Isaac NOT_RUN)**: 무릎 가속 제한을 링크 건너 서보 쪽에 두는 옵션 (`--link_profile`, `--delay_max`). 기준 트롯의 무릎 들기가 가속 47에서 100 → 86 %, 30.5에서 100 → 58 %로 줄어 지금 평가가 실물보다 유리함. 기본값은 꺼짐. 근거: [gait-c018](dev/tests/gait-c018/README.md).
+- **문서와 자동 시험**: README 병목, 대표 수치 표(#6 값으로), 작업 큐, #6 재현 순서, 다리는 D2 재설계라는 점을 실제 상태에 맞춤. PR마다 오프라인 시험을 돌리는 GitHub Actions 추가. 관문 상태 변경 없음.
+
 - **무부하 최종 점검, 12개 × 따라가기 5번 (실물)**: 60/60 일관 (늦음 72\~74 ms, 가속 43\~52 rad/s², 지연 40\~45 ms), 11번도 5번 모두 46, 온도 31\~35 °C (상승 0\~1 °C), 안전 정지 0. 무부하로는 이상 없음. 부하·발열 시험은 NOT_RUN (반품 기한 약 2027-01-21 전). 근거: [servo-arrival](dev/tests/servo-arrival/README.md).
 
 - **걸음 따라가기 12개 (실물, 무부하)**: 0.1 m/s 한 발씩 걷기 목표를 50 Hz로, 85 = 254, `--accel 254`. 서보와 관계없이 두 갈래로 갈림: 24번 중 8번은 46\~48 rad/s², 지연 40\~45 ms (늦음 74 ms), 16번은 8\~9 rad/s² (늦음 230\~280 ms, 공장값 수준). `sts_char.py`가 41을 다시 읽고 최대 3번 다시 쓰게 고친 뒤 허벅지 12개 재측정 12/12 빠름 (46\~48 rad/s², 1개 40; 늦음 74\~76 ms) → 41 쓰기 누락이 원인. 실물 서보 루프도 확인 필요. 근거: [servo-arrival](dev/tests/servo-arrival/README.md).
