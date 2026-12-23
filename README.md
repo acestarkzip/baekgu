@@ -1,8 +1,12 @@
 # BAEKGU (백구) — SSS Robotics
 
+> **현재 단계:** 시뮬레이션에서 보행 확인, 실물 1호기 제작 준비 중. 이 페이지의 로봇 이미지와 영상은 모두 시뮬레이션입니다.
+>
+> **Current stage:** walking in simulation; preparing to build the first physical robot. All robot images and videos on this page are simulation.
+
 ![휴대폰으로 시뮬레이션 속 백구 조종 / phone teleoperation of simulated BAEKGU](dev/hardware/deploy/phone/media/sim_teleop_2026-12-22.gif)
 
-*휴대폰 조종 시뮬레이션 (Isaac Lab, 2026-12-22). 실물 로봇이 아니며, 현재 정책으로 교체되기 전의 정책으로 촬영했습니다. / Phone teleoperation in simulation, not a physical robot; recorded with an earlier policy that has since been replaced. [기록 / Record](dev/hardware/deploy/README.md)*
+*휴대폰 조종 시뮬레이션 (Isaac Lab, 2026-12-22, 이전 정책) / Phone teleoperation in simulation (earlier policy) · [기록 / Record](dev/hardware/deploy/README.md)*
 
 A quadruped robotics research project by SSS Robotics, based on the open-source [Yertle](https://github.com/Jerome-Graves/yertle) platform. Inherited Yertle files are improved here for BAEKGU as needed (attribution and MIT license kept); BAEKGU test records, tools and design data live under `dev/`.
 
@@ -12,11 +16,11 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 
 ### 1차 개발 목표
 
-백구 1호기를 실물로 제작하여 휴대폰 앱으로 안전하게 조작하고, 기립·전진·후진·좌우 회전·정지를 검증하는 것이 현재 최우선 목표입니다. 강화학습과 시뮬레이션 결과는 실물 검증과 구분하여 기록합니다.
+백구 1호기를 실물로 제작하여 휴대폰 앱으로 안전하게 조작하고, 기립·전진·후진·좌우 회전·정지를 검증하는 것이 현재 최우선 목표입니다.
 
 ### 로드맵
 
-체크 표시는 괄호 안의 범위에서 수행했다는 뜻이며, [검증 관문](docs/VERIFICATION.md) 통과(PASS)를 뜻하지 않습니다.
+체크 표시는 괄호 안의 범위에서 수행한 항목입니다. 합격 여부는 [검증대장](docs/VERIFICATION.md)에서 따로 관리합니다.
 
 - [x] 보행 정책 학습 (시뮬레이션)
 - [x] 실물용 학생 정책 증류와 내보내기 일치 검사 (시뮬레이션)
@@ -27,27 +31,27 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 - [ ] 다리 1개 조립 후 전체 조립 (실물)
 - [ ] 지지대 기립 후 저속 보행·회전·정지 (실물)
 
-**현재 병목:** 시뮬레이션에서 추정한 서보 부하가 이동 시 정격을 넘습니다 ([현재 결과 표](dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)). 연속 보행 가능 시간은 실물 발열 시험으로 확인해야 합니다.
+**현재 병목:** 시뮬레이션에서 추정한 서보 부하가 이동 시 정격을 넘습니다 ([현재 결과 표](dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)). 또 실측한 서보 가속도를 넣으면 현재 트롯 걸음을 따라가지 못해, 더 느리고 낮은 걸음으로 재학습을 준비하고 있습니다. 연속 보행 가능 시간은 실물 발열 시험으로 확인해야 합니다.
 
 **1차 목표의 범위 밖:** 고속 달리기, 점프, 음성/VLA, 실물 군집 운용. 이후 계획은 [장기 로드맵](docs/QUAD-SWARM.md)에 있습니다.
 
 ### 현재 상태
 
-**백구는 실물 검증 전 단계의 로봇 연구 프로젝트입니다.** 아래 구분은 2026-12-23 기준 저장소에 기록된 근거를 요약합니다. Yertle 원형 결과와 백구 전용 실험, 시뮬레이션과 실물 검증을 서로 섞어 표기하지 않습니다.
+2026-12-23 기준, 저장소에 기록된 근거를 요약합니다.
 
 | 영역 | 현재 상태 | 확인 가능한 근거 | 해석 및 한계 |
 |---|---|---|---|
-| Yertle 기반 소프트웨어 | 기존 코드·CAD·URDF·펌웨어를 보존 | [원본 안내](README.yertle.md), [출처/권리](NOTICE.md) | 상속된 자료가 존재한다는 뜻이며 백구의 실물 성능을 뜻하지 않습니다. |
+| Yertle 기반 소프트웨어 | 기존 코드·CAD·URDF·펌웨어를 보존 | [원본 안내](README.yertle.md), [출처/권리](NOTICE.md) | 원본 Yertle에서 상속한 자료입니다. |
 | STS3215-C018 보행 | 시뮬레이션에서 네 다리 트롯 보행 확인 (2.3 kg 조건) | [보행 기록: 현재 결과 표](dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준) | 추정 토크가 서보 정격을 넘는 문제가 남아 있습니다. 수치는 링크한 표 한 곳에만 둡니다. 실물 시험은 미실시입니다. |
 | 서보 비교·부하 평가 | 시뮬레이션 및 형상 검토 기록 있음 | [C018 평가](dev/tests/servo-c018/README.md) | 토크·전류는 일부 액추에이터 모델에서 추정한 값입니다. 연속 발열, 실측 부하 및 최종 장착 적합성은 확인되지 않았습니다. |
 | 서보 12개와 2버스 도구 | 실물 서보 12개의 통신, 무부하 소동작·특성 측정 기록 있음 (조립 전) | [서보 도착·측정 기록](dev/tests/servo-arrival/README.md), [STS 버스 도구](dev/hardware/sts_bus/README.md) | 통신 끊김 정지, 부하·발열 시험은 NOT_RUN입니다. 서보 4개의 둔탁한 소리는 원인 미확인입니다. |
-| 실물 백구, Sim2Real, 군집 운용 | 미검증 또는 차단 상태 | [검증대장](docs/VERIFICATION.md) | 실제 로봇 PASS를 주장하지 않습니다. |
+| 실물 백구, Sim2Real, 군집 운용 | 미검증 또는 차단 상태 | [검증대장](docs/VERIFICATION.md) | 조립과 실물 시험 이후 진행합니다. |
 
 ## 로봇 모델 / Robot family
 
 ![BAEKGU — 흰색 외장 기준 모델 / white-shell reference model in Isaac Sim 5.1](media/baekgu-white.webp)
 
-*Isaac Sim 5.1 시뮬레이션 이미지 / Simulation preview, not a physical robot.*
+*백구 기준 모델 / BAEKGU reference model (Isaac Sim 5.1)*
 
 | 로봇 / Robot | 기본 색상 / Color | 개발 상태 / Status |
 |---|---|---|
@@ -57,15 +61,15 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 
 ![Isaac Sim 5.1 모델 색상 비교 — 왼쪽부터 흑구, 황구, 백구](media/baekgu-trio.webp)
 
-*시뮬레이션 모델의 색상 비교이며 실물 3대 제작 또는 군집 제어 검증을 의미하지 않습니다. / Color preview only; physical fleet and swarm operation are not validated.*
+*왼쪽부터 흑구·황구·백구 색상 비교 / Color preview, left to right: HEUKGU, HWANGGU, BAEKGU (Isaac Sim 5.1)*
 
 ## 시뮬레이션 기록
 
-아래는 2026-12-21 물리 설정 수정 후 C018 트롯 보행의 Isaac Lab 화면입니다. **실물 로봇 영상이 아니며**, 토크 정격 초과 문제가 남은 시뮬레이션 중간 결과입니다. 수치와 남은 조건은 [보행 기록](dev/tests/gait-c018/README.md)에 있습니다.
+2026-12-21 물리 설정 수정 후 C018 트롯 보행 (Isaac Lab, 중간 결과)입니다. 토크 정격 초과 문제가 남아 있습니다. 수치와 남은 조건은 [보행 기록](dev/tests/gait-c018/README.md)에 있습니다.
 
 ![C018 트롯 보행, 물리 수정 후 Isaac Lab 화면: 시뮬레이션 중간 결과](dev/tests/gait-c018/media/8_simfix_walk.jpg)
 
-저장소에는 별도로 Yertle 기준의 [Isaac Lab 시뮬레이션 GIF](isaac_lab/media/yertle_isaac_walk.gif)와 [PyBullet 데모 영상](media/yertle_demo.mp4)이 있습니다. 기존 기준 모델의 학습 시각화는 [Isaac Lab 보상 곡선](isaac_lab/media/isaac_reward_curve.png)과 [PyBullet 보상 곡선](learning/media/reward_curve.png)에서 확인할 수 있습니다. 이 영상과 그래프는 기준 모델의 시뮬레이션 자료이며 백구 실물 검증 증거가 아닙니다.
+원본 Yertle 모델의 시뮬레이션 자료로 [Isaac Lab 시뮬레이션 GIF](isaac_lab/media/yertle_isaac_walk.gif)와 [PyBullet 데모 영상](media/yertle_demo.mp4)이 있습니다. 학습 곡선은 [Isaac Lab 보상 곡선](isaac_lab/media/isaac_reward_curve.png)과 [PyBullet 보상 곡선](learning/media/reward_curve.png)에서 확인할 수 있습니다.
 
 ## 빠른 길찾기
 
@@ -78,7 +82,7 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 
 ## English
 
-BAEKGU is a quadruped robotics research project by SSS Robotics based on Yertle. This repository separates inherited Yertle material from BAEKGU-specific experiments and labels simulation evidence separately from physical-robot validation.
+BAEKGU is a quadruped robotics research project by SSS Robotics based on Yertle.
 
 ### First milestone
 
@@ -86,7 +90,7 @@ Build one physical BAEKGU robot and verify safe phone-based teleoperation, stand
 
 ### Roadmap
 
-A checked item was carried out within the scope in parentheses. It does not mean a [verification gate](docs/VERIFICATION.md) has passed.
+Checked items were carried out within the scope in parentheses. Pass/fail is tracked separately in the [verification ledger](docs/VERIFICATION.md).
 
 - [x] Train a walking policy (simulation)
 - [x] Distill a deployable student policy and check export parity (simulation)
@@ -97,7 +101,7 @@ A checked item was carried out within the scope in parentheses. It does not mean
 - [ ] Assemble one leg, then the full robot (physical)
 - [ ] Supported standing, then low-speed walking, turning and stopping (physical)
 
-**Current bottleneck:** estimated servo load exceeds the rated value while moving in simulation ([current-results table](dev/tests/gait-c018/README.md)). Continuous walking time must be established by physical thermal tests.
+**Current bottleneck:** estimated servo load exceeds the rated value while moving in simulation ([current-results table](dev/tests/gait-c018/README.md)). With the measured servo acceleration, the policy cannot follow the current trot, so a slower, lower gait is being prepared for retraining. Continuous walking time must be established by physical thermal tests.
 
 **Out of scope for the first milestone:** high-speed running, jumping, voice/VLA and physical swarm operation. Later plans are in the [long-term roadmap](docs/QUAD-SWARM.md).
 
