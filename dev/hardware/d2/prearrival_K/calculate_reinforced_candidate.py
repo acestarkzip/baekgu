@@ -55,7 +55,8 @@ def main():
         raise ValueError('thigh thickness input mismatch')
     if not math.isclose(cfg['part_thickness_mm']['servo_crank'], inp['updated_parts']['servo_crank']['thickness_mm']):
         raise ValueError('crank thickness input mismatch')
-    for variable, expected in [('THIGH_PLATE_T_MM', 8.0), ('SERVO_CRANK_T_MM', 8.0)]:
+    for variable, expected in [('THIGH_PLATE_T_MM', inp['updated_parts']['thigh']['thickness_mm']),
+                               ('SERVO_CRANK_T_MM', inp['updated_parts']['servo_crank']['thickness_mm'])]:
         found = re.search(r'\b'+variable+r'\s*=\s*([0-9]+(?:\.[0-9]+)?)\s*;', scad)
         if not found or not math.isclose(float(found.group(1)), expected):
             raise ValueError(f'SCAD does not match {variable}')
@@ -129,7 +130,7 @@ def main():
         thigh_rows.append({
             'distance_from_T_mm': f'{s:.1f}', 'gross_section_width_mm': f'{width:.6f}',
             'distal_load_N': f'{f_k:.6f}', 'current_eccentricity_mm': f'{e_k:.6f}',
-            'in_plane_bending_MPa_at_8mm': f'{sigma_plane:.6f}',
+            'in_plane_bending_MPa_at_candidate_thickness': f'{sigma_plane:.6f}',
             'eccentric_torsion_Nmm': f'{torque_oop:.6f}',
             'nominal_max_torsion_shear_MPa': f'{tau_t:.6f}',
             'combined_von_mises_screen_MPa': f'{vm:.6f}',
@@ -228,7 +229,7 @@ def main():
     old_v = float(inp['updated_parts']['thigh']['mass_source_volume_at_5mm_mm3'])
     base, relieved = relief.prepare_thigh(cfg)
     removed_relief_area = base.Area-relieved.Area
-    t0 = 5.0; t1 = 8.0; skin0 = 2*4*0.2/t0; skin1 = 2*4*0.2/t1
+    t0 = 5.0; t1 = inp['updated_parts']['thigh']['thickness_mm']; skin0 = 2*4*0.2/t0; skin1 = 2*4*0.2/t1
     old_flo, old_fhi = (0.506, 0.535)
     inflo, infhi = 0.15, 0.20
     wall0 = ((old_flo-(skin0+(1-skin0)*inflo))/(1-(skin0+(1-skin0)*inflo)) +
@@ -238,12 +239,12 @@ def main():
     gross_new_v = (old_v/t0-removed_relief_area)*t1
     thigh_m = gross_new_v*density/1000*effective
     thigh_row.update({
-        'geometry_basis': '130.000mm center distance; width 18mm with swept S-boss relief; thickness 8.0mm',
+        'geometry_basis': f"130.000mm center distance; width 18mm with swept S-boss relief; thickness {t1:.1f}mm",
         'volume_mm3': f'{gross_new_v:.1f}', 'material': 'PLA+ white (assumed)', 'density_g_cm3': f'{density:.2f}',
         'infill_low_pct': '40', 'infill_high_pct': '40+', 'effective_mass_fraction_15_20': f'{effective:.4f}',
         'estimated_mass_min_g': f'{thigh_m:.2f}', 'estimated_mass_max_g': 'TBD_ABOVE_40_PERCENT',
         'status': 'ESTIMATE_AT_40_PERCENT_ONLY_NOT_SLICED',
-        'note': f"8 mm plate at 40% minimum infill, 3 perimeters, four top/bottom layers; includes relief-area deduction {removed_relief_area:.3f} mm2. Estimated mass at exactly 40% only; higher infill adds mass. Existing hole/pocket volume is inherited as a proxy. Excludes clevis/pivots and needs slicer/scale check."
+        'note': f"{t1:.1f} mm plate at 40% minimum infill, 3 perimeters, four top/bottom layers; includes relief-area deduction {removed_relief_area:.3f} mm2. Estimated mass at exactly 40% only; higher infill adds mass. Existing hole/pocket volume is inherited as a proxy. Excludes clevis/pivots and needs slicer/scale check."
     })
     mass_out = HERE/'updated_mass_estimate.csv'
     with mass_out.open('w', newline='') as f:
@@ -267,13 +268,16 @@ def main():
         'aligned_crank_worst_sample': worst_c_aligned,
         'current_thigh_worst_section': worst_t,
         'aligned_thigh_worst_section': worst_t_aligned,
-        'screening_thickness_to_reach_10MPa_mm': {
+        'estimated_uniform_thickness_to_reach_10MPa_screen_mm': {
             'crank_if_fully_aligned_e0': root_crank(0.0),
-            'crank_at_current_15_5mm_offset': root_crank(e_c),
+            'crank_at_current_offset': root_crank(e_c),
             'thigh_if_fully_aligned_e0': root_thigh(0.0),
-            'thigh_at_current_22_5mm_offset': root_thigh(e_k)
+            'thigh_at_current_offset': root_thigh(e_k)
         },
-        'both_current_candidates_meet_10MPa': False,
+        'current_10MPa_screen_outcome': {
+            'servo_crank': 'FAIL',
+            'thigh': 'PASS_IN_HOMOGENEOUS_BEAM_SCREEN_ONLY'
+        },
         'mass': {
             'crank_volume_mm3': crank_v, 'crank_at_100pct_infill_g': crank_m,
             'short_link_volume_mm3': short_v, 'short_link_at_100pct_infill_g': short_m,

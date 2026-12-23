@@ -13,8 +13,8 @@
   "thigh_sections": 1098,
   "screening_limit_MPa": 10.0,
   "current_offsets_mm": {
-    "crank_to_short_link": 15.5,
-    "thigh_to_knee_crank": 22.5
+    "crank_to_short_link": 16.5,
+    "thigh_to_knee_crank": 23.0
   },
   "current_crank_worst_sample": {
     "thigh_rad": "0.70",
@@ -22,12 +22,12 @@
     "force_N": "113.998451",
     "axial_component_N": "74.246501",
     "transverse_component_N": "86.504936",
-    "current_eccentricity_mm": "15.500000",
+    "current_eccentricity_mm": "16.500000",
     "in_plane_nominal_normal_MPa": "11.445272",
-    "eccentric_out_of_plane_bending_MPa": "8.990787",
-    "eccentric_torsion_Nmm": "1340.826505",
-    "nominal_max_torsion_shear_MPa": "8.923977",
-    "combined_corner_von_mises_screen_MPa": "25.623127",
+    "eccentric_out_of_plane_bending_MPa": "9.570838",
+    "eccentric_torsion_Nmm": "1427.331440",
+    "nominal_max_torsion_shear_MPa": "9.499718",
+    "combined_corner_von_mises_screen_MPa": "26.691024",
     "if_force_path_aligned_e0_screen_MPa": "11.445272",
     "meets_10MPa_with_current_e": "FALSE",
     "meets_10MPa_if_aligned_e0": "FALSE"
@@ -38,12 +38,12 @@
     "force_N": "113.998451",
     "axial_component_N": "74.246501",
     "transverse_component_N": "86.504936",
-    "current_eccentricity_mm": "15.500000",
+    "current_eccentricity_mm": "16.500000",
     "in_plane_nominal_normal_MPa": "11.445272",
-    "eccentric_out_of_plane_bending_MPa": "8.990787",
-    "eccentric_torsion_Nmm": "1340.826505",
-    "nominal_max_torsion_shear_MPa": "8.923977",
-    "combined_corner_von_mises_screen_MPa": "25.623127",
+    "eccentric_out_of_plane_bending_MPa": "9.570838",
+    "eccentric_torsion_Nmm": "1427.331440",
+    "nominal_max_torsion_shear_MPa": "9.499718",
+    "combined_corner_von_mises_screen_MPa": "26.691024",
     "if_force_path_aligned_e0_screen_MPa": "11.445272",
     "meets_10MPa_with_current_e": "FALSE",
     "meets_10MPa_if_aligned_e0": "FALSE"
@@ -52,52 +52,55 @@
     "distance_from_T_mm": "21.2",
     "gross_section_width_mm": "14.247580",
     "distal_load_N": "22.615385",
-    "current_eccentricity_mm": "22.500000",
-    "in_plane_bending_MPa_at_8mm": "9.091006",
-    "eccentric_torsion_Nmm": "508.846154",
-    "nominal_max_torsion_shear_MPa": "2.578799",
-    "combined_von_mises_screen_MPa": "10.129018",
-    "aligned_e0_bending_MPa": "9.091006",
-    "meets_10MPa_with_current_e": "FALSE"
+    "current_eccentricity_mm": "23.000000",
+    "in_plane_bending_MPa_at_candidate_thickness": "8.080894",
+    "eccentric_torsion_Nmm": "520.153846",
+    "nominal_max_torsion_shear_MPa": "2.226439",
+    "combined_von_mises_screen_MPa": "8.953878",
+    "aligned_e0_bending_MPa": "8.080894",
+    "meets_10MPa_with_current_e": "TRUE"
   },
   "aligned_thigh_worst_section": {
     "distance_from_T_mm": "21.1",
     "gross_section_width_mm": "14.253482",
     "distal_load_N": "22.615385",
-    "current_eccentricity_mm": "22.500000",
-    "in_plane_bending_MPa_at_8mm": "9.091827",
-    "eccentric_torsion_Nmm": "508.846154",
-    "nominal_max_torsion_shear_MPa": "2.577174",
-    "combined_von_mises_screen_MPa": "10.128514",
-    "aligned_e0_bending_MPa": "9.091827",
-    "meets_10MPa_with_current_e": "FALSE"
+    "current_eccentricity_mm": "23.000000",
+    "in_plane_bending_MPa_at_candidate_thickness": "8.081624",
+    "eccentric_torsion_Nmm": "520.153846",
+    "nominal_max_torsion_shear_MPa": "2.224953",
+    "combined_von_mises_screen_MPa": "8.953429",
+    "aligned_e0_bending_MPa": "8.081624",
+    "meets_10MPa_with_current_e": "TRUE"
   },
-  "screening_thickness_to_reach_10MPa_mm": {
+  "estimated_uniform_thickness_to_reach_10MPa_screen_mm": {
     "crank_if_fully_aligned_e0": 9.156217344362306,
-    "crank_at_current_15_5mm_offset": 15.712144918193255,
+    "crank_at_current_offset": 16.076528792589183,
     "thigh_if_fully_aligned_e0": 7.2734618457383196,
-    "thigh_at_current_22_5mm_offset": 8.094496663716543
+    "thigh_at_current_offset": 8.126482257718441
   },
-  "both_current_candidates_meet_10MPa": false,
+  "current_10MPa_screen_outcome": {
+    "servo_crank": "FAIL",
+    "thigh": "PASS_IN_HOMOGENEOUS_BEAM_SCREEN_ONLY"
+  },
   "mass": {
     "crank_volume_mm3": 3567.3599999999997,
     "crank_at_100pct_infill_g": 4.4235264,
     "short_link_volume_mm3": 2655.2,
     "short_link_at_100pct_infill_g": 3.292448,
-    "thigh_volume_proxy_mm3": 18649.321440434043,
-    "thigh_effective_fraction_at_40pct": 0.5897318339100346,
-    "thigh_at_40pct_g": 13.63764218246367,
+    "thigh_volume_proxy_mm3": 20980.4866204883,
+    "thigh_effective_fraction_at_40pct": 0.5783354959630911,
+    "thigh_at_40pct_g": 15.045862567656801,
     "six_plate_total_at_40pct_thigh_g_range": [
-      36.620000000000005,
-      37.43
+      38.03,
+      38.84
     ],
     "clevis_and_pivot_mass_included": false
   },
   "warning": "Input 20 MPa is unmeasured PLA+ reference. The model assumes homogeneous solid beam for stress. The 100%/40% slicer settings do not make this a validated orthotropic print analysis.",
   "source_sha256": {
-    "dev/hardware/d2/prearrival_K/reinforced_candidate_inputs.json": "a1a878a7d1e411b359292e3fc0f96e15c34812fd3c52a3ffee037ef0b45b24b8",
-    "dev/hardware/d2/prearrival_I/relief_candidate_input.json": "acf448c34412efd8ec380c93b59f4908db89942853758df89d8e69467eeddc71",
-    "dev/hardware/d2/prearrival_G/parametric_d2_single_leg.scad": "4985c8325818b41e3e078b00a03f620628f6cc4bb8fc0feb89c86d6820e81e4c",
+    "dev/hardware/d2/prearrival_K/reinforced_candidate_inputs.json": "71e2f680e463611c6b5c7c14e1e13b28e8abf5231c02cac76e71aeda98edfef6",
+    "dev/hardware/d2/prearrival_I/relief_candidate_input.json": "f0d770a32460980f152a43dff22360cf4364d6eeac285d28b025f6bb51df67a0",
+    "dev/hardware/d2/prearrival_G/parametric_d2_single_leg.scad": "b6a6578fbcf6d00df43f4a6ca6c2dd7eb512dbe4398cb48f2a5409b203048af9",
     "dev/hardware/d2/prearrival_G/LF_D2_part_mass_estimate.csv": "e7ee876f69ca15f4f19bbab024a066eb62eb162dab3c53da0dc4add364346b7e",
     "dev/hardware/d2/prearrival_J/thigh_stall_inplane_sections.csv": "5db007bd435cc35b7d1ce97f146a79a7138e1e929e47df4543b3821961dd8af7",
     "dev/hardware/d2/prearrival_J/crank_stall_inplane_samples.csv": "3ba3781ff0a42adce71b9b8375bd01b0834d158c2663dac318db8b16ee9f8bfe",
@@ -106,6 +109,6 @@
     "dev/tests/gait-c018/linkage/step_d/model.py": "9c4f47214eada99ca0ccaa9f8ad959eb2f97e86f414b1cb3b044d02f943ce0ee",
     "dev/tests/gait-c018/linkage/step_d/validation_helpers.py": "12d7875843a45c78a261b1564be50fb3e9bd9298935b770496b6c29a2c2e09e6",
     "dev/tests/gait-c018/linkage/step_d/candidates.json": "5bc84de116af29a2fe10756ab6c040e665af54ab53599cbfcd4036ead102b435",
-    "dev/hardware/d2/prearrival_K/calculate_reinforced_candidate.py": "6f50e38ac1d0f9979b3bc7a79be4c049821480adbc3f3121c510ea1e14b177de"
+    "dev/hardware/d2/prearrival_K/calculate_reinforced_candidate.py": "075bed8922a12142e5bc4af6171dd93bac2c6685f88f53fe374f3b48f6f71e3a"
   }
 }

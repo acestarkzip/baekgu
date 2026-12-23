@@ -31,9 +31,9 @@ def main():
     assert len(working) == 13072 and len(stops) == 3182
     assert all(float(r['gap_mm']) >= 2.0-1e-9 for r in working+stops)
     assert all(float(r['overlap_volume_mm3']) <= 1e-9 for r in working+stops)
-    assert summary['current_offsets_mm'] == {'crank_to_short_link': 15.5, 'thigh_to_knee_crank': 22.5}
+    assert summary['current_offsets_mm'] == {'crank_to_short_link': 16.5, 'thigh_to_knee_crank': 23.0}
     assert summary['current_crank_worst_sample']['meets_10MPa_with_current_e'] == 'FALSE'
-    assert summary['current_thigh_worst_section']['meets_10MPa_with_current_e'] == 'FALSE'
+    assert summary['current_thigh_worst_section']['meets_10MPa_with_current_e'] == 'TRUE'
     checked = [HERE/'crank_eccentricity_3d_sweep.csv', HERE/'thigh_eccentricity_3d_sections.csv',
                HERE/'eccentricity_design_table.csv', HERE/'updated_mass_estimate.csv',
                I/'relief_candidate_sweep.csv', I/'relief_stop_boundary_sweep.csv']
@@ -47,7 +47,7 @@ def main():
         'stop_boundary_pairs_below_2mm': 0,
         'mass_rows': len(mass),
         'csv_contains_truncated': False,
-        'strength_status': 'BOTH_CURRENT_ECCENTRIC_CANDIDATES_FAIL_10MPA_SCREEN'
+        'strength_status': 'CRANK_FAILS; THIGH_PASSES_ONLY_IN_HOMOGENEOUS_BEAM_SCREEN'
     }, indent=2))
 
 

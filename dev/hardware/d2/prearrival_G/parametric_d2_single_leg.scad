@@ -23,7 +23,7 @@ knee_stop_min_rad=knee_min_rad-stop_margin_rad;
 knee_stop_max_rad=knee_max_rad+stop_margin_rad;
 plate_t=5; plate_w=18; link_w=12; edge_margin=5;
 // Preliminary strength revision. Axial stacks, clevises and pivots remain open.
-THIGH_PLATE_T_MM=8.0;
+THIGH_PLATE_T_MM=9.0;
 SERVO_CRANK_T_MM=8.0;
 cable_d=4; cable_clearance=1.5; pad_t=3;
 shin_axis_to_pad_back=shin_to_contact_mm-pad_t;
