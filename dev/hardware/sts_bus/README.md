@@ -1,6 +1,6 @@
-# STS3215 두 버스 도구 (2026-12-21, 실물 NOT_RUN)
+# STS3215 두 버스 도구 (2026-12-21 작성, 2026-12-22 실물 무부하 사용)
 
-BAEKGU 서보 12개를 앞 버스(ID 1\~6)와 뒤 버스(ID 7\~12)로 나눠 쓰기 위한 도구. 서보 도착 전 작성, 가짜 SDK와 단위시험으로만 확인했다.
+BAEKGU 서보 12개를 앞 버스(ID 1\~6)와 뒤 버스(ID 7\~12)로 나눠 쓰기 위한 도구. 서보 도착 전에 작성했고, 2026-12-22에 실물 12개로 `setid`, `check`, `monitor`, `center`, `sts_char.py`(speed, step), `max_accel.py`를 무부하로 썼다 ([기록](../../tests/servo-arrival/README.md)). 통신 끊김 정지, `hold`(C3, C4), `capture_zero.py`는 실물 NOT_RUN.
 
 | 파일 | 내용 |
 |---|---|
@@ -9,6 +9,7 @@ BAEKGU 서보 12개를 앞 버스(ID 1\~6)와 뒤 버스(ID 7\~12)로 나눠 쓰
 | [test_safety.py](test_safety.py) | 안전 규칙 단위시험 (`python3 test_safety.py`, 하드웨어 불필요) |
 | [baekgu_bus.py](baekgu_bus.py) | `setid` / `check` / `monitor` / `center`. 움직이는 명령 없음 (`center`는 offset만 기록, 축 안 돎), 정지 시 두 버스 모두 토크 OFF |
 | [sts_char.py](sts_char.py) | 특성 측정 기록기 (서보 1개): `log` (토크 OFF) / `speed` (C1) / `step` (C2) / `hold` (C3, C4). 위치·속도·부하·전압·온도·전류를 한 번의 블록 읽기로 최대한 빠르게 CSV 저장, 요약 출력. 움직이거나 버티는 모드는 yes 확인, 종료·Ctrl+C·안전 정지 시 토크 OFF |
+| [max_accel.py](max_accel.py) | 최대 가속도(주소 85) 읽기·쓰기, 서보 1개, yes 확인, 토크 OFF. 시험: [test_max_accel.py](test_max_accel.py) |
 | [test_sts_char.py](test_sts_char.py) | 가짜 SDK(1차 지연 + 속도 상한 서보)로 분석 함수와 안전 정지 확인 (`python3 test_sts_char.py`) |
 
 설치: `pip install feetech-servo-sdk`. 보드는 USB로 연결하면 보통 `/dev/ttyACM0`, `/dev/ttyACM1`. 권한 오류 시 `sudo usermod -aG dialout $USER` 후 재로그인.
@@ -21,7 +22,7 @@ BAEKGU 서보 12개를 앞 버스(ID 1\~6)와 뒤 버스(ID 7\~12)로 나눠 쓰
 4. 앞 6개를 한 보드에, 뒤 6개를 다른 보드에 데이지체인 연결.
 5. `python3 baekgu_bus.py check --front /dev/ttyACM0 --rear /dev/ttyACM1` → 누락/예상 밖 ID 없어야 함.
 6. `python3 baekgu_bus.py monitor --seconds 60` → 손으로 혼을 돌리며 각도 변화, 온도, 전압 확인. 보드 USB 하나를 뽑아 "통신 끊김" 안전 정지가 뜨는지 확인.
-7. **혼을 끼우기 전에** 가운데 맞추기: `python3 baekgu_bus.py center --port <앞 보드>` → yes, 뒤 보드도 같게 (`--ids 2`로 1개만도 가능). 지금 축 위치가 2048 (180°)로 읽히도록 서보 EEPROM의 offset을 기록하고, 축은 돌지 않는다. 다시 읽어 2048±3이면 OK. 이후 전원을 껐다 켜고 `check`에서 180° 근처인지 확인 (유지 여부 실물 NOT_RUN). 영점 기록(capture_zero)은 이 뒤에 한다.
+7. **혼을 끼우기 전에** 가운데 맞추기: `python3 baekgu_bus.py center --port <앞 보드>` → yes, 뒤 보드도 같게 (`--ids 2`로 1개만도 가능). 지금 축 위치가 2048 (180°)로 읽히도록 서보 EEPROM의 offset을 기록하고, 축은 돌지 않는다. 다시 읽어 2048±3이면 OK. 이후 전원을 껐다 켜고 `check`에서 180° 근처인지 확인 (2026-12-22 12개 모두 유지). 영점 기록(capture_zero)은 이 뒤에 한다.
 8. 단일 서보 무부하 동작과 발열은 [sts_test.py](../../tests/servo-c018/sts_test.py) `move`로 (토크 20%, ±10°).
 
 ## 특성 측정 (도착 점검 후, 단계마다 Ace 승인)
@@ -45,7 +46,7 @@ python3 sts_char.py hold  --id 3 --seconds 600 --torque-limit 1000 --label C4_kn
 - 왜: 2026-12-22 `check`에서 대부분 서보가 0°/360° 경계 근처 (예: 0.3°, 335.0°, 359.6°). 이대로 조립하면 관절이 움직일 때 위치 값이 0↔4095로 넘어가 각도가 튄다.
 - 방법: Feetech/Waveshare SCServo 라이브러리의 `SMS_STS::CalibrationOfs(ID)`가 하는 것과 같이 주소 40(토크 켜기)에 128을 쓴다 ([waveshare/Servo-Driver-with-ESP32 SMS_STS.cpp](https://github.com/waveshare/Servo-Driver-with-ESP32/blob/main/SCServo/SMS_STS.cpp)). 서보가 offset(주소 31~32)을 저장해 현재 위치가 2048로 읽힌다. 축을 180°까지 실제로 돌리는 방식보다 안전해서 이쪽을 골랐다 (움직임 없음, 혼이 없을 때는 축 방향이 아무 의미 없음).
 - 안전장치: 실행 전 yes, 128을 쓰는 동안 혹시 토크가 켜질 경우에 대비해 토크 상한 5 %와 목표 = 현재 위치, 직후 목표 2048과 토크 OFF, 다시 읽어 확인.
-- 시험: `python3 test_center.py` (가짜 서보, 취소 시 기록 없음, 1개/전체, 다른 포트 ID 거부, 재실행). 실물: NOT_RUN. 전원 재시작 후 유지 여부는 실물에서 확인할 항목.
+- 시험: `python3 test_center.py` (가짜 서보, 취소 시 기록 없음, 1개/전체, 다른 포트 ID 거부, 재실행). 실물: 2026-12-22 12개 완료, 전원 재시작 후 179.9\~180.0° 유지 ([기록](../../tests/servo-arrival/README.md)).
 
 ## 영점 보정 기록 (capture_zero.py, 2026-12-22)
 

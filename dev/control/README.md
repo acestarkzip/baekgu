@@ -1,3 +1,3 @@
 # Operator control
 
-Planned joystick/mobile control, command arbitration, deadman and safe-stop UI. No control application implemented yet.
+No code in this folder. The phone controller page and the safety supervisor live in [../hardware/deploy](../hardware/deploy/README.md) (tested offline and in simulation; no robot connected). Multi-robot arbitration is still planned.

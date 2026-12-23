@@ -1,6 +1,6 @@
 # Hardware / KR BOM
 
-Status: servo set purchased 2026-12-21 (simulation evidence only; no fit or powered test yet). Source: ../../design/README.md.
+Status (2026-12-23): 12 servos arrived and passed unloaded communication, centering and small-motion checks ([record](../tests/servo-arrival/README.md)); fit, load and thermal tests are NOT_RUN. First print coupons ordered. Source: ../../design/README.md.
 
 ## 구매 내역 (2026-12-21, 브레인어스)
 
@@ -22,11 +22,11 @@ Status: servo set purchased 2026-12-21 (simulation evidence only; no fit or powe
 | 2026-12-23 | 혼 맞춤 시험편 3개 + Gauge_0 출력 (FDM, PLA+ 화이트, 뱀부랩 A1/A2L 요청) | 크몽 더밸런스 (출력 대행) | 25,600원 (배송비 포함) | [print_I](d2/print_I/README.md) |
 | | 누계 | | 675,600원 (배송비 포함) | |
 
-도착 후 기록할 것: 검수(12개 각각 ID/통신/전압/온도), 실측 무게와 치수, 동봉 케이블 길이, 보드 나사 구멍 위치. 보행 단계 배터리는 보드 5 A 한도 때문에 별도 전원 분배가 필요하다 (보드는 신호와 GND만).
+아직 기록할 것: 실측 무게와 치수, 동봉 케이블 길이, 보드 나사 구멍 위치 (ID/통신/전압/온도 검수는 2026-12-22 완료). 아직 사지 않은 것: IMU, 제어 컴퓨터, 배터리·충전기, 퓨즈·비상 정지·전원 분배, 베어링·핀·나사. 보행 단계 배터리는 보드 5 A 한도 때문에 별도 전원 분배가 필요하다 (보드는 신호와 GND만).
 
 Older planning note: track original part, quantity, domestic supplier/model, stock date, price, dimensions, electrical ratings, source, fit evidence and approval. Prioritize servo mount, spline/horn, bearing/bushing and peak-current power design. Print a fit sample before ordering full sets.
 
-Tools: [sts_bus](sts_bus/README.md) (two-bus STS3215 setid/check/monitor with safety stop; not yet run on hardware).
+Tools: [sts_bus](sts_bus/README.md) (two-bus STS3215 setid/check/monitor/center, unloaded characterization, max-acceleration register; used on the 12 physical servos 2026-12-22, safety stops on hardware NOT_RUN).
 
 ## Baseline first / 원형 우선
 

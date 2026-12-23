@@ -6,7 +6,7 @@
 |---|---|---|
 | MacBook | Git, 문서, Python/C++ 편집·단위시험, FreeCAD 원형 확인, BOM, 관제 웹 UI, 로그 분석, Ubuntu SSH | Isaac GPU 학습을 여기서 강제 설치하지 않음; 기존 venv 보호; 헤드 재생성 금지 |
 | Ubuntu NVIDIA PC | Isaac Sim/Lab, USD 변환, GPU RL/PyTorch, LeRobot 별도 환경, ROS 2/DDS, rosbag, 가상 군집, 실물 벤치 연동 | driver/CUDA 무조건 재설치 금지; 실물 enable 기본 OFF |
-| Robot 1 | ESP32 C++ firmware, PCA9685 및 IMU 등 검증된 실제 장치, 제한·watchdog·물리 정지 | 실제 사양/전원 승인 전 통전 금지; 추론 호스트/온보드 컴퓨터는 지연·안전 검증 후 선택 |
+| Robot 1 | STS3215-C018 12개를 USB 버스 보드 2개로 직접 제어 ([sts_bus](../dev/hardware/sts_bus/README.md)), IMU, 제한·watchdog·물리 정지. 상속 ESP32/PCA9685 펌웨어는 PWM 서보용이라 쓰지 않음 | 실제 사양/전원 승인 전 통전 금지; 추론 호스트/온보드 컴퓨터는 지연·안전 검증 후 선택 |
 | Robot 2 | 독립 ID, 동일 인터페이스, 개별 교정/안전 | 1호기 및 예산 승인 이후 구매 |
 
 ## 첫 세션 (읽기 전용)
@@ -41,7 +41,14 @@ ls -l ~/nvidia_dli/IsaacLab/isaaclab.sh
 ```
 기존 설치 확인 후 ROS distro/RMW, Isaac Lab commit, PyTorch 및 rsl_rl 버전 기록. 설치하지 않은 항목은 NOT_RUN. 둘 다 main이며 작업 트리가 깨끗하고 origin이 BAEKGU인지 확인한 경우에만 `git pull --ff-only origin main`. 아니면 local 변경을 보호하고 중단. 로컬에서 만든 머리 파일은 원본과 구분하여 사용자 휴지통 이동; repo 전체 삭제 금지.
 
-## 실행 순서 (현재 작업 큐)
+## 현재 작업 큐 (2026-12-23)
+
+1. 서보: 레지스터 85 = 254 실측, 통신 끊김 정지 확인, 부하(C3)·발열(C4) 시험 ([servo-arrival](../dev/tests/servo-arrival/README.md)).
+2. 시뮬레이션: #2에서 이어 학습, 실측 가속 안에서 되는 저속 걸음 확인 ([gait-c018](../dev/tests/gait-c018/README.md), [low-speed-gait](../dev/tests/low-speed-gait/README.md)).
+3. CAD: 시험편 맞춤 확인 → 다리 1개 하중 부품 확정 (PR 31).
+4. 전장: IMU, 제어 컴퓨터, 배터리·퓨즈·비상 정지 선정. 50 Hz 서보 읽기/쓰기 루프는 승인 후 작성.
+
+## 전체 순서 (2026-12-17 계획, 관문 기준)
 
 1. G00 두 장치 환경/commit 일치 확인. 원본 모델 파일 inventory, Python CPU smoke 명령 help 및 의존성 확인.
 2. Ubuntu에서 [UBUNTU](UBUNTU.md) 절차로 URDF→USD, 관절/mesh/physics G01. Mac에서는 동시에 KR BOM 및 CAD 치수, 전기 사양, ROS topic 계약 작성.
