@@ -9,7 +9,7 @@ BAEKGU 서보 12개를 앞 버스(ID 1\~6)와 뒤 버스(ID 7\~12)로 나눠 쓰
 | [test_safety.py](test_safety.py) | 안전 규칙 단위시험 (`python3 test_safety.py`, 하드웨어 불필요) |
 | [baekgu_bus.py](baekgu_bus.py) | `setid` / `check` / `monitor` / `center` / `prepare` ([시작 점검](#시작-점검-prepare-2026-12-23)). 움직이는 명령 없음 (`center`는 offset만 기록, 축 안 돎), 정지 시 두 버스 모두 토크 OFF |
 | [sts_char.py](sts_char.py) | 특성 측정 기록기 (서보 1개): `log` (토크 OFF) / `speed` (C1) / `step` (C2) / `track` (목표값 파일을 50 Hz로 재생) / `hold` (C3, C4). 위치·속도·부하·전압·온도·전류를 한 번의 블록 읽기로 최대한 빠르게 CSV 저장, 요약 출력. 움직이거나 버티는 모드는 yes 확인, 종료·Ctrl+C·안전 정지 시 토크 OFF |
-| [bus_bench.py](bus_bench.py) | 보드 하나의 6개: `timing` (움직임 없음, 개별 읽기 / sync read / sync write+read 사이클 시간), `multi` (6개 동시 트롯 50 Hz, 전압·전류·버스 시간 기록, 안전 정지 시 6개 토크 OFF). 시험: [test_bus_bench.py](test_bus_bench.py). 실물 NOT_RUN |
+| [bus_bench.py](bus_bench.py) | 보드 하나의 6개: `timing` (움직임 없음, 개별 읽기 / sync read / sync write+read 사이클 시간), `multi` (6개 동시 트롯 50 Hz, 전압·전류·버스 시간 기록, 안전 정지 시 6개 토크 OFF). 시험: [test_bus_bench.py](test_bus_bench.py). 실물 2026-12-23 ([기록](../../tests/servo-arrival/README.md)) |
 | [max_accel.py](max_accel.py) | 최대 가속도(주소 85) 읽기·쓰기, 서보 1개, yes 확인, 토크 OFF. 시험: [test_max_accel.py](test_max_accel.py) |
 | [test_prepare.py](test_prepare.py) | 가짜 SDK로 시작 점검 확인 (쓰기 누락, 85가 공장값, 무응답, EEPROM·토크 ON·목표 위치를 쓰지 않음) |
 | [test_sts_char.py](test_sts_char.py) | 가짜 SDK(1차 지연 + 속도 상한 서보)로 분석 함수와 안전 정지 확인 (`python3 test_sts_char.py`) |
