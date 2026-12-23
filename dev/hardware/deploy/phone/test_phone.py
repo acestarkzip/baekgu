@@ -54,8 +54,12 @@ class T(unittest.TestCase):
         s.update({"stop": True, "seq": 1})
         s.update({"vx": 0.1, "stop": False, "seq": 2})
         self.assertTrue(s.latest()[2])
+        self.assertFalse(s.cut)
+        s.update({"stop": True, "cut": True, "seq": 3})      # second press on the page
+        s.update({"seq": 4})
+        self.assertTrue(s.cut)
         s.clear_stop()
-        self.assertFalse(s.latest()[2])
+        self.assertFalse(s.latest()[2] or s.cut)
 
     def test_state_endpoint(self):
         self.src.set_state("STOP", "몸 기울기", [0, 0, 0])

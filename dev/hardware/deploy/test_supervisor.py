@@ -4,11 +4,13 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from supervisor import RUN, STAND, STOP, Supervisor  # noqa: E402
+from servo_map import WORK_RANGE, joint_axis  # noqa: E402
+from supervisor import CROUCH, RUN, SIT, STAND, STOP, Supervisor  # noqa: E402
 
 NAN, INF = float("nan"), float("inf")
 IDS = list(range(1, 13))
 Q = [0.0, 0.35, -0.52] * 4
+NAMES = [f"{leg}_{j}" for leg in ("lf", "rf", "lb", "rb") for j in ("shoulder", "thigh", "shin")]
 
 
 def tel(**kw):
@@ -122,6 +124,79 @@ class T(unittest.TestCase):
 
     def test_phone_stop_wins_over_bad_input(self):
         self.assertEqual(self.go(phone_stop=True, q=None)[2], "휴대폰 정지 버튼")
+
+    # --- controlled stop (SIT), 2026-12-23 ---
+    def sit_run(self, seconds=4.0, **kw):
+        """Walk, then keep passing kw; the fake servos follow the written target exactly."""
+        self.s = Supervisor(IDS, joint_names=NAMES)
+        for _ in range(100):
+            self.go()
+        out, tgt = [], list(Q)
+        for _ in range(int(seconds / 0.02)):
+            st, c, why = self.go(q=tgt, target=tgt, **kw)
+            out.append((st, c, why, self.s.sit_target))
+            tgt = self.s.sit_target or tgt
+        return out
+
+    def test_phone_stop_sits_then_stops(self):
+        out = self.sit_run(phone_stop=True)
+        states = [o[0] for o in out]
+        n = states.index(STOP)
+        self.assertEqual(set(states[:n]), {SIT})
+        self.assertEqual(set(states[n:]), {STOP})
+        self.assertAlmostEqual(n * 0.02, 0.6 + 0.3 + 1.4, delta=0.06)     # slow down, stand, lower + hold
+        self.assertEqual({o[2] for o in out}, {"휴대폰 정지 버튼"})
+        down = [o[3] for o in out[:n] if o[3]]
+        self.assertTrue(all(o[1] == [0.0, 0.0, 0.0] for o in out[:n] if o[3]))   # walks no more while lowering
+        want = [CROUCH[joint_axis(j)] for j in NAMES]
+        for a, b in zip(down[-1], want):
+            self.assertAlmostEqual(a, b, places=6)
+        path = [list(Q)] + down
+        v = [[(b - a) / 0.02 for a, b in zip(p, r)] for p, r in zip(path, path[1:])]
+        acc = max(abs(b - a) / 0.02 for p, r in zip(v, v[1:]) for a, b in zip(p, r))
+        self.assertLess(acc, 8.7)                 # slowest servo setting (register 85 = 50)
+
+    def test_crouch_inside_working_range(self):
+        for axis, x in CROUCH.items():
+            self.assertTrue(WORK_RANGE[axis][0] <= x <= WORK_RANGE[axis][1], axis)
+
+    def test_soft_servo_faults_sit(self):
+        for kw, delay in ((dict(temp=61), 0.5), (dict(volt=10.3), 0.5), (dict(volt=13.0), 0.5), (dict(load_pct=85), 1.5)):
+            states = [o[0] for o in self.sit_run(seconds=6.0, telemetry=tel(**kw))]
+            self.assertAlmostEqual(states.index(SIT) * 0.02, delay, delta=0.021, msg=kw)
+            self.assertNotIn(STOP, states[:states.index(SIT)])
+            self.assertEqual(states[-1], STOP)
+
+    def test_voltage_blip_keeps_walking(self):
+        for v in (13.0, 10.4):                    # one reading; both were a latched torque-off before
+            self.s = Supervisor(IDS, joint_names=NAMES)
+            self.assertEqual(self.go(telemetry=tel(volt=v))[0], RUN)
+            self.assertEqual(self.go()[0], RUN)
+
+    def test_hard_faults_cut_during_sit(self):
+        lost = tel()
+        lost[12] = None
+        for kw, steps in ((dict(phone_cut=True), 1), (dict(pitch=0.7), 1), (dict(q=None), 1), (dict(telemetry=lost), 3),
+                          (dict(telemetry=tel(volt=8.5)), 1), (dict(telemetry={**tel(temp=70), 12: None}), 3)):
+            self.s = Supervisor(IDS, joint_names=NAMES)
+            self.assertEqual(self.go(phone_stop=True)[0], SIT)
+            for _ in range(steps):
+                st, _, why = self.go(phone_stop=True, **kw)
+            self.assertEqual(st, STOP, kw)
+            self.assertIsNone(self.s.sit_target)
+
+    def test_sit_is_latched_and_reset(self):
+        self.s = Supervisor(IDS, joint_names=NAMES)
+        self.go(phone_stop=True)
+        self.assertEqual(self.go()[0], SIT)       # button released: still going down
+        self.s.reset()
+        self.assertEqual(self.go()[0], RUN)
+
+    def test_no_joint_names_stops_at_once(self):
+        self.assertEqual(self.go(phone_stop=True)[0], STOP)
+        for bad in (NAMES[:11], NAMES[:11] + [NAMES[0]], NAMES[:11] + ["rb_knee"]):
+            with self.assertRaises(ValueError):
+                Supervisor(IDS, joint_names=bad)
 
 
 if __name__ == "__main__":

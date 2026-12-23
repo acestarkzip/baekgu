@@ -33,6 +33,7 @@ class CommandSource:
         self.clock = clock
         self._lock = threading.Lock()
         self.cmd, self.t, self.stop, self.seq = (0.0, 0.0, 0.0), None, False, -1
+        self.cut = False                         # second STOP press: torque off now (supervisor phone_cut)
         self.state = {"state": "STAND", "reason": "", "cmd": [0, 0, 0]}
 
     def update(self, msg):
@@ -49,6 +50,7 @@ class CommandSource:
             self.seq = seq
             self.cmd, self.t = tuple(vals), self.clock()
             self.stop = self.stop or bool(msg.get("stop", False))   # STOP latches until cleared
+            self.cut = self.cut or bool(msg.get("cut", False))
             return True
 
     def latest(self):
@@ -58,7 +60,7 @@ class CommandSource:
     def clear_stop(self):
         """Person-only, together with Supervisor.reset()."""
         with self._lock:
-            self.stop = False
+            self.stop = self.cut = False
 
     def set_state(self, state, reason, cmd):
         with self._lock:

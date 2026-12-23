@@ -76,15 +76,17 @@ def lookup(grid, qt, qk):
 
 def profile_step(sp, spv, target, accel, vmax, dt):
     """One physics step of a trapezoid setpoint follower (pure torch, unit-tested).
-    Accelerates at <= accel toward target, cruises at <= vmax, brakes so it stops at the target."""
-    e = target - sp
-    v_des = torch.sign(e) * torch.minimum(torch.sqrt(2.0 * accel * e.abs()), torch.full_like(e, vmax))
-    spv = spv + (v_des - spv).clamp(-accel * dt, accel * dt)
-    nxt = sp + spv * dt
-    crossed = (target - nxt) * e <= 0                 # would pass the target this step: land on it
-    nxt = torch.where(crossed, target, nxt)
-    spv = torch.where(crossed, torch.zeros_like(spv), spv)
-    return nxt, spv
+    Accelerates at <= accel toward target, cruises at <= vmax, brakes so it stops at the target.
+    The speed never changes by more than accel * dt, also when the target moves: it lands on the
+    target only if it can stop there within this step, otherwise it passes and comes back.
+    (Until 2026-12-23 it stopped dead on reaching a moving target: up to 30x the limit.)"""
+    e, dv = target - sp, accel * dt
+    v_des = torch.sign(e) * torch.minimum(torch.sqrt((0.5 * dv) ** 2 + 2.0 * accel * e.abs()) - 0.5 * dv,
+                                          torch.full_like(e, vmax))
+    v = spv + torch.maximum(torch.minimum(v_des - spv, dv), -dv)
+    nxt = sp + v * dt
+    land = ((target - nxt) * e <= 0) & (spv.abs() <= dv)
+    return torch.where(land, target, nxt), torch.where(land, torch.zeros_like(v), v)
 
 
 def leg_indices(names):
