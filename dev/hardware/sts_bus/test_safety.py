@@ -35,8 +35,39 @@ class T(unittest.TestCase):
         self.assertIsNone(self.m.update(hot, now=0.0))           # one hot reading: timer starts
         self.assertIsNone(self.m.update(hot, now=0.4))
         self.assertIn("온도", self.m.update(hot, now=0.5))       # held 0.5 s -> stop
-        m = SafetyMonitor(list(ALL))
-        self.assertIn("전압", m.update({**{i: ok() for i in ALL}, 8: ok(volt=10.0)}))
+
+    def volts(self, volts, dt, m=None):
+        """Feed one voltage sequence to ID 8; returns (monitor, index of the first stop or None, reason)."""
+        m = m or SafetyMonitor(list(ALL))
+        for k, v in enumerate(volts):
+            why = m.update({**{i: ok() for i in ALL}, 8: ok(volt=v)}, now=k * dt)
+            if why:
+                return m, k, why
+        return m, None, None
+
+    def test_short_voltage_dip_does_not_stop(self):
+        # the 2026-12-22 sag: 12.2 V, up to 12.6 V, down to 10.4 V within ~0.1 s, here back up again
+        m, k, _ = self.volts([12.2, 12.6, 11.8, 11.0, 10.4, 10.4, 11.5, 12.2] * 5, 0.02)
+        self.assertIsNone(k)
+        self.assertEqual(m.volt_dips, 5)
+        self.assertFalse(m.volt_low)
+
+    def test_low_voltage_that_lasts_stops(self):
+        m, k, why = self.volts([12.0] + [10.4] * 50, 0.02)          # 50 Hz walking loop
+        self.assertIn("전압", why)
+        self.assertTrue(0.28 <= (k - 1) * 0.02 <= 0.33, k)
+        self.assertTrue(m.volt_low)
+        self.assertEqual(self.volts([12.0] + [10.4] * 50, 0.1)[1], 4)   # 10 Hz monitor: 0.3 s
+        self.assertEqual(self.volts([10.4] * 9, 5.0)[1], 2)             # stalled loop: 3 readings needed
+
+    def test_severe_voltage_stops_without_the_wait(self):
+        for v in (13.0, 8.5):
+            self.assertEqual(self.volts([12.0] + [v] * 9, 0.02)[1], 3, v)    # third reading in a row
+            self.assertIsNone(self.volts([12.0, v, v, 12.0] * 5, 0.02)[1], v)
+
+    def test_lower_min_volt_is_respected(self):
+        m = SafetyMonitor(list(ALL), Limits(min_volt=8.0))                    # monitor --min-volt 8
+        self.assertIsNone(self.volts([8.5] * 50, 0.02, m)[1])
 
     def test_single_temp_spike_does_not_stop(self):
         good = {i: ok() for i in ALL}

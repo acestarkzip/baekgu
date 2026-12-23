@@ -57,6 +57,38 @@ class T(unittest.TestCase):
         s.clear_stop()
         self.assertFalse(s.latest()[2])
 
+    def test_stop_survives_old_seq_and_bad_values(self):
+        s = CommandSource()
+        s.update({"vx": 0.2, "seq": 2000})
+        s.update({"stop": True, "seq": 1999})          # second phone, clock behind
+        self.assertTrue(s.latest()[2])
+        for bad in ({"vx": 9.0}, {"vx": "x"}, {"seq": "x"}):
+            s = CommandSource()
+            with self.assertRaises(ValueError):
+                s.update({"stop": True, "seq": 1, **bad})
+            self.assertTrue(s.latest()[2], bad)
+
+    def test_page_learns_that_stop_is_latched(self):
+        def ask(body):
+            req = urllib.request.Request(f"{self.base}/cmd?k=testtoken", data=json.dumps(body).encode(), method="POST")
+            return json.loads(urllib.request.urlopen(req, timeout=2).read())
+        self.src.stop, self.src.seq = False, -1
+        self.assertEqual(ask({"seq": 1}), {"ok": True, "stop": False})
+        self.assertEqual(ask({"seq": 0, "stop": True}), {"ok": True, "stop": True})
+        self.src.clear_stop()
+        self.assertEqual(ask({"seq": 2}), {"ok": True, "stop": False})
+
+    def test_held_joystick_does_not_move_after_clear(self):
+        s = CommandSource()
+        s.update({"vx": 0.3, "stop": True, "seq": 1})
+        s.clear_stop()
+        self.assertEqual(s.latest()[0], (0.0, 0.0, 0.0))
+        s.update({"vx": 0.3, "seq": 2})                # still held
+        self.assertEqual(s.latest()[0], (0.0, 0.0, 0.0))
+        s.update({"vx": 0.0, "seq": 3})                # released
+        s.update({"vx": 0.3, "seq": 4})                # pushed again
+        self.assertEqual(s.latest()[0], (0.3, 0.0, 0.0))
+
     def test_state_endpoint(self):
         self.src.set_state("STOP", "몸 기울기", [0, 0, 0])
         s = json.loads(urllib.request.urlopen(f"{self.base}/state?k=testtoken", timeout=2).read())

@@ -5,7 +5,7 @@ BAEKGU 서보 12개를 앞 버스(ID 1\~6)와 뒤 버스(ID 7\~12)로 나눠 쓰
 | 파일 | 내용 |
 |---|---|
 | [joints.py](joints.py) | ID와 관절 이름 매핑 (URDF 이름과 동일) |
-| [safety.py](safety.py) | 안전 규칙: 3회 연속 무응답(버스 끊김 포함), 60°C 이상, 10.5~12.8V 밖, 부하 80% 이상 2초 지속 → 정지 사유 반환 |
+| [safety.py](safety.py) | 안전 규칙: 3회 연속 무응답(버스 끊김 포함), 60°C 이상 0.5초 지속, 10.5 V 미만 0.3초 지속(9 V 미만·12.8 V 초과는 3회 연속), 부하 80% 이상 2초 지속 → 정지 사유 반환 |
 | [test_safety.py](test_safety.py) | 안전 규칙 단위시험 (`python3 test_safety.py`, 하드웨어 불필요) |
 | [baekgu_bus.py](baekgu_bus.py) | `setid` / `check` / `monitor` / `center`. 움직이는 명령 없음 (`center`는 offset만 기록, 축 안 돎), 정지 시 두 버스 모두 토크 OFF |
 | [sts_char.py](sts_char.py) | 특성 측정 기록기 (서보 1개): `log` (토크 OFF) / `speed` (C1) / `step` (C2) / `hold` (C3, C4). 위치·속도·부하·전압·온도·전류를 한 번의 블록 읽기로 최대한 빠르게 CSV 저장, 요약 출력. 움직이거나 버티는 모드는 yes 확인, 종료·Ctrl+C·안전 정지 시 토크 OFF |

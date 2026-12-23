@@ -2,7 +2,8 @@
 
 Called once per 20 ms control step, BEFORE targets are written to the servos. Three outcomes:
   RUN    pass the (limited) phone command to the policy
-  STAND  phone link lost or stale, or an invalid phone command: command forced to zero so the policy stands still
+  STAND  phone link lost or stale, an invalid phone command, or supply voltage below the limit but not
+         long enough to stop: command forced to zero so the policy stands still
          (cutting torque while standing would drop the robot)
   STOP   latched hardware fault: the caller turns torque OFF on both buses and stops writing;
          only reset() by a person clears it
@@ -127,6 +128,8 @@ class Supervisor:
         # abs(): a time from the future means a wrong clock, and would never look stale
         if phone_time is None or not abs(now - phone_time) <= L.cmd_timeout_s:
             return STAND, self._limit([0.0, 0.0, 0.0]), "휴대폰 신호 없음: 제자리 서기"
+        if self.servo.volt_low:         # walking draws the most: ease off while the supply is low
+            return STAND, self._limit([0.0, 0.0, 0.0]), "전압 낮음: 제자리 서기"
         want = finite(phone_cmd, 3)
         if want is None:
             return STAND, self._limit([0.0, 0.0, 0.0]), "휴대폰 명령 값이 잘못됨: 제자리 서기"

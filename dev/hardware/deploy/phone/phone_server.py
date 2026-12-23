@@ -4,7 +4,8 @@
 Serves a one-page phone controller on the local network and keeps the latest command.
   GET  /?k=<token>      controller page (joystick, turn slider, STOP)
   POST /cmd?k=<token>   {"vx","vy","wz","stop","seq"} sent by the page every 50 ms while open
-                        (seq = sender clock in ms, so older packets are dropped)
+                        (seq = sender clock in ms, so older packets are dropped; a STOP is never dropped)
+                        answers {"ok","stop"}: stop = the STOP latch is set here, so the page can stop resending
   GET  /state?k=<token> robot state for the page (supervisor state, reason, command in use)
 The walking loop reads CommandSource.latest() -> (cmd, received_time, stop) and passes it to
 supervisor.Supervisor.step(), which clamps, rate limits, stands on a stale link and latches STOP.
@@ -33,9 +34,13 @@ class CommandSource:
         self.clock = clock
         self._lock = threading.Lock()
         self.cmd, self.t, self.stop, self.seq = (0.0, 0.0, 0.0), None, False, -1
+        self.wait_neutral = False                # after clear_stop: hold zero until the joystick is released
         self.state = {"state": "STAND", "reason": "", "cmd": [0, 0, 0]}
 
     def update(self, msg):
+        if msg.get("stop", False):               # before every check: an old seq (second phone with a slow
+            with self._lock:                     # clock) or a bad value must not lose a STOP press
+                self.stop = True                 # latches until clear_stop()
         vals = []
         for k in ("vx", "vy", "wz"):
             v = float(msg.get(k, 0.0))
@@ -47,8 +52,10 @@ class CommandSource:
             if seq <= self.seq:                  # stale or reordered (page sends Date.now() ms)
                 return False
             self.seq = seq
+            if self.wait_neutral:
+                self.wait_neutral = any(vals)
+                vals = [0.0, 0.0, 0.0]
             self.cmd, self.t = tuple(vals), self.clock()
-            self.stop = self.stop or bool(msg.get("stop", False))   # STOP latches until cleared
             return True
 
     def latest(self):
@@ -56,9 +63,12 @@ class CommandSource:
             return self.cmd, self.t, self.stop
 
     def clear_stop(self):
-        """Person-only, together with Supervisor.reset()."""
+        """Person-only, at the robot computer after checking the robot, together with Supervisor.reset().
+        The phone page cannot do this. A joystick still held at that moment does not move the robot:
+        commands stay zero until the page has sent zero once."""
         with self._lock:
             self.stop = False
+            self.cmd, self.wait_neutral = (0.0, 0.0, 0.0), True
 
     def set_state(self, state, reason, cmd):
         with self._lock:
@@ -109,8 +119,11 @@ def make_handler(src: CommandSource, token: str):
                 n = min(int(self.headers.get("Content-Length", 0)), 1024)
                 src.update(json.loads(self.rfile.read(n) or b"{}"))
             except (ValueError, TypeError, json.JSONDecodeError):
-                return self._send(400, b'{"ok":false}', "application/json")
-            return self._send(200, b'{"ok":true}', "application/json")
+                return self._answer(400, False)
+            return self._answer(200, True)
+
+        def _answer(self, code, ok):
+            self._send(code, json.dumps({"ok": ok, "stop": src.latest()[2]}).encode(), "application/json")
     return H
 
 

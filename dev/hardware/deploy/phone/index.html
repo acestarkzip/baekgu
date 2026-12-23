@@ -64,11 +64,17 @@ document.getElementById("stop").addEventListener("pointerdown", () => { stop = t
 
 async function send() {
   if (document.hidden) return;                  // page in background: stop sending, robot stands
+  const sentStop = stop;
   try {
     const r = await fetch("cmd?k=" + encodeURIComponent(key), { method: "POST", cache: "no-store",
       body: JSON.stringify({ vx, vy, wz, stop, seq: Date.now() }) });
-    if (r.ok) lastOk = Date.now();
-  } catch (e) { /* robot stands on its own when packets stop */ }
+    if (r.ok) {
+      lastOk = Date.now();
+      // STOP is resent until the robot side says it is latched. It stays latched there; if the page kept
+      // sending it, a person could never clear it at the robot computer.
+      if (sentStop && (await r.json()).stop) stop = false;
+    }
+  } catch (e) { /* robot stands on its own when packets stop; an unconfirmed STOP is sent again */ }
 }
 async function poll() {
   try {

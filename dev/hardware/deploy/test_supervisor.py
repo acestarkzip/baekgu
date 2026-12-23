@@ -71,6 +71,23 @@ class T(unittest.TestCase):
         self.assertEqual(st, STOP)
         self.assertIn("통신", why)
 
+    def test_voltage_dip_stands_then_runs_again(self):
+        for _ in range(100):
+            self.go()
+        for _ in range(5):                                                # 0.1 s at 10.4 V
+            st, c, why = self.go(telemetry=tel(volt=10.4))
+            self.assertEqual(st, STAND)
+            self.assertIn("전압", why)
+        self.assertTrue(0.2 < c[0] < 0.3)                                 # easing off, not a jump to zero
+        self.assertEqual(self.go()[0], RUN)
+
+    def test_low_voltage_that_lasts_latches_stop(self):
+        states = [self.go(telemetry=tel(volt=10.4))[0] for _ in range(30)]
+        self.assertTrue(14 <= states.index(STOP) <= 16, states.index(STOP))   # 0.3 s
+        self.assertEqual(self.go()[0], STOP)
+        self.s.reset()
+        self.assertEqual(self.go()[0], RUN)
+
     def test_tracking_error_needs_time(self):
         far = list(Q)
         far[2] += 0.6
