@@ -8,6 +8,7 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 
 Ubuntu simulation work without servos.
 
+- **Requirements status refresh**: docs/REQUIREMENTS.md implementation table (written 2026-12-17, source presence only) now has a 2026-12-23 column with what was actually done and links; simulation results are not hardware PASS.
 - **First print order and spend ledger**: coupons + Gauge_0 ordered from a Kmong print seller (25,600 KRW incl. shipping, arriving 12-24 to 12-25; Bambu Lab, asked to use the same A1/A2L machine that will print the leg parts; same-printer reorder confirmed). New spend ledger in [hardware README](dev/hardware/README.md): running total 675,600 KRW including shipping.
 - **Measured-servo retrain #3 failed (simulation)**: with the factory acceleration 8.7 rad/s² the policy does not fall but does not walk (forward about 0, trot% 6–25). Hypothesis: the trot foot lift needs about 63 rad/s², seven times the factory limit; the real robot likely needs register 85 raised too. #2 stays the real-robot candidate. Evidence: [gait-c018 README](dev/tests/gait-c018/README.md).
 - **README first screen**: goal, roadmap checklist, current bottleneck and out-of-scope items moved to the top. Servo status now matches the physical records (communication and no-load moves done; communication-loss stop, load and thermal tests NOT_RUN). No gate status changed.
