@@ -12,6 +12,16 @@ Status: servo set purchased 2026-12-21 (simulation evidence only; no fit or powe
 | USB 2.0 A-C 1 m | 2 | 18,000원 | 노트북 연결 |
 | 합계 | | 650,000원 (배송비 별도) | |
 
+## 누적 지출 / Spend ledger
+
+새 구매나 주문이 생기면 여기에 한 줄씩 더한다. 금액은 실제 결제액(배송비 포함 여부 표시), 미확인은 NOT_CAPTURED.
+
+| 날짜 | 항목 | 업체 | 금액 | 근거 |
+|---|---|---|---|---|
+| 2026-12-21 | 서보 세트 (위 구매 내역) | 브레인어스 | 650,000원 (배송비 NOT_CAPTURED) | 위 표 |
+| 2026-12-23 | 혼 맞춤 시험편 3개 + Gauge_0 출력 (FDM, PLA+ 화이트, 뱀부랩 A1/A2L 요청) | 크몽 출력 대행 | 25,600원 (배송비 포함) | [print_I](d2/print_I/README.md) |
+| | 누계 | | 675,600원 + 서보 배송비 | |
+
 도착 후 기록할 것: 검수(12개 각각 ID/통신/전압/온도), 실측 무게와 치수, 동봉 케이블 길이, 보드 나사 구멍 위치. 보행 단계 배터리는 보드 5 A 한도 때문에 별도 전원 분배가 필요하다 (보드는 신호와 GND만).
 
 Older planning note: track original part, quantity, domestic supplier/model, stock date, price, dimensions, electrical ratings, source, fit evidence and approval. Prioritize servo mount, spline/horn, bearing/bushing and peak-current power design. Print a fit sample before ordering full sets.
