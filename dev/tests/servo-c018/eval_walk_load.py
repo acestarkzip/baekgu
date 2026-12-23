@@ -199,6 +199,9 @@ def main():
         for _n, _a in env_cfg.scene.robot.actuators.items():
             _a.armature = args.armature
         print(f"armature override: {args.armature} kg*m^2 on actuators {list(env_cfg.scene.robot.actuators)}")
+        if getattr(env_cfg.events, "randomize_armature", None) is not None:
+            env_cfg.events.randomize_armature = None  # fixed value, not the training randomization (#8)
+            print("armature randomization event off")
     if args.extra_mass is not None:
         env_cfg.events.add_base_mass.params["mass_distribution_params"] = (args.extra_mass, args.extra_mass)
         env_cfg.events.add_base_mass.params["operation"] = "add"

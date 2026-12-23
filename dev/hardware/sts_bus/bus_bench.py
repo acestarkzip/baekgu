@@ -22,7 +22,6 @@ their power is removed (no servo-side watchdog is configured). CSV goes to sts_c
 """
 import argparse
 import csv
-import math
 import os
 import sys
 import time

@@ -641,6 +641,13 @@ rb   -0.04     +0.32 (-0.03)   -0.69 (-0.17)   -0.118   -0.244    52.0%   0.24/0
 - #7 정지 자세: 앞 허벅지 +10.9°, 뒤 +22.6° (설계 +20.1°). #6은 앞뒤 +20.1 / +21.7°. #7 허벅지 범위는 설계 범위를 넘음 (+0.80\~+0.96).
 - 판단: **#6 유지** (시뮬레이션, 실물 보행 NOT_RUN). 남은 약점: 관성 0.028과 어깨 배치에서 후진 부하 111\~163 %, 정지 중 넘어짐 3 (흔들림 켬). 노트북의 학습 설정은 지금 가속 40이므로 다음 학습 전에 `apply_servo_profile.py --accel 0`으로 되돌려야 #6 조건과 같다.
 
+### 재학습 #8 준비: 회전자 관성 무작위 (2026-12-24 아침, Isaac NOT_RUN)
+
+- 바꾼 것 (#6 대비): 환경마다 관절별 회전자 관성을 U(0.003, 0.035) kg·m²에서 뽑음 ([apply_armature_random.py](apply_armature_random.py), Isaac Lab `randomize_joint_parameters`, 시작 시 1회). 관절 목표 자르기([apply_joint_range.py](apply_joint_range.py))도 함께 적용 (로봇 실행기와 같은 범위). 가속 제한은 학습에서 끔 (#7 실패 근거).
+- 평가: `eval_walk_load.py --armature`를 주면 무작위 이벤트를 끄고 고정값으로 평가.
+- 실행: [run_retrain8.sh](run_retrain8.sh) (설정, OFFSET 확인, 선생 1500, `env.yaml`에 이벤트 확인, 증류 300, 아래와 같은 8가지 + 어깨 배치 평가, 백업).
+- 확인한 것: 패치 적용·반복 적용·되돌리기와 문법 (Isaac 없이). Isaac Lab v2.3.2 소스에서 `armature_distribution_params`, `operation="abs"` 지원 확인.
+
 ### #6 재평가 결과 (2026-12-24 아침) — 관성 0.009\~0.018에서만 버팀
 
 1. **무엇을**: 아래 "재평가 조건 준비"의 명령 그대로 실행 (Ace 노트북 06:45\~06:56 KST). `apply_servo_profile.py --accel 0` (노트북 학습 설정을 #6 조건으로 되돌림) + `apply_joint_range.py` (관절 목표 허벅지 -0.05\~0.70, 무릎 -1.20\~-0.30 rad로 자름) 후 `--link_profile --delay_min 2 --delay_max 3` (지연 40\~60 ms), 관성 4종 × 가속 2종.
