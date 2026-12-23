@@ -8,6 +8,7 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 
 Ubuntu simulation work without servos.
 
+- **Diagnosis: the real servos are too slow for the current gait (simulation)**: the #5 teacher itself does not walk (not a distillation problem); the simulated servo responds like the hardware (10° step 0.110 s vs 0.107 s at 19.5 rad/s²); walking policy #2 collapses below ~45 rad/s² (falls 271 at 19.5, 26 at 45, 4 at 60). Hardware pass line set at ~60 rad/s²; register 85 = 254 to be measured tonight. Leg CAD design range from #2: thigh -0.05 to +0.70, knee -1.20 to -0.30 rad.
 - **Slow-gait retrain #5 failed (simulation)**: trot slowed to 0.8 s and knee lift 0.30 rad so the needed acceleration (~18.5 rad/s²) fits 19.5; still barely walks (forward 0.05–0.06, yaw 0.17–0.19, falls 0, PARITY_OK). So acceleration alone does not explain #3–#5; cause unconfirmed, diagnosis next. Joint range now printed by the eval: thigh +0.07 to +0.59, knee -0.84 to -0.39 rad.
 - **Measured-servo retrain #4 failed (simulation)**: acceleration 19.5 rad/s² (register 85 = 150) still barely walks (forward 0.06–0.07 of 0.30, yaw 0.14–0.17 of 0.80, trot% 12–34, falls 0, PARITY_OK). The 0.5 s / 0.4 rad trot reference needs about 63 rad/s². #2 stays the real-robot candidate. Evidence: [gait-c018 README](dev/tests/gait-c018/README.md).
 - **Requirements status refresh**: docs/REQUIREMENTS.md implementation table (written 2026-12-17, source presence only) now has a 2026-12-23 column with what was actually done and links; simulation results are not hardware PASS.
