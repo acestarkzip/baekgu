@@ -27,7 +27,9 @@ Use PART="preview" to inspect D2 datum points and link reach. PART="shoulder_axi
 
 For any non-preview part, OpenSCAD asserts if servo, horn, pin, cable connector, or pad variables remain unset. The shown 5 mm is not a recommendation. Fill servo_measurement_form.csv and enter the actual measurements in the SCAD first.
 
-The BrainUs product page's 45.2×24.7×35 mm envelope is nominal. The local SO-ARM100 STS3215_03a STEP proxy has overall BREP bounds 45.4×24.8×39.6 mm and is not a measured delivered C018. Do not substitute that proxy for the actual case. Measure shaft center offsets from a case datum, output pilot, horn splines/bolt pattern and angle, mounting ear/holes, and cable/connector envelope. Pin/fastener and foot-pad loaded thickness require separate measurements. See servo_measurement_form.csv.
+FEETECH's C018 drawing gives a 12.5 mm output-axis offset from the case longitudinal centerline (the drawing datum is interpreted as the body centerline). The SO-ARM100 STS3215_03a STEP has the axis exactly 12.5 mm from the body center and about 10.2 mm from its near case end (45.4 mm BREP length). FEETECH's nominal case length is 45.2 mm, which implies 10.1 mm from the end when centered; use 10.2 mm as the STEP-based starting value and settle the 0.1 mm nominal/STEP difference from the printed fit setup and an orthogonal side photo. Do not treat the STEP as proof that the delivered C018 is identical.
+
+The C018 fit form no longer asks Ace for caliper measurements. Print the v0.3 horn coupons and Gauge_0 first. Record which labeled horn seat fits without force, whether Gauge_0 fits the servo case, and provide a side-on photo with the horn installed. After this check, the only user-supplied physical fit updates are FIT_CLEARANCE_MM and SERVO_AXIS_FROM_CASE_END_MM in the SCAD. Use the C010/C020/C030 labels as 0.10/0.20/0.30 mm per-side values. Nominal C018 envelope, output shaft OD, accepted horn-seat geometry, and D2 link dimensions stay fixed. Structural pin/fastener/cable/stop design gates are engineering inputs and still prevent release of a load-bearing leg STL until resolved; they are not additional caliper requests.
 
 ## Stops and cables
 
@@ -37,9 +39,11 @@ Cable channel starts from a provisional 4 mm cable OD plus 1.5 mm clearance. Rep
 
 ## Print order
 
-1. Complete measurement form and update the parameter file.
-2. Print the T/S shoulder-axis gauge, clearance coupons, and pin-hole gauges first; check by hand without forcing either servo.
-3. Print one leg, assemble unpowered, and verify links, stance, range, cable routing, stop contact, and 134 mm loaded contact distance.
+1. Print the v0.3 horn-coupon layout and Gauge_0 at 100% scale.
+2. With the servo unpowered, try the horn by hand and record the best labeled seat; check the body in Gauge_0 without forcing it.
+3. Take an orthogonal side photo of the horn installed on the servo, with the near case end and output axis both visible; use it to confirm the 10.2 mm default datum.
+4. Update only FIT_CLEARANCE_MM and SERVO_AXIS_FROM_CASE_END_MM from these observations. Keep the C018 nominal envelope and locked D2 geometry unchanged.
+5. After structural gates are cleared, print one leg, assemble unpowered, and verify links, stance, range, cable routing, stop contact, and 134 mm loaded contact distance.
 4. Record changes. If any locked link length or axis position changes, notify simulation and revalidate gait.
 5. After the first leg passes, verify mirrored handedness and cable exit direction separately, then print the other three.
 
