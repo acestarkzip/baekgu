@@ -8,6 +8,8 @@ Modes that move or hold the servo ask for "yes" first.
   log    torque OFF, read only (turn the horn by hand, check the logger)          no motion
   speed  C1: swing between center +-deg at full speed, nothing on the horn         motion
   step   C2: step commands center -> +deg -> center -> -deg ..., nothing on horn   motion
+  track  play a target file (degrees from the current position, 50 Hz), nothing on horn: how well the
+         servo follows a gait, not just steps. File: dev/tests/low-speed-gait/bench_target.py    motion
   hold   C3/C4: hold the current position with torque ON; hang a known weight      holding
          on a 100 mm arm, log load/current/temp (C3 short, C4 --seconds 600)
 
@@ -19,6 +21,7 @@ Examples
   python3 sts_char.py log   --id 3 --seconds 10
   python3 sts_char.py speed --id 3 --degrees 60 --cycles 3
   python3 sts_char.py step  --id 3 --degrees 10 --cycles 3 --torque-limit 500
+  python3 sts_char.py track --id 2 --file ../../tests/low-speed-gait/bench_target_crawl.csv --column thigh_deg
   python3 sts_char.py hold  --id 3 --seconds 30  --torque-limit 1000 --label C3_500g
   python3 sts_char.py hold  --id 3 --seconds 600 --torque-limit 1000 --label C4_knee
 """
@@ -157,6 +160,28 @@ def analyze_hold(rows, hold_s=0.5):
                 pos_drift_steps=rows[-1]["pos"] - rows[0]["pos"])
 
 
+def load_targets(path, column, max_deg=45.0, max_jump=8.0):
+    """track file -> (times, degrees from the start position). Refuses anything that would make the servo
+    jump, run far or stop away from the start: ValueError with the reason."""
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    if not rows or "t_s" not in rows[0] or column not in rows[0]:
+        raise ValueError(f"t_s, {column} 열이 필요해요 (있는 열: {', '.join(rows[0]) if rows else '없음'})")
+    t, deg = [float(r["t_s"]) for r in rows], [float(r[column]) for r in rows]
+    if not all(math.isfinite(x) for x in t + deg):
+        raise ValueError("숫자가 아닌 값이 있어요")
+    if len(t) < 2 or t[0] != 0 or not all(0.005 <= b - a <= 0.1 for a, b in zip(t, t[1:])):
+        raise ValueError("시간은 0에서 시작하고 간격이 0.005~0.1초여야 해요")
+    if abs(deg[0]) > 1 or abs(deg[-1]) > 1:
+        raise ValueError("처음과 끝이 시작 위치(0°)여야 해요")
+    if max(map(abs, deg)) > max_deg:
+        raise ValueError(f"최대 {max(map(abs, deg)):.1f}° (한도 ±{max_deg:.0f}°)")
+    jump = max(abs(b - a) for a, b in zip(deg, deg[1:]))
+    if jump > max_jump:
+        raise ValueError(f"한 번에 {jump:.1f}° 뛰어요 (한도 {max_jump:.0f}°)")
+    return t, deg
+
+
 # ---------------------------------------------------------------- hardware
 class Servo:
     def __init__(self, port, baud, sid):
@@ -260,12 +285,14 @@ def enable_hold(s, a, center):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("mode", choices=["log", "speed", "step", "hold"])
+    p.add_argument("mode", choices=["log", "speed", "step", "track", "hold"])
     p.add_argument("--port", default="/dev/ttyACM0")
     p.add_argument("--baud", type=int, default=1_000_000)
     p.add_argument("--id", type=int, required=True)
     p.add_argument("--seconds", type=float, default=10.0, help="log/hold duration")
     p.add_argument("--degrees", type=float, default=10.0, help="speed/step amplitude (max 90)")
+    p.add_argument("--file", help="track: CSV with t_s and target columns")
+    p.add_argument("--column", default="thigh_deg", help="track: which column of --file")
     p.add_argument("--cycles", type=int, default=3)
     p.add_argument("--dwell", type=float, default=1.5, help="s per step / per swing end")
     p.add_argument("--torque-limit", type=int, default=500, help="0-1000 (=0-100%%)")
@@ -281,6 +308,14 @@ def main():
     a = p.parse_args()
     a.degrees = max(1.0, min(a.degrees, 90.0))
     a.torque_limit = max(0, min(a.torque_limit, 1000))
+    if a.mode == "track":                       # checked before the port is opened
+        if not a.file:
+            sys.exit("track에는 --file이 필요해요.")
+        try:
+            times, degs = load_targets(a.file, a.column)
+        except (OSError, ValueError) as e:
+            sys.exit(f"목표 파일을 쓸 수 없어요: {e}")
+        a.degrees = max(1.0, max(map(abs, degs)))
 
     s = Servo(a.port, a.baud, a.id)
     rec = None
@@ -309,6 +344,20 @@ def main():
                     rec.run_until(time.time() + a.dwell, g)
             s.w2(GOAL_POS, center)
             rec.run_until(time.time() + a.dwell, center)
+        elif a.mode == "track":
+            if center - d < 0 or center + d > STEPS - 1:
+                sys.exit("현재 위치에서 ±각도가 0~4095 범위를 넘어요. 혼을 가운데 근처로 돌린 뒤 다시 하세요.")
+            confirm(f"track: {os.path.basename(a.file)} {a.column}, 현재 위치 {min(degs):+.1f}~{max(degs):+.1f}°, "
+                    f"{times[-1]:.1f}초, 토크 상한 {a.torque_limit / 10:.0f}%. 혼에 아무것도 달지 않았고 손이 떨어져 있나요?")
+            enable_hold(s, a, center)
+            rec.run_until(time.time() + 0.5, center)
+            t0 = time.time()
+            for k, x in enumerate(degs):
+                if rec.stop_reason:             # no further goals after a safety stop
+                    break
+                g = center + round(x * STEPS / 360)
+                s.w2(GOAL_POS, g)
+                rec.run_until(t0 + (times[k + 1] if k + 1 < len(times) else times[-1] + 0.5), g)
         else:  # hold
             confirm(f"hold: 현재 위치를 토크 상한 {a.torque_limit / 10:.0f}%로 {a.seconds:.0f}초 유지. "
                     "팔과 추가 떨어져도 다치지 않게 고정했나요?")
@@ -328,7 +377,7 @@ def main():
     if spikes:
         print(f"온도 튐: 한계 이상이 {a.temp_hold_s}초 미만으로 끝난 구간 {spikes}번 (원시 최고 {rec.temp_spike_max}°C), 정지 안 함")
     path = rec.save()
-    summary = {"log": analyze_speed, "speed": analyze_speed,
+    summary = {"log": analyze_speed, "speed": analyze_speed, "track": analyze_speed,
                "hold": lambda rows: analyze_hold(rows, a.temp_hold_s)}.get(a.mode)
     print(f"저장: {path}  ({len(rec.rows)} samples)")
     if a.mode == "step":
@@ -337,6 +386,8 @@ def main():
         print(analyze_speed(rec.rows))
     else:
         print(summary(rec.rows))
+    if a.mode == "track" and not rec.stop_reason:
+        print(f"추종 분석 (저장소 루트에서): python3 dev/tests/low-speed-gait/bench_target.py compare --log {os.path.abspath(path)}")
     if rec.stop_reason:
         sys.exit(1)
 

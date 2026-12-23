@@ -45,4 +45,34 @@ python3 dev/tests/low-speed-gait/low_speed_gait_check.py all
 - 뜻: 실측 가속도 안에서도 G03의 0.1 m/s급 전진·후진·회전 기준 걸음이 존재하고, 같은 모델에서 서보 부하도 정격 아래다. 정책이나 자세 제어를 얹기 전의 출발점으로 쓸 수 있다.
 - 뜻하지 않는 것: 실물 보행, Isaac 결과와의 일치, 발열 여유. 발은 점 접촉, 몸통 관성은 자리표시값, 링크 유격·처짐은 없다. 절대 부하는 Isaac 평가보다 낮게 나오므로 같은 모델 안의 비교로만 읽는다.
 - 여유가 작다: 0.15 m/s에서는 넘어지고, 설정을 조금 바꾸면(예: 주기 1.6 s, 좌우 3 cm) 30번 중 25번만 버틴다. 공장 가속도(8.7)로는 거의 걷지 못한다. 발을 1.5 cm만 들어 바닥이 고르지 않으면 걸릴 수 있다. IMU 피드백이 필요하다.
-- 다음 확인: Isaac Lab에서 같은 걸음 재생, `armature`를 넣은 서보 모델로 #2 재평가, 실물에서 이 목표 궤적을 50 Hz로 보내 서보 1개의 추종 지연 측정.
+- 독립 재계산 (영점 오차 seed 300\~329, 각 30회, 가속 19.5): 전진 30, 후진 29, 좌회전 30, 우회전 30. 지연 40 ms + 회전자 관성 0.028에서는 전진 30, 후진 26, 회전 30 / 30. 후진이 가장 약하다.
+- 다음 확인: Isaac Lab에서 같은 걸음 재생, `armature`를 넣은 서보 모델로 #2 재평가, 아래 측정.
+
+## 서보 1개로 걸음 추종 측정 (준비만 됨, 실물 NOT_RUN)
+
+계단 시험(C2)은 멈춘 목표만 본다. 걸음은 목표가 20 ms마다 바뀌므로, 위 전진 걸음의 앞왼다리 목표를 서보 1개에 그대로 보내 늦는 정도를 잰다. [bench_target.py](bench_target.py)가 [bench_target_crawl.csv](bench_target_crawl.csv)(7.2초, 시작·끝 0°)를 만들고, [sts_char.py](../../hardware/sts_bus/sts_char.py) `track`이 재생·기록한다. 무릎 열은 무릎 관절이 아니라 D2 링크를 거친 **무릎 서보**의 각도다.
+
+모델 예상값 (지연 30 ms, 무부하):
+
+| 가속 rad/s² | 허벅지 (-18\~+18°) 늦음 / 오차 RMS | 무릎 서보 (-26\~+7°) 늦음 / 오차 RMS |
+|---|---|---|
+| 8.7 (85 = 50) | 266 ms / 9.9° | 218 ms / 8.5° |
+| 19.5 (85 = 150) | 130 ms / 6.4° | 120 ms / 5.8° |
+| 26 (85 = 254 외삽) | 96 ms / 5.1° | 92 ms / 4.7° |
+| 39 (85 = 254 공칭) | 68 ms / 3.8° | 68 ms / 3.6° |
+
+순서 (Ace 승인 후, 혼에 아무것도 달지 않은 ID 2 하나, `dev/hardware/sts_bus`에서, `<포트>`는 연결된 보드):
+
+```
+T=../../tests/low-speed-gait/bench_target_crawl.csv
+python3 max_accel.py read --port <포트> --id 2                    # 지금 값 기록 (2026-12-22 이후 150)
+python3 sts_char.py track --port <포트> --id 2 --file $T --column thigh_deg      --torque-limit 1000 --label a150_thigh
+python3 sts_char.py track --port <포트> --id 2 --file $T --column knee_servo_deg --torque-limit 1000 --label a150_knee
+python3 max_accel.py write --port <포트> --id 2 --value 254       # yes 확인, 축은 돌지 않음
+python3 sts_char.py step  --port <포트> --id 2 --degrees 10 --cycles 3 --torque-limit 1000 --label a254
+python3 sts_char.py track --port <포트> --id 2 --file $T --column thigh_deg      --torque-limit 1000 --label a254_thigh
+python3 sts_char.py track --port <포트> --id 2 --file $T --column knee_servo_deg --torque-limit 1000 --label a254_knee
+python3 ../../tests/low-speed-gait/bench_target.py compare --log sts_char_logs/<파일>   # numpy 필요, 서보 없이도 됨
+```
+
+판단: 85 = 150에서 예상(130 / 120 ms)과 비슷하면 시뮬레이션 서보 모델을 움직이는 목표에도 써도 된다. 크게 다르면 `compare`가 맞춘 가속·지연으로 위 걸음을 다시 계산한 뒤 Isaac으로 넘어간다. 무부하 결과이므로 다리를 달면 더 늦을 수 있다. 시험: `python3 test_bench_target.py`.
