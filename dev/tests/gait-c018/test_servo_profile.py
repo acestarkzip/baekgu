@@ -100,7 +100,7 @@ def linked(accel, dt=0.005, seconds=5.0):
     return worst, math.sqrt(sum(d2) / len(d2)), (-0.52 - low) / 0.40, (-0.52 - low_joint) / 0.40
 
 
-for accel in (30.5, 47.0):
+for accel in (30.5, 40.0, 47.0):
     worst, rms, lift, lift_joint = linked(accel)
     print(f"servo-side limit {accel}: peak {worst:.1f} rad/s^2, knee within {rms:.3f} rad RMS of the exact linkage; "
           f"trot knee lift reaches {lift * 100:.0f} % (joint-side limit: {lift_joint * 100:.0f} %)")
