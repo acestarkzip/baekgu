@@ -8,6 +8,8 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 
 Ubuntu simulation work without servos; evening servo bench on the MacBook.
 
+- **No-load final check, 12 servos × 5 tracking runs (hardware)**: 60/60 runs consistent (lag 72–74 ms, fitted 43–52 rad/s², delay 40–45 ms), ID 11 now 46 every run, temperature 31–35 °C with 0–1 °C rise, no safety stops. No defect seen without load; loaded/thermal test still NOT_RUN (before the ~2027-01-21 return window ends). Evidence: [servo-arrival](dev/tests/servo-arrival/README.md).
+
 - **Gait-target tracking on all 12 servos (hardware, unloaded)**: the 0.1 m/s crawl targets at 50 Hz with register 85 = 254 and `--accel 254`. Results split into two groups, not by servo: 8/24 runs fit 46–48 rad/s² with 40–45 ms delay (lag 74 ms), 16/24 fit 8–9 rad/s² (lag 230–280 ms, factory level). With `sts_char.py` reading register 41 back and rewriting up to 3 times, a rerun of all 12 thigh tracks gave 12/12 fast (46–48 rad/s², one 40; lag 74–76 ms), so a dropped write of register 41 was the cause; the robot's servo loop must verify it too. Evidence: [servo-arrival](dev/tests/servo-arrival/README.md).
 
 - **Retrain #6 with rotor inertia walks at the measured 30 rad/s² (simulation)**: #2 settings plus armature 0.018 kg·m² only. At armature 0.018 and servo acceleration 30: forward falls 2, forward 0.25 of 0.30, yaw 0.71 of 0.80, servo RMS 71–102% rated (#2 under the same inertia: 408 falls). At 0.028: 6 falls, 0.28, but backward load 145% and joint range beyond the leg CAD range. New real-robot candidate pending export/parity; trot kept. Evidence: [gait-c018 README](dev/tests/gait-c018/README.md).
