@@ -8,6 +8,8 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 
 Ubuntu simulation work without servos; evening servo bench on the MacBook.
 
+- **Gait-target tracking on all 12 servos (hardware, unloaded)**: the 0.1 m/s crawl targets at 50 Hz with register 85 = 254 and `--accel 254`. Results split into two groups, not by servo: 8/24 runs fit 46–48 rad/s² with 40–45 ms delay (lag 74 ms), 16/24 fit 8–9 rad/s² (lag 230–280 ms, factory level). Cause unconfirmed; `sts_char.py` now reads register 41 back, rewrites up to 3 times and prints it. Evidence: [servo-arrival](dev/tests/servo-arrival/README.md).
+
 - **Retrain #6 with rotor inertia walks at the measured 30 rad/s² (simulation)**: #2 settings plus armature 0.018 kg·m² only. At armature 0.018 and servo acceleration 30: forward falls 2, forward 0.25 of 0.30, yaw 0.71 of 0.80, servo RMS 71–102% rated (#2 under the same inertia: 408 falls). At 0.028: 6 falls, 0.28, but backward load 145% and joint range beyond the leg CAD range. New real-robot candidate pending export/parity; trot kept. Evidence: [gait-c018 README](dev/tests/gait-c018/README.md).
 
 - **Fastest real servo acceleration measured (hardware, ID 2, unloaded)**: register 85 = 254 alone changed nothing (10° step still 0.105–0.115 s) because the tool sent register 41 = 0, which is not "no limit". With 41 = 254 too: 10° 10–90% 0.087–0.094 s, about 30.5 rad/s², half the ~60 rad/s² pass line (FAIL). Current is tiny, so the limit is the servo's internal profile, not motor strength. `sts_char.py --accel` help corrected. Evidence: [servo-arrival](dev/tests/servo-arrival/README.md).

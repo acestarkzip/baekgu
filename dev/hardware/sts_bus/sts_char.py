@@ -40,6 +40,7 @@ except ImportError:  # keep --help and the analysis functions usable without the
 
 # STS3215 control table
 TORQUE_ENABLE, ACCEL, GOAL_POS, GOAL_SPEED, TORQUE_LIMIT = 40, 41, 42, 46, 48
+MAX_ACCEL = 85  # Maximum_Acceleration (EEPROM), see max_accel.py
 PRESENT_POS, PRESENT_SPEED, PRESENT_LOAD = 56, 58, 60
 PRESENT_VOLT, PRESENT_TEMP, PRESENT_CURRENT = 62, 63, 69
 STEPS = 4096
@@ -197,6 +198,14 @@ class Servo:
     def w2(self, a, v):
         return self.ph.write2ByteTxRx(self.port, self.id, a, v)[0] == COMM_SUCCESS
 
+    def r1(self, a):
+        """One-byte register read; None on failure."""
+        try:
+            v, res, _ = self.ph.read1ByteTxRx(self.port, self.id, a)
+        except (AttributeError, IndexError, TypeError, ValueError):
+            return None
+        return v if res == COMM_SUCCESS else None
+
     def read(self):
         """One block read of 56..70 (pos, speed, load, volt, temp, ..., current). None on failure."""
         try:
@@ -278,6 +287,17 @@ def confirm(text):
 def enable_hold(s, a, center):
     s.w2(TORQUE_LIMIT, a.torque_limit)
     s.w1(ACCEL, a.accel)
+    # 2026-12-23: in 24 track runs with --accel 254 (all 12 servos, reg 85 = 254) some runs followed like
+    # ~47 rad/s^2 and others like ~8 (factory level), even on the same servo. The write result was never
+    # checked, so read 41 back, rewrite up to 3 times, and print it so each log can be matched to it.
+    got = s.r1(ACCEL)
+    for _ in range(3):
+        if got == a.accel:
+            break
+        s.w1(ACCEL, a.accel)
+        time.sleep(0.01)
+        got = s.r1(ACCEL)
+    print(f"가속 레지스터: 41 요청 {a.accel} / 읽음 {got}, 85 = {s.r1(MAX_ACCEL)}")
     s.w2(GOAL_SPEED, a.speed)
     s.w2(GOAL_POS, center)  # hold where it is, so enabling torque causes no jump
     s.w1(TORQUE_ENABLE, 1)

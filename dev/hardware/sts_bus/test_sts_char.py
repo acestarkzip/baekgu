@@ -33,7 +33,11 @@ class PacketHandler:
     def write1ByteTxRx(self, port, i, a, v):
         if a == 40:
             STATE["torque"] = v
+        STATE.setdefault("regs", {})[a] = v
         return 0, 0
+
+    def read1ByteTxRx(self, port, i, a):
+        return STATE.get("regs", {}).get(a, 0), 0, 0
 
     def write2ByteTxRx(self, port, i, a, v):
         if a == 42:
