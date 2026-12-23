@@ -1,0 +1,45 @@
+{
+  "status": "PROXY_ONLY_NOT_PRODUCTION",
+  "poses": 304,
+  "pair_rows": 13072,
+  "overlap_rows": 0,
+  "review_gap_rows": 1540,
+  "minimum_gap_mm": 0.975422,
+  "input_sha256": {
+    "placement": "91a76dcbc8d5f35e9d86e64c141eced8aeeab12ba7b0c323632da4b38a84c2bb",
+    "sweep_script": "6ec4ef759afa3097ff9e6ccc1b10405a9eb00663b8ccf4660ea3354e674f163b",
+    "d2_model": "9c4f47214eada99ca0ccaa9f8ad959eb2f97e86f414b1cb3b044d02f943ce0ee",
+    "pose_helper": "12d7875843a45c78a261b1564be50fb3e9bd9298935b770496b6c29a2c2e09e6",
+    "d2_candidate": "5bc84de116af29a2fe10756ab6c040e665af54ab53599cbfcd4036ead102b435"
+  },
+  "freecad_version": [
+    "1",
+    "0",
+    "0",
+    "",
+    "https://code.launchpad.net/~vcs-imports/freecad/trunk",
+    "2026/08/25 11:49:11"
+  ],
+  "numpy_version": "2.3.5",
+  "excluded_pairs": [
+    [
+      "carrier",
+      "thigh_servo"
+    ],
+    [
+      "carrier",
+      "knee_servo"
+    ]
+  ],
+  "omitted": [
+    "servo horns and shafts",
+    "servo cable and connector",
+    "mounting ears and screws",
+    "pin and bearing stacks",
+    "Yertle shoulder and chassis",
+    "stops",
+    "connector fasteners",
+    "print tolerance and part deformation",
+    "true loaded foot-pad shape"
+  ]
+}

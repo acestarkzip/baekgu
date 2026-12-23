@@ -28,7 +28,7 @@ PYTHONPATH=/usr/lib/freecad/lib python3 dev/hardware/d2/prearrival_H/check_proxy
 python3 dev/hardware/d2/prearrival_H/make_proxy_preview.py
 ```
 
-각 CSV의 한 행은 한 자세의 한 부품 쌍이다. 13개 허벅지(+0.10…+0.70, 간격 0.05 rad)와 8개 무릎(-0.52…-0.85 rad, 끝점 포함)으로 **104자세**를 검사한다. 두 서보와 자신의 칼라는 의도된 접촉 관계라 쌍에서 제외한다. `REVIEW_GAP`은 설정된 2 mm 미만, `OVERLAP`은 양의 교차 부피, `CLEAR_PROXY_ONLY`는 이 대리 형상끼리의 결과만 뜻한다. 특정 샘플 사이의 연속 경로는 검증하지 않았다.
+기존 104자세 CSV의 한 행은 한 자세의 한 부품 쌍이다. 13개 허벅지(+0.10…+0.70, 간격 0.05 rad)와 8개 무릎(-0.52…-0.85 rad, 끝점 포함)을 검사했다. 이 범위는 과거 기록이고 현재 정책 #2 설계 범위는 아래에 별도로 제시한다. 두 서보와 자신의 칼라는 의도된 접촉 관계라 쌍에서 제외한다. `REVIEW_GAP`은 설정된 2 mm 미만, `OVERLAP`은 양의 교차 부피, `CLEAR_PROXY_ONLY`는 이 대리 형상끼리의 결과만 뜻한다. 특정 샘플 사이의 연속 경로는 검증하지 않았다.
 
 | 대리 배치 | 검사 행 | 교차 부피가 있는 행 | 2 mm 미만 행 | 최소 간격 |
 |---|---:|---:|---:|---:|
@@ -37,7 +37,34 @@ python3 dev/hardware/d2/prearrival_H/make_proxy_preview.py
 
 초기 배치의 520행은 5개 부품 쌍 × 104자세로, 가정한 Z 간격에서 생겼다. 수정은 가정한 층간 간격을 늘린 것이고, 실제 핀·베어링이나 기존 프레임이 해당 공간에 들어가는지는 검증하지 않았다. 표의 최소 간격은 위에 명시된 두 체결 접촉 쌍을 제외한 **포함된 대리 형상**에서만 계산했다.
 
-`check_proxy_math.py`는 임의의 교차·분리 예제와 3개 D2 자세의 일부 쌍에 대해 별도 3D OCC 압출·교차 결과를 비교한다. 이는 계산식 검증이며 누락 부품을 포함한 완전한 조립 검사나 실물 강도 검증이 아니다. `dual_servo_proxy_preview.scad`는 같은 수정 입력으로 생성한 기준 자세 미리보기이고 출력용 내보내기는 차단한다.
+`check_proxy_math.py`는 임의의 교차·분리 예제와 5개 D2 자세의 일부 쌍에 대해 별도 3D OCC 압출·교차 결과를 비교한다. 이는 계산식 검증이며 누락 부품을 포함한 완전한 조립 검사나 실물 강도 검증이 아니다. `dual_servo_proxy_preview.scad`는 같은 수정 입력으로 생성한 기준 자세 미리보기이고 출력용 내보내기는 차단한다.
+
+## 정책 #2 범위 확대
+
+사용자가 전달한 실제 보행 정책 #2 시뮬레이션의 관절 1~99% 구간은 허벅지 -0.01…+0.59 rad, 무릎 -1.16…-0.33 rad다. 64개 환경과 여섯 가지 명령의 요약이며 원본 로그와 최솟값·최댓값은 제공되지 않았다. 기존 무릎 -0.85…-0.52 rad 구간은 이 범위에 충분하지 않다.
+
+새 설계 검사 범위는 요청에 따라 **허벅지 -0.05…+0.70 rad, 무릎 -1.20…-0.30 rad**다. 각각 0.05 rad 간격으로 양 끝점을 포함해 16 × 19 = 304자세를 검사한다. 두 축의 모든 조합을 계산하므로, 시뮬레이션에서 실제로 함께 나타났는지 확인되지 않은 조합도 포함된다. 전달된 관절값이 D2 모델의 같은 각도·부호 기준이라고 가정하며 실제 로그와 4개 다리별 부호의 대조가 필요하다.
+
+```bash
+PYTHONPATH=/usr/lib/freecad/lib python3 dev/hardware/d2/prearrival_H/run_proxy_sweep.py \
+  --config dev/hardware/d2/prearrival_H/policy2_stack_candidate.json \
+  --prefix policy2_candidate
+PYTHONPATH=/usr/lib/freecad/lib python3 dev/hardware/d2/prearrival_H/run_proxy_sweep.py \
+  --config dev/hardware/d2/prearrival_H/policy2_stack_initial_1mm.json \
+  --prefix policy2_initial
+python3 dev/hardware/d2/prearrival_H/summarize_policy2.py
+```
+
+각 설정과 결과 파일의 이름은 위 prefix로 구분한다. 기존 104자세 결과도 과거 기록으로 보존한다. 정책의 1~99% 구간 밖 동작, 샘플 사이의 연속 경로, 다른 관절과 빠진 실제 부품에 대한 검증은 별도로 필요하다.
+
+| 대리 배치 | 자세 | 비교 행 | 겹침 행 | 2 mm 미만 행 | 최소 대리 간격 |
+|---|---:|---:|---:|---:|---:|
+| 초기 1 mm 축 방향 간격 | 304 | 13,072 | 0 | 1,540 | 0.975422 mm |
+| 수정 2.5 mm 축 방향 간격 | 304 | 13,072 | 0 | 20 | 0.975422 mm |
+
+수정 배치의 20개 미달 행은 모두 **S-C 무릎 서보 크랭크 대리 형상과 허벅지 대리 형상** 사이다. 허벅지 -0.05 rad의 무릎 19개 표본 모두 0.975422 mm이고, 허벅지 0.00 rad / 무릎 -1.20 rad은 1.586153 mm다. 전체 자세와 pair는 `policy2_candidate_under_2mm.csv`와 전체 `policy2_candidate_sweep.csv`에서 확인한다. 두 수치는 저장된 직선 캡슐 대리 형상과 가정된 Z 위치의 **샘플 결과**다.
+
+새 범위에서는 **기존의 최소 2.5 mm 결과를 더 이상 현재 설계 전 범위의 결과로 사용할 수 없다.** 체적 겹침이 0이라는 사실도 2 mm 미만인 배치의 수용 근거가 아니다. S-C 크랭크와 허벅지의 실제 혼·축·베어링을 포함해 구조를 수정하고, 입력 배치와 계산을 다시 기록해야 한다. 기존 Yertle shoulder/몸체 및 기타 생략 품목까지 포함하기 전에는 발주하지 않는다.
 
 ## 여전히 빠진 실물 검사
 

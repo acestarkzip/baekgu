@@ -32,7 +32,7 @@ def main():
     check((rect([0,0], 10, 10, 0), [0,5]), (rect([3,0], 10, 10, 0), [2,7]), 'overlap')
     cfg = json.loads((Path(__file__).parent/'dual_servo_stack_candidate.json').read_text())
     candidate = np.array(json.loads((sweep.MODEL_DIR/'candidates.json').read_text())['D2'])
-    for th, kn in [(0.1,-0.52),(0.35,-0.52),(0.7,-0.85)]:
+    for th, kn in [(0.1,-0.52),(0.35,-0.52),(0.7,-0.85),(-0.05,-1.20),(0.70,-0.30)]:
         parts = {**sweep.fixed_geometry(cfg), **sweep.moving_geometry(cfg,sweep.poses(candidate,th,kn))}
         for a,b in [('thigh_servo','knee_servo'),('thigh','servo_crank'),
                     ('rocker','thigh'),('long_link','short_link'),('carrier','thigh')]:

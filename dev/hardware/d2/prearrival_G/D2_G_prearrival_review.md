@@ -1,5 +1,7 @@
 # D2 왼쪽 앞다리 사전 설계 G — 2026-12-23
 
+> **정책 #2 범위 업데이트:** 아래 과거의 좁은 보행 범위를 현재 설계 기준으로 사용하지 않습니다. 사용자가 보고한 1~99% 범위와 확장 간섭 검사 범위는 [`../prearrival_H/README.md`](../prearrival_H/README.md)의 정책 #2 기록을 따릅니다.
+
 ## 상태
 
 **D2 링크 중심선 기반 파라메트릭 부품 초안과 추정표를 채웠습니다. 전체 하중부품 CAD는 아직 완성되지 않았고, 출력 승인 상태가 아닙니다.** PR #31의 OpenSCAD는 허벅지, 정강이, S-C 서보 크랭크, K-P 크랭크, A-P 링크, B-C 링크, 발 패드 placeholder를 생성하도록 되어 있습니다. `HORN_FIT_CLEARANCE_MM`와 `BODY_POCKET_CLEARANCE_MM`는 독립 변수로 유지됩니다. Gauge_0 결과가 아직 없으므로 몸체 공차는 0.00 mm 예비값입니다.
@@ -12,7 +14,7 @@
 - shin axis에서 발 패드 접지면까지: 134 mm, 패드 3 mm 예비 포함
 - D2 링크: S-C 33.9865 mm; K-P 32.67393 mm; A-P 126.76028 mm; B-C 36.34238 mm
 - 기준 자세: 허벅지 +0.35 rad, 무릎 -0.52 rad
-- **일상 보행 샘플 범위**: 허벅지 +0.10…+0.60 rad; 무릎 -0.52…-0.85 rad
+- **이전 보행 샘플 범위 (현재 기준 아님)**: 허벅지 +0.10…+0.60 rad; 무릎 -0.52…-0.85 rad
 - 별도의 mechanical/software full range는 기존 제한 thigh -0.35…1.57, knee -1.57…-0.23 rad를 유지하며, 해당 전체 범위의 새 3D collision check는 아직 안 했습니다.
 - PLA+ 1.24 g/cm³, 15–20% infill, 0.4 mm nozzle, 0.2 mm layer, 3 perimeter lines, top/bottom 4 layers 가정
 

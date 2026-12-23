@@ -1,0 +1,36 @@
+{
+  "initial": {
+    "source_csv_sha256": "4d1410aa6913814212ac8aa4ef4acb87bae65bdbc3395df92ebb4a3ee0a6fb84",
+    "poses": 304,
+    "pair_rows": 13072,
+    "overlap_rows": 0,
+    "review_gap_rows": 1540,
+    "flagged_poses": 304,
+    "minimum": {
+      "q_thigh_rad": "-0.05",
+      "q_knee_rad": "-1.20",
+      "part_a": "servo_crank",
+      "part_b": "thigh",
+      "gap_mm": "0.975422",
+      "overlap_volume_mm3": "0.000000",
+      "status": "REVIEW_GAP"
+    }
+  },
+  "candidate": {
+    "source_csv_sha256": "e60ef348a14f860a7efa1b563e6f9708f0b0324fefd2fe4c5a52ae0c1eb1b4a9",
+    "poses": 304,
+    "pair_rows": 13072,
+    "overlap_rows": 0,
+    "review_gap_rows": 20,
+    "flagged_poses": 20,
+    "minimum": {
+      "q_thigh_rad": "-0.05",
+      "q_knee_rad": "-1.20",
+      "part_a": "servo_crank",
+      "part_b": "thigh",
+      "gap_mm": "0.975422",
+      "overlap_volume_mm3": "0.000000",
+      "status": "REVIEW_GAP"
+    }
+  }
+}
