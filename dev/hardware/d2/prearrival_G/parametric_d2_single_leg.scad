@@ -63,11 +63,15 @@ module linkpart(p,q,w=link_w) difference() {
  bar(p,q,w);
  for(v=[p,q]) translate([v[0],v[1],0]) cylinder(d=axis_pin_d,h=plate_t+2,center=true);
 }
-// Preview of the nominal servo-pocket envelope, centered from the axis/end datum.
+// Canonical negative volume for the SO-ARM100 body pocket reference.
+// Subtract this from a carrier after its load-bearing outer shape is designed.
+module c018_servo_pocket_void() {
+ cube([body_pocket_l_mm,body_pocket_h_mm,body_pocket_w_mm],center=true);
+}
+// Preview of the pocket envelope, centered from the output-axis/end datum.
 module servo_case_proxy(p,case_angle=0) {
  translate([p[0],p[1],0]) rotate([0,0,case_angle])
-   translate([servo_axis_from_case_center_mm,0,0])
-     cube([body_pocket_l_mm,body_pocket_h_mm,body_pocket_w_mm],center=true);
+   translate([servo_axis_from_case_center_mm,0,0]) c018_servo_pocket_void();
 }
 // Link with SO-ARM100 horn seat, center register and four PCD14 M3 pass holes.
 // This follows the horn-to-link attachment represented in the SO101 Assembly STEP.
