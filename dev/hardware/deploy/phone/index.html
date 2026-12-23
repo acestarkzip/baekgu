@@ -40,7 +40,7 @@
 // Phone-side limits match the first-demo ranges; the robot supervisor enforces them again.
 const VX = 0.3, VXB = 0.2, VY = 0.15, WZ = 0.8;
 const key = new URLSearchParams(location.search).get("k") || "";
-let vx = 0, vy = 0, wz = 0, stop = false, cut = false, lastOk = 0;
+let vx = 0, vy = 0, wz = 0, stop = false, cut = false, latched = false, lastOk = 0, lastAck = 0;
 
 function drag(el, onMove, onEnd) {
   let id = null;
@@ -61,16 +61,29 @@ drag(document.getElementById("turn"), (x) => {
   x = Math.max(-1, Math.min(1, x)); tknob.style.left = `calc(${50 + x * 45}% - 22px)`; wz = -x * WZ;
 }, () => { tknob.style.left = "calc(50% - 22px)"; wz = 0; });
 // First press: the robot sits down, then torque off. Second press: torque off now.
-document.getElementById("stop").addEventListener("pointerdown", e => {
-  cut = stop; stop = true; vx = vy = wz = 0; e.target.textContent = "한 번 더: 즉시 차단"; send(); });
+// "Second" means a STOP is waiting to be sent or already latched at the robot, also after a page reload.
+const stopBtn = document.getElementById("stop");
+const label = () => { stopBtn.textContent = stop || latched ? "한 번 더: 즉시 차단" : "정지"; };
+stopBtn.addEventListener("pointerdown", () => {
+  if (stop || latched) cut = true;
+  stop = true; vx = vy = wz = 0; label(); send(); });
 
 async function send() {
   if (document.hidden) return;                  // page in background: stop sending, robot stands
+  const sentStop = stop, sentCut = cut, seq = Date.now();
   try {
     const r = await fetch("cmd?k=" + encodeURIComponent(key), { method: "POST", cache: "no-store",
-      body: JSON.stringify({ vx, vy, wz, stop, cut, seq: Date.now() }) });
-    if (r.ok) lastOk = Date.now();
-  } catch (e) { /* robot stands on its own when packets stop */ }
+      body: JSON.stringify({ vx, vy, wz, stop, cut, seq }) });
+    if (!r.ok) return;
+    lastOk = Date.now();
+    // STOP is resent until the robot side says it is latched. It stays latched there; if the page kept
+    // sending it, a person could never clear it at the robot computer.
+    const a = await r.json();
+    if (sentStop && a.stop) stop = false;
+    if (sentCut && a.cut) cut = false;
+    if (seq >= lastAck) { lastAck = seq; latched = a.stop; }   // replies can arrive out of order
+    label();
+  } catch (e) { /* robot stands on its own when packets stop; an unconfirmed STOP is sent again */ }
 }
 async function poll() {
   try {
