@@ -4,6 +4,12 @@
 
 Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
 
+## 2026-12-24 daily summary
+
+Overnight simulation on the Ubuntu laptop (finished 23:04 KST 12-23, backup made).
+
+- **Policy #6 holds at the measured 40 rad/s²; retrain #7 failed (simulation)**: #6 at armature 0.018 and servo acceleration 40 (the measured trot-tracking value): 5 falls (none forward or backward), forward 0.25, backward -0.15, yaw 0.77, servo load up to 104%, joints inside the leg CAD range; no randomization 0 falls; shoulder-heavy 9 falls; armature 0.028: 24 falls and 163% backward load. Retrain #7 with acceleration 40 in training barely turns (yaw 0.11–0.15 of 0.80), stands nose-down and loads servos more (up to 119–165%), the same pattern as #3–#5. #6 stays the real-robot candidate; acceleration limits are for evaluation, not training. Evidence: [gait-c018](dev/tests/gait-c018/README.md).
+
 ## 2026-12-23 daily summary
 
 Ubuntu simulation work without servos; evening servo bench on the MacBook.
