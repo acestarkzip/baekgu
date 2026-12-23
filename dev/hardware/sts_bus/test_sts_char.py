@@ -101,6 +101,50 @@ STATE.update(reads=0, fail_after=50)
 assert run(["hold", "--id", "3", "--seconds", "2"]) == 1  # comm loss stops the run
 assert STATE["torque"] == 0
 STATE["fail"] = 0
+
+# ---- track: plays a file, follows the time base, stops sending after a safety stop, refuses unsafe files
+import csv  # noqa: E402
+import glob  # noqa: E402
+import os  # noqa: E402
+import tempfile  # noqa: E402
+
+TMP = tempfile.mkdtemp()
+
+
+def target_file(deg, dt=0.02, name="t.csv"):
+    path = os.path.join(TMP, name)
+    with open(path, "w") as f:
+        f.write("t_s,thigh_deg\n" + "".join(f"{k * dt:.3f},{x}\n" for k, x in enumerate(deg)))
+    return path
+
+
+wave = [10 * math.sin(2 * math.pi * k / 50) for k in range(51)]     # 1 s, +-10 deg
+STATE.update(pos=2048.0, goal=2048, temp=25.0, reads=0)
+assert run(["track", "--id", "2", "--file", target_file(wave), "--label", "wave"]) in (0, None)
+assert STATE["torque"] == 0 and STATE["goal"] == 2048
+rows = list(csv.DictReader(open(sorted(glob.glob("/tmp/sts_char_test/*_track_id2_wave.csv"))[-1])))
+goals = [int(r["goal"]) for r in rows]
+assert max(goals) == 2048 + round(10 * 4096 / 360) and min(goals) == 2048 - round(10 * 4096 / 360), (min(goals), max(goals))
+moving = [float(r["t"]) for r in rows if int(r["goal"]) != 2048]
+assert 0.9 < moving[-1] - moving[0] < 1.05, moving[-1] - moving[0]                          # played in real time
+for bad in ([0, 20, 0], [0, 3] + [6] * 5, [5] * 5, [0, float("nan"), 0], [k * 7.0 for k in range(8)] + [k * 7.0 for k in range(7, -1, -1)]):
+    assert "목표 파일" in str(run(["track", "--id", "2", "--file", target_file(bad)])), bad
+assert "목표 파일" in str(run(["track", "--id", "2", "--file", target_file(wave), "--column", "nope"]))
+assert "목표 파일" in str(run(["track", "--id", "2", "--file", target_file(wave, dt=0.5)]))
+assert "--file" in str(run(["track", "--id", "2"]))
+assert run(["track", "--id", "2", "--file", target_file(wave)], answer="no") == "취소했어요."
+assert STATE["torque"] == 0
+SENT = []
+_orig_write = PacketHandler.write2ByteTxRx
+PacketHandler.write2ByteTxRx = lambda self, port, i, a, v: (SENT.append(v) if a == 42 else None, _orig_write(self, port, i, a, v))[1]
+STATE.update(pos=2048.0, reads=0, fail_after=350)
+assert run(["track", "--id", "2", "--file", target_file(wave)]) == 1                        # comm loss mid-way
+assert STATE["torque"] == 0 and 2 < len(SENT) < 45, len(SENT)
+PacketHandler.write2ByteTxRx = _orig_write
+STATE.update(fail=0, fail_after=None, pos=2048.0)
+real = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../tests/low-speed-gait/bench_target_crawl.csv")
+for col in ("thigh_deg", "knee_servo_deg"):
+    assert len(sts_char.load_targets(real, col)[0]) == 361
 SPIKE = {"n": 0}
 _orig_read = PacketHandler.readTxRx
 def spiky_read(self, port, i, a, n):

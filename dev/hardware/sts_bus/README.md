@@ -8,7 +8,7 @@ BAEKGU 서보 12개를 앞 버스(ID 1\~6)와 뒤 버스(ID 7\~12)로 나눠 쓰
 | [safety.py](safety.py) | 안전 규칙: 3회 연속 무응답(버스 끊김 포함), 60°C 이상 0.5초, 10.5~12.8V 밖(벤치 도구는 즉시, 보행 감시기는 0.5초 지속), 9.0~13.5V 밖은 항상 즉시, 부하 80% 이상 1.5초 지속 → 정지 사유와 종류 반환. 서보 전체를 매번 검사해 가장 심각한 것을 먼저 알림 |
 | [test_safety.py](test_safety.py) | 안전 규칙 단위시험 (`python3 test_safety.py`, 하드웨어 불필요) |
 | [baekgu_bus.py](baekgu_bus.py) | `setid` / `check` / `monitor` / `center`. 움직이는 명령 없음 (`center`는 offset만 기록, 축 안 돎), 정지 시 두 버스 모두 토크 OFF |
-| [sts_char.py](sts_char.py) | 특성 측정 기록기 (서보 1개): `log` (토크 OFF) / `speed` (C1) / `step` (C2) / `hold` (C3, C4). 위치·속도·부하·전압·온도·전류를 한 번의 블록 읽기로 최대한 빠르게 CSV 저장, 요약 출력. 움직이거나 버티는 모드는 yes 확인, 종료·Ctrl+C·안전 정지 시 토크 OFF |
+| [sts_char.py](sts_char.py) | 특성 측정 기록기 (서보 1개): `log` (토크 OFF) / `speed` (C1) / `step` (C2) / `track` (목표값 파일을 50 Hz로 재생) / `hold` (C3, C4). 위치·속도·부하·전압·온도·전류를 한 번의 블록 읽기로 최대한 빠르게 CSV 저장, 요약 출력. 움직이거나 버티는 모드는 yes 확인, 종료·Ctrl+C·안전 정지 시 토크 OFF |
 | [max_accel.py](max_accel.py) | 최대 가속도(주소 85) 읽기·쓰기, 서보 1개, yes 확인, 토크 OFF. 시험: [test_max_accel.py](test_max_accel.py) |
 | [test_sts_char.py](test_sts_char.py) | 가짜 SDK(1차 지연 + 속도 상한 서보)로 분석 함수와 안전 정지 확인 (`python3 test_sts_char.py`) |
 
@@ -33,11 +33,12 @@ BAEKGU 서보 12개를 앞 버스(ID 1\~6)와 뒤 버스(ID 7\~12)로 나눠 쓰
 python3 sts_char.py log   --id 3 --seconds 10                        # 기록기 확인, 손으로 혼 돌리기
 python3 sts_char.py speed --id 3 --degrees 60 --cycles 3 --torque-limit 1000   # C1 무부하 속도
 python3 sts_char.py step  --id 3 --degrees 10 --cycles 3 --torque-limit 1000   # C2 계단 응답 (30도도)
+python3 sts_char.py track --id 2 --file ../../tests/low-speed-gait/bench_target_crawl.csv --column thigh_deg --torque-limit 1000   # 걸음 목표 추종 (무부하)
 python3 sts_char.py hold  --id 3 --seconds 30  --torque-limit 1000 --label C3_500g   # C3, 100 mm 팔 + 추
 python3 sts_char.py hold  --id 3 --seconds 600 --torque-limit 1000 --label C4_knee   # C4 발열 10분
 ```
 
-안전 정지: 온도 60 °C 이상이 `--temp-hold-s`(기본 0.5초; 움직일 때 튀는 값은 1~3샘플, 약 1 ms) 동안 모든 샘플에서 이어질 때 (한 번 튄 값은 횟수만 출력), 전압 10.5~12.8 V 밖, 3회 연속 읽기 실패, 위치가 시작점 ±(각도 + 10°) 밖 (`log` 제외). CSV는 `sts_char_logs/`에 저장된다. 요약의 속도는 위치 미분(10 ms 창) 기준이고, 순간 최대보다 95% 값(`vel_p95_rad_s`)을 대표값으로 쓴다.
+안전 정지: 온도 60 °C 이상이 `--temp-hold-s`(기본 0.5초; 움직일 때 튀는 값은 1~3샘플, 약 1 ms) 동안 모든 샘플에서 이어질 때 (한 번 튄 값은 횟수만 출력), 전압 10.5~12.8 V 밖, 3회 연속 읽기 실패, 위치가 시작점 ±(각도 + 10°) 밖 (`log` 제외). `track`은 파일을 먼저 검사해 ±45° 초과, 한 번에 8° 초과로 뛰는 값, 시작 위치에서 시작하거나 끝나지 않는 파일을 거부하고, 안전 정지 뒤에는 목표를 더 보내지 않는다 (실물 NOT_RUN). CSV는 `sts_char_logs/`에 저장된다. 요약의 속도는 위치 미분(10 ms 창) 기준이고, 순간 최대보다 95% 값(`vel_p95_rad_s`)을 대표값으로 쓴다.
 
 기록: 각 단계 결과(ID, 전압, 온도, 이상 유무)를 dev/tests/ 아래 날짜별로 남긴다. 결과 없이 PASS로 적지 않는다.
 
