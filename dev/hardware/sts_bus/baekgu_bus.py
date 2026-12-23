@@ -241,11 +241,11 @@ def prepare_servos(buses, accel, torque_limit, write=True, tries=4):
             if not write:
                 continue
             bus.w1(i, TORQUE_ENABLE, 0)
-            for _ in range(tries):
+            for k in range(1, tries + 1):
                 bus.w2(i, TORQUE_LIMIT, torque_limit)
                 bus.w1(i, ACCEL, accel)
                 time.sleep(0.01)
-                after[i] = read_config(bus, i)
+                after[i] = dict(read_config(bus, i), writes=k)       # > 1: a write did not take the first time
                 if not start_problems([i], after, accel, torque_limit):
                     break
     return before, after, start_problems([i for ids in buses.values() for i in ids], after, accel, torque_limit)
@@ -267,7 +267,7 @@ def cmd_prepare(a):
     for i in sorted(after):
         b, r = before[i], after[i]
         print(f"  ID {i:2d} {ALL[i]:12s} 41: {b['accel']} → {r['accel']}   85: {r['max_accel']}   "
-              f"48: {b['torque_limit']} → {r['torque_limit']}")
+              f"48: {b['torque_limit']} → {r['torque_limit']}" + (f"   쓰기 {r['writes']}회" if "writes" in r else ""))
     os.makedirs(a.out, exist_ok=True)
     path = os.path.join(a.out, f"{time.strftime('%Y%m%d_%H%M%S')}_prepare.json")
     with open(path, "w") as f:

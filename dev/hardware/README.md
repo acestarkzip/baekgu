@@ -26,7 +26,7 @@ Status (2026-12-23): 12 servos arrived and passed unloaded communication, center
 
 Older planning note: track original part, quantity, domestic supplier/model, stock date, price, dimensions, electrical ratings, source, fit evidence and approval. Prioritize servo mount, spline/horn, bearing/bushing and peak-current power design. Print a fit sample before ordering full sets.
 
-Tools: [sts_bus](sts_bus/README.md) (two-bus STS3215 setid/check/monitor/center, the settings check before every start (`prepare`, offline tests only), unloaded characterization, max-acceleration register; used on the 12 physical servos 2026-12-22, safety stops on hardware NOT_RUN).
+Tools: [sts_bus](sts_bus/README.md) (two-bus STS3215 setid/check/monitor/center, the settings check before every start (`prepare`, first run on all 12 on 2026-12-23), unloaded characterization, max-acceleration register; used on the 12 physical servos 2026-12-22, safety stops on hardware NOT_RUN).
 
 ## Baseline first / 원형 우선
 
