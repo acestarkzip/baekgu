@@ -54,6 +54,8 @@ parser.add_argument("--nominal", action="store_true",
 parser.add_argument("--shoulder_mass", action="store_true",
                     help="D2 mass layout ESTIMATE: thigh+knee servos and structure on each shoulder link (133.3 g, COM from "
                          "dev/hardware/d2/clearance_H/REVIEW.md), same total mass (taken from the base)")
+parser.add_argument("--armature", type=float, default=None,
+                    help="joint-side rotor inertia kg*m^2 for all leg actuators (sim had none; SO-ARM100 STS3215 MuJoCo 0.028, our current-log upper bound ~0.018)")
 parser.add_argument("--extra_mass", type=float, default=None,
                     help="kg added to the base, fixed for every env (URDF total 2.15 kg); default keeps training randomisation")
 AppLauncher.add_app_launcher_args(parser)
@@ -178,6 +180,10 @@ def main():
     cmd.rel_standing_envs = 0.0
     cmd.rel_heading_envs = 0.0
     cmd.resampling_time_range = (1.0e6, 1.0e6)
+    if args.armature is not None:
+        for _n, _a in env_cfg.scene.robot.actuators.items():
+            _a.armature = args.armature
+        print(f"armature override: {args.armature} kg*m^2 on actuators {list(env_cfg.scene.robot.actuators)}")
     if args.extra_mass is not None:
         env_cfg.events.add_base_mass.params["mass_distribution_params"] = (args.extra_mass, args.extra_mass)
         env_cfg.events.add_base_mass.params["operation"] = "add"
