@@ -90,6 +90,16 @@ def main():
         raise ValueError('H proxy currently supports body pocket clearance 0 only')
     if not math.isclose(cfg['fit']['horn_fit_clearance_mm'],cfg['thigh_relief']['horn_fit_clearance_per_side_mm']):
         raise ValueError('Horn fit controls differ')
+    for part, thickness in cfg.get('part_thickness_mm', {}).items():
+        z0, z1 = cfg['z_intervals_mm'][part]
+        if not math.isclose(z1-z0, thickness, abs_tol=1e-9):
+            raise ValueError(f'{part} z interval does not match recorded thickness')
+    import re
+    scad=(HERE.parent/'prearrival_G/parametric_d2_single_leg.scad').read_text()
+    for part, variable in [('thigh','THIGH_PLATE_T_MM'),('servo_crank','SERVO_CRANK_T_MM')]:
+        found=re.search(r'\b'+variable+r'\s*=\s*([0-9]+(?:\.[0-9]+)?)\s*;',scad)
+        if not found or not math.isclose(float(found.group(1)),cfg['part_thickness_mm'][part],abs_tol=1e-9):
+            raise ValueError(f'{part} SCAD thickness disagrees with sweep input')
     x=np.array(json.loads((old.MODEL_DIR/'candidates.json').read_text())['D2'])
     base,thigh=prepare_thigh(cfg);fixed=old.fixed_geometry(cfg)
     exclusions={frozenset(p) for p in cfg['excluded_pairs']};rows=[]
@@ -118,7 +128,8 @@ def main():
     prefix='relief_stop_boundary' if args.stop_boundary else 'relief_candidate'
     with (HERE/f'{prefix}_sweep.csv').open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=rows[0].keys(),lineterminator='\n');w.writeheader();w.writerows(rows)
-    files={'input':path,'sweep':Path(__file__).resolve(),'base_geometry':H/'run_proxy_sweep.py',
+    files={'input':path,'sweep':Path(__file__).resolve(),'scad':HERE.parent/'prearrival_G/parametric_d2_single_leg.scad',
+           'base_geometry':H/'run_proxy_sweep.py',
            'd2_model':old.MODEL_DIR/'model.py','pose_helper':old.MODEL_DIR/'validation_helpers.py',
            'd2_candidate':old.MODEL_DIR/'candidates.json'}
     report={'status':'PROXY_ONLY_NOT_PRODUCTION','poses':len(poses_centi),

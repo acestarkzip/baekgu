@@ -11,6 +11,9 @@
 - 허벅지에는 회전하는 동안 S축 혼 보스가 지나는 영역을 피하도록 **고정된 여유 절개부**를 만든다. 설계 작업 범위의 양쪽에 0.05 rad를 더한 허벅지 -0.10…+0.75 rad에서 S 보스가 지나가는 연속 원호에 대해, 보스 외형과 2.5 mm 여유를 합친 영역을 허벅지에서 뺀다. 각 자세마다 허벅지 형상을 따로 깎지 않는다.
 - `../prearrival_G/parametric_d2_single_leg.scad`의 `thigh()`와 `servo_crank()`에도 해당 후보를 반영했다. SCAD의 원호는 세분화된 선분과 원으로 생성하며 근사 오차를 위해 반경에 0.02 mm를 추가한다. 혼·몸체 맞춤 여유는 독립 변수이며 Gauge_0 확인과 기존 부품 치수 게이트가 통과되기 전 출력용 부품 내보내기는 막혀 있다.
 
+- 후속 K 예비 강도 검토에서 허벅지와 S-C 크랭크의 두께를 5 mm에서 **8 mm**로 늘렸다. 크랭크 폭 12 mm는 유지하고, 작은 크랭크·링크의 출력 가정은 100% 인필/6벽, 허벅지는 40% 이상으로 입력했다. 이 두께 변경은 강도 합격이 아니며, 편심 포함 응력은 [`../prearrival_K/README.md`](../prearrival_K/README.md)에 있다.
+- 8 mm plate의 중심을 유지한 첫 축 배치는 캐리어와 1.5 mm밖에 떨어지지 않았다. 이후 두꺼운 부품을 z=2…10 mm로 옮기고 rocker·링크·K-P crank의 축 구간도 함께 이동했다. 이 조정 뒤에만 아래 최신 304/74자세 검사를 재생성했다.
+
 크랭크가 좁아지고 허벅지에 절개가 생기므로 강성, 파손, 층 방향, 실제 혼의 볼트 체결 및 서보 하우징과의 간섭은 별도 검증해야 한다. 여기에 포함한 원형 보스 외형은 **실제 혼·나사·샤프트 전체 형상과 같다고 확인된 것이 아니다.**
 
 ## 재현 가능한 샘플 검사
@@ -20,12 +23,14 @@
 | 범위·대리 형상 | 자세 | 비교 행 | 2 mm 미만 행 | S-C 크랭크 ↔ 허벅지 최소 간격 |
 |---|---:|---:|---:|---:|
 | 이전 H, 작업 범위 | 304 | 13,072 | 20 | 0.975422 mm |
-| 수정 I, 작업 범위 | 304 | 13,072 | 0 | 2.674355 mm |
-| 수정 I, 예비 스토퍼 경계 표본 | 74 | 3,182 | 0 | 2.412155 mm |
+| 수정 I, 5 mm 두께의 이전 작업 범위 | 304 | 13,072 | 0 | 2.674355 mm |
+| 8 mm 보강 및 축 배치 변경 K, 작업 범위 | 304 | 13,072 | 0 | 2.000000 mm |
+| 수정 I, 5 mm 두께의 이전 스토퍼 경계 | 74 | 3,182 | 0 | 2.412155 mm |
+| 8 mm 보강 및 축 배치 변경 K, 스토퍼 경계 | 74 | 3,182 | 0 | 2.000000 mm |
 
-수정 I 작업 범위의 최소 간격 자세는 허벅지 -0.05 / 무릎 -1.20 rad다. 포함된 모든 pair의 최소 간격은 2.5 mm이고 양의 교차 부피는 0건이다. 예비 스토퍼 경계 표본의 최소 자세는 허벅지 -0.07 / 무릎 -1.22 rad다. 두 서보와 자신의 칼라는 의도된 체결 접촉이라 검사 쌍에서 제외했다. 각각의 전체 결과는 `relief_candidate_sweep.csv`, `relief_stop_boundary_sweep.csv`다.
+최신 K 작업 범위 최소 간격 자세는 허벅지 -0.05 / 무릎 -1.20 rad에서 carrier–S-C crank 2.000 mm다. 최신 스토퍼 경계의 최소 자세는 허벅지 -0.07 / 무릎 -1.22 rad에서 같은 pair 2.000 mm다. 두 서보와 자신의 칼라는 의도된 체결 접촉이라 검사 쌍에서 제외했다. 완전한 파일은 `relief_candidate_sweep.csv`, `relief_stop_boundary_sweep.csv`다.
 
-위 전후 비교에서 기존 H 형상은 T/S의 원형 혼 보스를 포함하지 않았고, 수정 I은 두 보스 대리 형상도 추가했다. 따라서 단순한 동일 형상의 치수 변경만 비교한 값은 아니다. 보스를 생략했던 기존 값은 실제 결합부 간격을 과대평가했을 수 있다.
+위 전후 비교에서 기존 H 형상은 T/S의 원형 혼 보스를 포함하지 않았고, 수정 I은 두 보스 대리 형상도 추가했다. 따라서 단순한 동일 형상의 치수 변경만 비교한 값은 아니다. 보스를 생략했던 기존 값은 실제 결합부 간격을 과대평가했을 수 있다. 최신 K 8 mm proxy는 pin/bearing/clevis, horn·shaft, 케이블, 실제 body 및 stop 형상을 여전히 제외하며 연속 구간을 증명하지 않는다.
 
 `check_relief_geometry.py`는 절개 원호 내 171개 허벅지 각도에서 원형 S 보스와 허벅지의 간격을 확인하고, 기준 자세의 혼 결합 구멍이 외형에 남아 있는지 및 다섯 자세의 일부 대리 형상 쌍을 별도 OCC 3D 압출과 비교한다. 이것은 연속 범위 전체 조립의 안전성을 보증하지 않는다. `parametric_d2_single_leg.scad`는 임시 가상 핀·체결값으로 별도 임시 위치에 렌더링해 닫힌 메시가 생성되는지만 확인했다. 가상값은 실물 치수나 맞춤 시험 결과가 아니다.
 
@@ -37,6 +42,7 @@ PYTHONPATH=/usr/lib/freecad/lib python3 dev/hardware/d2/prearrival_I/run_relief_
 PYTHONPATH=/usr/lib/freecad/lib python3 dev/hardware/d2/prearrival_I/check_relief_geometry.py
 python3 dev/hardware/d2/prearrival_I/summarize_relief.py
 python3 dev/hardware/d2/prearrival_I/stop_servo_coupling.py
+PYTHONPATH=/usr/lib/freecad-python3/lib python3 dev/hardware/d2/prearrival_K/calculate_reinforced_candidate.py
 ```
 
 ## 스토퍼와 제어 범위

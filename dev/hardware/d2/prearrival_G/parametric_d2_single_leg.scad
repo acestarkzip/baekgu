@@ -22,6 +22,9 @@ thigh_stop_max_rad=thigh_max_rad+stop_margin_rad;
 knee_stop_min_rad=knee_min_rad-stop_margin_rad;
 knee_stop_max_rad=knee_max_rad+stop_margin_rad;
 plate_t=5; plate_w=18; link_w=12; edge_margin=5;
+// Preliminary strength revision. Axial stacks, clevises and pivots remain open.
+THIGH_PLATE_T_MM=8.0;
+SERVO_CRANK_T_MM=8.0;
 cable_d=4; cable_clearance=1.5; pad_t=3;
 shin_axis_to_pad_back=shin_to_contact_mm-pad_t;
 // Separate fit controls. HORN comes from coupon C010/C020/C030;
@@ -86,18 +89,18 @@ module servo_case_proxy(p,case_angle=0) {
 }
 // Link with SO-ARM100 horn seat, center register and four PCD14 M3 pass holes.
 // This follows the horn-to-link attachment represented in the SO101 Assembly STEP.
-module servo_horn_link(p,q,w=link_w) difference() {
+module servo_horn_link(p,q,w=link_w,t=plate_t) difference() {
  union() {
-   bar(p,q,w);
-   translate([p[0],p[1],0]) cylinder(d=horn_outer_d+2*HORN_FIT_CLEARANCE_MM,h=plate_t,center=true);
+   bar(p,q,w,t);
+   translate([p[0],p[1],0]) cylinder(d=horn_outer_d+2*HORN_FIT_CLEARANCE_MM,h=t,center=true);
  }
- translate([p[0],p[1],plate_t/2-(horn_flange_t+horn_seat_axial_gap)/2])
+ translate([p[0],p[1],t/2-(horn_flange_t+horn_seat_axial_gap)/2])
    cylinder(d=horn_outer_d+2*HORN_FIT_CLEARANCE_MM,h=horn_flange_t+horn_seat_axial_gap+0.02,center=true);
- translate([p[0],p[1],0]) cylinder(d=horn_center_register_d+2*HORN_FIT_CLEARANCE_MM,h=plate_t+2,center=true);
+ translate([p[0],p[1],0]) cylinder(d=horn_center_register_d+2*HORN_FIT_CLEARANCE_MM,h=t+2,center=true);
  for(sx=[-1,1],sy=[-1,1])
    translate([p[0]+sx*horn_hole_xy,p[1]+sy*horn_hole_xy,0])
-     cylinder(d=horn_bolt_d+2*HORN_FIT_CLEARANCE_MM,h=plate_t+2,center=true);
- translate([q[0],q[1],0]) cylinder(d=axis_pin_d,h=plate_t+2,center=true);
+     cylinder(d=horn_bolt_d+2*HORN_FIT_CLEARANCE_MM,h=t+2,center=true);
+ translate([q[0],q[1],0]) cylinder(d=axis_pin_d,h=t+2,center=true);
 }
 // Neck and relief are preliminary. Retain the complete horn-boss envelope;
 // do not reduce the S horn boss to the narrower crank neck width.
@@ -108,15 +111,15 @@ module s_horn_thigh_relief() {
  qlo=thigh_min_rad-THIGH_RELIEF_ANGLE_EXTRA_RAD;
  qhi=thigh_max_rad+THIGH_RELIEF_ANGLE_EXTRA_RAD;
  n=ceil((qhi-qlo)/0.01);
- linear_extrude(height=plate_t+2,center=true)
+ linear_extrude(height=THIGH_PLATE_T_MM+2,center=true)
   for(i=[0:n-1]) let(q1=qlo+(qhi-qlo)*i/n,q2=qlo+(qhi-qlo)*(i+1)/n) hull() {
    for(q=[q1,q2]) rotate((stance_thigh_rad-q)*180/PI)
     translate([S[0],S[1]])
      circle(d=horn_outer_d+2*HORN_FIT_CLEARANCE_MM+2*THIGH_TO_S_BOSS_DESIGN_CLEARANCE_MM+0.04);
   }
 }
-module thigh() difference() { servo_horn_link(T,K,plate_w); s_horn_thigh_relief(); }
-module servo_crank() servo_horn_link(S,C,SERVO_CRANK_NECK_W_MM);
+module thigh() difference() { servo_horn_link(T,K,plate_w,THIGH_PLATE_T_MM); s_horn_thigh_relief(); }
+module servo_crank() servo_horn_link(S,C,SERVO_CRANK_NECK_W_MM,SERVO_CRANK_T_MM);
 module shin() {
  q=[K[0]+(FOOT[0]-K[0])*shin_axis_to_pad_back/shin_to_contact_mm,
     K[1]+(FOOT[1]-K[1])*shin_axis_to_pad_back/shin_to_contact_mm];

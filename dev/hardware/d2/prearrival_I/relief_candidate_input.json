@@ -36,34 +36,44 @@
   },
   "z_intervals_mm": {
     "thigh": [
-      3.0,
-      8.0
+      2.0,
+      10.0
     ],
     "servo_crank": [
-      3.0,
-      8.0
+      2.0,
+      10.0
     ],
     "rocker": [
-      10.5,
-      15.5
+      12.0,
+      17.0
     ],
     "long_link": [
-      18.0,
-      23.0
+      19.0,
+      24.0
     ],
     "short_link": [
-      18.0,
-      23.0
+      19.0,
+      24.0
     ],
     "knee_crank": [
-      25.5,
-      30.5
+      26.0,
+      31.0
     ],
     "shin": [
       33.0,
       38.0
     ]
   },
+  "part_thickness_mm": {
+    "thigh": 8.0,
+    "servo_crank": 8.0,
+    "rocker": 5.0,
+    "long_link": 5.0,
+    "short_link": 5.0,
+    "knee_crank": 5.0,
+    "shin": 5.0
+  },
+  "axial_stack_revision": "Thigh and S-C crank increased 5 to 8 mm and shifted to center z=6 mm, restoring 2 mm gap to the carrier proxy. Rocker, link and knee-crank intervals were shifted to keep at least 2 mm gap between adjacent axial envelopes. Pin-force plane offsets remain; see prearrival_K.",
   "thigh_centirad": [
     -5,
     0,

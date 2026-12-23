@@ -93,7 +93,7 @@ The SCAD is a parametric starting point, not a substitute for physical fit or st
 - 기준 자세: 허벅지 +0.35 rad, 무릎 -0.52 rad
 - **이전 보행 샘플 범위 (현재 기준 아님)**: 허벅지 +0.10…+0.60 rad; 무릎 -0.52…-0.85 rad. 현재 정책 #2 기반 설계·검사 범위는 [`../prearrival_H/README.md`](../prearrival_H/README.md)를 따른다.
 - 이전 D2 시뮬레이션 기준 범위는 thigh -0.35…1.57, knee -1.57…-0.23 rad였다. 사용자가 정한 실물 기계 설계 작업 범위는 thigh -0.05…0.70, knee -1.20…-0.30 rad이며 실제 소프트웨어와 서보 설정은 아직 적용되지 않았다.
-- PLA+ 1.24 g/cm³, 15–20% infill, 0.4 mm nozzle, 0.2 mm layer, 3 perimeter lines, top/bottom 4 layers 가정
+- Historical baseline mass rows used PLA+ 1.24 g/cm³, 15–20% infill, 0.4 mm nozzle, 0.2 mm layer, 3 perimeter lines and four top/bottom layers. The reinforced candidate-specific settings and updated mass are recorded below and in prearrival K.
 
 ## 움직임 범위 간섭 결과
 
@@ -105,9 +105,9 @@ The SCAD is a parametric starting point, not a substitute for physical fit or st
 
 ## 질량 및 출력 견적
 
-`LF_D2_part_mass_estimate.csv` has per-part estimates and flags servo/screw inclusion. For the six flat PLA+ plates only, the estimated printed mass is **26.1–27.5 g net**. Add 10% purge/brim allowance: **28.7–30.2 g filament** (about 9.6–10.1 m of 1.75 mm filament). Estimated machine time is **1.5–3.0 hours** for these six parts, not a slicer prediction. The separate 24×18×3 mm foot pad placeholder is not included because the final elastomer and compressed thickness are unknown.
+`LF_D2_part_mass_estimate.csv` is the historical six-plate baseline. The S-C crank and B-C short-link candidates use 100% infill/6 walls; the 8 mm thigh candidate uses 40% minimum infill/3 walls. Their recalculated six-plate estimate is **36.62–37.43 g at exactly 40% thigh infill** in [`../prearrival_K/updated_mass_estimate.csv`](../prearrival_K/updated_mass_estimate.csv), excluding clevises, pins, bearings, servo hardware and the foot pad. The old **1.5–3.0 hour** print-time estimate is no longer valid; run the selected slicer after geometry is finalized. The separate 24×18×3 mm foot pad placeholder remains excluded because final elastomer and compressed thickness are unknown.
 
-Estimate method: capsule-like plate volume from the D2 center distances, with the v0.3 horn recess/pilot/four M3 holes subtracted where applicable; equivalent FDM solid fraction accounts for 3 walls, 4 top/bottom layers and 15–20% infill. These are geometry estimates, not Bambu Studio output. The carrier and caps are excluded, so this is not a whole-leg quote.
+The reinforced candidate uses 100% infill/6 walls for the S-C crank and B-C short link, and 40% minimum infill/3 walls for the thigh. Its volume/effective-density estimate and assumptions are in `prearrival_K/README.md`; these are not Bambu Studio output. The carrier and caps remain excluded, so this is not a whole-leg quote.
 
 Servo mass is entered separately: two shoulder-mounted C018 motors = **110 g nominal**, excluding any kit item not yet weighed. The body-mounted shoulder DOF servo is another 55 g, owned by `base_link`, and is excluded from the detachable leg subtotal. Original Yertle shoulder reference estimate 23.31 g is not a D2 carrier estimate. D2 closed-chain crank and rod masses do not yet have a defensible single URDF owner; keep them separate until the simulator maps them or documents a lumped approximation.
 

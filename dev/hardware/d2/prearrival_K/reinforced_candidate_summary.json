@@ -1,0 +1,111 @@
+{
+  "status": "SCREENING_ONLY_NOT_RELEASED",
+  "freecad_version": [
+    "1",
+    "0",
+    "0",
+    "",
+    "https://code.launchpad.net/~vcs-imports/freecad/trunk",
+    "2026/08/25 11:49:11"
+  ],
+  "numpy_version": "2.3.5",
+  "pose_count": 304,
+  "thigh_sections": 1098,
+  "screening_limit_MPa": 10.0,
+  "current_offsets_mm": {
+    "crank_to_short_link": 15.5,
+    "thigh_to_knee_crank": 22.5
+  },
+  "current_crank_worst_sample": {
+    "thigh_rad": "0.70",
+    "knee_rad": "-0.30",
+    "force_N": "113.998451",
+    "axial_component_N": "74.246501",
+    "transverse_component_N": "86.504936",
+    "current_eccentricity_mm": "15.500000",
+    "in_plane_nominal_normal_MPa": "11.445272",
+    "eccentric_out_of_plane_bending_MPa": "8.990787",
+    "eccentric_torsion_Nmm": "1340.826505",
+    "nominal_max_torsion_shear_MPa": "8.923977",
+    "combined_corner_von_mises_screen_MPa": "25.623127",
+    "if_force_path_aligned_e0_screen_MPa": "11.445272",
+    "meets_10MPa_with_current_e": "FALSE",
+    "meets_10MPa_if_aligned_e0": "FALSE"
+  },
+  "aligned_crank_worst_sample": {
+    "thigh_rad": "0.70",
+    "knee_rad": "-0.30",
+    "force_N": "113.998451",
+    "axial_component_N": "74.246501",
+    "transverse_component_N": "86.504936",
+    "current_eccentricity_mm": "15.500000",
+    "in_plane_nominal_normal_MPa": "11.445272",
+    "eccentric_out_of_plane_bending_MPa": "8.990787",
+    "eccentric_torsion_Nmm": "1340.826505",
+    "nominal_max_torsion_shear_MPa": "8.923977",
+    "combined_corner_von_mises_screen_MPa": "25.623127",
+    "if_force_path_aligned_e0_screen_MPa": "11.445272",
+    "meets_10MPa_with_current_e": "FALSE",
+    "meets_10MPa_if_aligned_e0": "FALSE"
+  },
+  "current_thigh_worst_section": {
+    "distance_from_T_mm": "21.2",
+    "gross_section_width_mm": "14.247580",
+    "distal_load_N": "22.615385",
+    "current_eccentricity_mm": "22.500000",
+    "in_plane_bending_MPa_at_8mm": "9.091006",
+    "eccentric_torsion_Nmm": "508.846154",
+    "nominal_max_torsion_shear_MPa": "2.578799",
+    "combined_von_mises_screen_MPa": "10.129018",
+    "aligned_e0_bending_MPa": "9.091006",
+    "meets_10MPa_with_current_e": "FALSE"
+  },
+  "aligned_thigh_worst_section": {
+    "distance_from_T_mm": "21.1",
+    "gross_section_width_mm": "14.253482",
+    "distal_load_N": "22.615385",
+    "current_eccentricity_mm": "22.500000",
+    "in_plane_bending_MPa_at_8mm": "9.091827",
+    "eccentric_torsion_Nmm": "508.846154",
+    "nominal_max_torsion_shear_MPa": "2.577174",
+    "combined_von_mises_screen_MPa": "10.128514",
+    "aligned_e0_bending_MPa": "9.091827",
+    "meets_10MPa_with_current_e": "FALSE"
+  },
+  "screening_thickness_to_reach_10MPa_mm": {
+    "crank_if_fully_aligned_e0": 9.156217344362306,
+    "crank_at_current_15_5mm_offset": 15.712144918193255,
+    "thigh_if_fully_aligned_e0": 7.2734618457383196,
+    "thigh_at_current_22_5mm_offset": 8.094496663716543
+  },
+  "both_current_candidates_meet_10MPa": false,
+  "mass": {
+    "crank_volume_mm3": 3567.3599999999997,
+    "crank_at_100pct_infill_g": 4.4235264,
+    "short_link_volume_mm3": 2655.2,
+    "short_link_at_100pct_infill_g": 3.292448,
+    "thigh_volume_proxy_mm3": 18649.321440434043,
+    "thigh_effective_fraction_at_40pct": 0.5897318339100346,
+    "thigh_at_40pct_g": 13.63764218246367,
+    "six_plate_total_at_40pct_thigh_g_range": [
+      36.620000000000005,
+      37.43
+    ],
+    "clevis_and_pivot_mass_included": false
+  },
+  "warning": "Input 20 MPa is unmeasured PLA+ reference. The model assumes homogeneous solid beam for stress. The 100%/40% slicer settings do not make this a validated orthotropic print analysis.",
+  "source_sha256": {
+    "dev/hardware/d2/prearrival_K/reinforced_candidate_inputs.json": "a1a878a7d1e411b359292e3fc0f96e15c34812fd3c52a3ffee037ef0b45b24b8",
+    "dev/hardware/d2/prearrival_I/relief_candidate_input.json": "acf448c34412efd8ec380c93b59f4908db89942853758df89d8e69467eeddc71",
+    "dev/hardware/d2/prearrival_G/parametric_d2_single_leg.scad": "4985c8325818b41e3e078b00a03f620628f6cc4bb8fc0feb89c86d6820e81e4c",
+    "dev/hardware/d2/prearrival_G/LF_D2_part_mass_estimate.csv": "e7ee876f69ca15f4f19bbab024a066eb62eb162dab3c53da0dc4add364346b7e",
+    "dev/hardware/d2/prearrival_J/thigh_stall_inplane_sections.csv": "5db007bd435cc35b7d1ce97f146a79a7138e1e929e47df4543b3821961dd8af7",
+    "dev/hardware/d2/prearrival_J/crank_stall_inplane_samples.csv": "3ba3781ff0a42adce71b9b8375bd01b0834d158c2663dac318db8b16ee9f8bfe",
+    "dev/hardware/d2/prearrival_I/run_relief_sweep.py": "e08deec3fccf88843ab1c67623a97a780d8ea78a30b3d45700b785ea4c61f4b0",
+    "dev/hardware/d2/prearrival_H/run_proxy_sweep.py": "6ec4ef759afa3097ff9e6ccc1b10405a9eb00663b8ccf4660ea3354e674f163b",
+    "dev/tests/gait-c018/linkage/step_d/model.py": "9c4f47214eada99ca0ccaa9f8ad959eb2f97e86f414b1cb3b044d02f943ce0ee",
+    "dev/tests/gait-c018/linkage/step_d/validation_helpers.py": "12d7875843a45c78a261b1564be50fb3e9bd9298935b770496b6c29a2c2e09e6",
+    "dev/tests/gait-c018/linkage/step_d/candidates.json": "5bc84de116af29a2fe10756ab6c040e665af54ab53599cbfcd4036ead102b435",
+    "dev/hardware/d2/prearrival_K/calculate_reinforced_candidate.py": "6f50e38ac1d0f9979b3bc7a79be4c049821480adbc3f3121c510ea1e14b177de"
+  }
+}
