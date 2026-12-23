@@ -32,7 +32,17 @@ The retained reference geometry is a Ø19.95 mm horn seat, 2.5 mm horn flange re
 
 For the final thigh coupling, select the actual screw length from the measured stack. In the assembled condition, the screw tip must not touch the servo case, and any free protrusion toward the case must be **0.5 mm or less**. Preserve adequate thread engagement in the horn/output shaft; do not shorten a screw below the needed engagement. Check the same condition on the printed coupon when testing with the horn installed on the servo.
 
-The body-holder design is not defined by this coupon. For the C018 outline drawing, interpret 12.5 mm as the distance from the case longitudinal centerline to the output-axis center. The SO-ARM100 STS3215_03a STEP places the axis exactly 12.5 mm from the body center; its 45.4 mm BREP length gives 10.2 mm from the near case end. FEETECH lists the C018 nominal case length as 45.2 mm, which would imply 10.1 mm from the near end if centered. This 0.1 mm difference is consistent with the nominal envelope versus STEP geometry and does not indicate a 12.5 mm end offset. Start `SERVO_AXIS_FROM_CASE_END_MM` at 10.2 mm and confirm the delivered servo with an orthogonal side photo after the coupon print. The drawing datum interpretation and STEP geometry are references, not a physical measurement of this unit.
+The body-holder design is not defined by this coupon. On the C018 outline drawing, interpret 12.5 mm as the distance from the case longitudinal centerline to the output-axis center, not from the end face. The SO-ARM100 STS3215_03a STEP has the axis 12.5 mm from its body center and 10.2 mm from the near end of its 45.4 mm reference envelope. FEETECH's C018 nominal case length is 45.2 mm; this design follows the 45.4 mm SO-ARM100 holder-pocket datum so the 10.2 mm end offset maps to 12.5 mm from center. The SO-ARM100 README names a 12 V / 30 kg·cm follower-arm STS3215 option; BAEKGU treats C018 as sharing the 03a mechanical reference for initial CAD, then checks fit with the horn coupons and Gauge_0.
+
+## Separate D2 fit parameters
+
+Use three independent CAD values after the print check:
+
+- `HORN_FIT_CLEARANCE_MM`: choose from the marked horn coupons, C010/C020/C030 = 0.10/0.20/0.30 mm per side. This controls the horn seat, center register, and four fastener pass holes.
+- `BODY_POCKET_CLEARANCE_MM`: signed adjustment per side for the body pocket reference. Start at 0.00 mm until Gauge_0 is checked. Positive expands each side; negative reduces each side. Keep zero if Gauge_0 fits appropriately.
+- `SERVO_AXIS_FROM_CASE_END_MM`: start at 10.2 mm from the near short case end. The SO-ARM100 holder pocket datum length of 45.4 mm maps this to 12.5 mm from the centerline.
+
+The holder-pocket basis is approximately **45.4 × 24.6 × 35.5 mm**, from the SO-ARM100 `Motor_holder_SO101_Base.step` and `Motor_holder_SO101_Wrist.step` references. This is a pocket reference, distinct from the FEETECH C018 nominal case envelope of 45.2 × 24.7 × 35 mm. Gauge_0 adjusts only the body-pocket value; the horn coupon adjusts only the horn value.
 
 ## Reference dimensions
 
@@ -52,6 +62,8 @@ The body-holder design is not defined by this coupon. For the C018 outline drawi
 
 - FEETECH ST-3215-C018 product specification: https://www.feetechrc.com/Data/feetechrc/upload/file/20240507/6385067068652648096680943.pdf
 - SO-ARM100 servo reference STEP: https://github.com/TheRobotStudio/SO-ARM100/blob/141aea7bcac2744d92998e30268c413202a56f96/STEP/SO100/STS3215_03a.step
+- SO-ARM100 Base/Wrist pocket references: https://github.com/TheRobotStudio/SO-ARM100/tree/141aea7bcac2744d92998e30268c413202a56f96/STEP/SO101
+- SO-ARM100 horn-to-part assembly reference: https://github.com/TheRobotStudio/SO-ARM100/blob/141aea7bcac2744d92998e30268c413202a56f96/STEP/SO101/SO101%20Assembly.step
 - SO-ARM100 Gauge_0 source: https://github.com/TheRobotStudio/SO-ARM100/blob/141aea7bcac2744d92998e30268c413202a56f96/STL/Gauges/Gauge_0.STL
 - Gauge instructions: https://github.com/TheRobotStudio/SO-ARM100/blob/141aea7bcac2744d92998e30268c413202a56f96/README.md
 
