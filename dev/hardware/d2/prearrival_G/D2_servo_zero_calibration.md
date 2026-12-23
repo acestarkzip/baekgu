@@ -11,6 +11,15 @@
 - The owner-requested physical joint working ranges are thigh [-0.05, 0.70] rad and knee [-1.20, -0.30] rad. Actual policy clipping, software limits and servo-register configuration are not yet implemented or verified. The earlier wider simulation envelope is historical. Mechanical stops are backup protection, not normal homing features.
 - S motor angle depends on both joint angles: a fixed servo register window cannot by itself express an exact knee joint limit over every thigh angle. Validate and clip in joint coordinates, use the coupled D2 mapping, and confirm physical feedback/zero and allowable motor travel before selecting register settings. See ../prearrival_I/README.md.
 
+## Owner-selected limit hierarchy (design only)
+
+1. Interpret the policy output as joint targets using the policy's documented action scale and offset. Clamp the resulting thigh and knee **joint targets** to [-0.05, +0.70] and [-1.20, -0.30] rad before the D2 motor mapping. Account for any trajectory interpolation so intermediate commands also stay inside the requested range.
+2. Use calibrated joint feedback and the continuous coupled D2 mapping to monitor actual motion. A clipped command does not alone prove that the moving joint stayed inside its bound during lag, inertia or disturbances. Failure and communication-stop behavior still needs to be designed and tested.
+3. Configure verified servo position registers as a slightly wider final safety envelope, only after device semantics, actual positions, branch continuity, zero/sign, reachable extrema and tolerances have been measured. The fixed S servo register range cannot alone express every knee-relative bound because m depends on both joints; it does not replace joint-space limiting. Register values and the size of the extra margin are not yet selected or written.
+4. Retain physical stop candidate targets at thigh [-0.07, +0.72] and knee [-1.22, -0.28] rad (0.02 rad outside the requested working limits), pending actual stop geometry, tolerance, deceleration and structural load verification. These are design targets, not a claim that functional stops already exist. Confirm actual register behavior and physical overtravel clearance before any powered motion.
+
+No policy, controller, register, servo or physical stop has been modified by this record.
+
 ## Preparation (unpowered)
 
 1. Confirm all three servo labels/IDs for the first leg, actual C018 variants, supported protocol, baud rate, position mode, encoder count/scale, wrap behavior, and configured limits. Do not assume 4096 counts maps directly to a writable 0…4095 position register until verified.
