@@ -7,9 +7,10 @@ BAEKGU 서보 12개를 앞 버스(ID 1\~6)와 뒤 버스(ID 7\~12)로 나눠 쓰
 | [joints.py](joints.py) | ID와 관절 이름 매핑 (URDF 이름과 동일) |
 | [safety.py](safety.py) | 안전 규칙: 3회 연속 무응답(버스 끊김 포함), 60°C 이상 0.5초, 10.5~12.8V 밖(벤치 도구는 즉시, 보행 감시기는 0.5초 지속), 9.0~13.5V 밖은 항상 즉시, 부하 80% 이상 1.5초 지속 → 정지 사유와 종류 반환. 서보 전체를 매번 검사해 가장 심각한 것을 먼저 알림 |
 | [test_safety.py](test_safety.py) | 안전 규칙 단위시험 (`python3 test_safety.py`, 하드웨어 불필요) |
-| [baekgu_bus.py](baekgu_bus.py) | `setid` / `check` / `monitor` / `center`. 움직이는 명령 없음 (`center`는 offset만 기록, 축 안 돎), 정지 시 두 버스 모두 토크 OFF |
+| [baekgu_bus.py](baekgu_bus.py) | `setid` / `check` / `monitor` / `center` / `prepare` ([시작 점검](#시작-점검-prepare-2026-12-23)). 움직이는 명령 없음 (`center`는 offset만 기록, 축 안 돎), 정지 시 두 버스 모두 토크 OFF |
 | [sts_char.py](sts_char.py) | 특성 측정 기록기 (서보 1개): `log` (토크 OFF) / `speed` (C1) / `step` (C2) / `track` (목표값 파일을 50 Hz로 재생) / `hold` (C3, C4). 위치·속도·부하·전압·온도·전류를 한 번의 블록 읽기로 최대한 빠르게 CSV 저장, 요약 출력. 움직이거나 버티는 모드는 yes 확인, 종료·Ctrl+C·안전 정지 시 토크 OFF |
 | [max_accel.py](max_accel.py) | 최대 가속도(주소 85) 읽기·쓰기, 서보 1개, yes 확인, 토크 OFF. 시험: [test_max_accel.py](test_max_accel.py) |
+| [test_prepare.py](test_prepare.py) | 가짜 SDK로 시작 점검 확인 (쓰기 누락, 85가 공장값, 무응답, EEPROM·토크 ON·목표 위치를 쓰지 않음) |
 | [test_sts_char.py](test_sts_char.py) | 가짜 SDK(1차 지연 + 속도 상한 서보)로 분석 함수와 안전 정지 확인 (`python3 test_sts_char.py`) |
 
 설치: `pip install feetech-servo-sdk`. 보드는 USB로 연결하면 보통 `/dev/ttyACM0`, `/dev/ttyACM1`. 권한 오류 시 `sudo usermod -aG dialout $USER` 후 재로그인.
@@ -33,14 +34,32 @@ BAEKGU 서보 12개를 앞 버스(ID 1\~6)와 뒤 버스(ID 7\~12)로 나눠 쓰
 python3 sts_char.py log   --id 3 --seconds 10                        # 기록기 확인, 손으로 혼 돌리기
 python3 sts_char.py speed --id 3 --degrees 60 --cycles 3 --torque-limit 1000   # C1 무부하 속도
 python3 sts_char.py step  --id 3 --degrees 10 --cycles 3 --torque-limit 1000   # C2 계단 응답 (30도도)
-python3 sts_char.py track --id 2 --file ../../tests/low-speed-gait/bench_target_crawl.csv --column thigh_deg --torque-limit 1000   # 걸음 목표 추종 (무부하)
+python3 sts_char.py track --id 2 --file ../../tests/low-speed-gait/bench_target_crawl.csv --column thigh_deg --torque-limit 1000 --accel 254   # 걸음 목표 추종 (무부하)
 python3 sts_char.py hold  --id 3 --seconds 30  --torque-limit 1000 --label C3_500g   # C3, 100 mm 팔 + 추
 python3 sts_char.py hold  --id 3 --seconds 600 --torque-limit 1000 --label C4_knee   # C4 발열 10분
 ```
 
-안전 정지: 온도 60 °C 이상이 `--temp-hold-s`(기본 0.5초; 움직일 때 튀는 값은 1~3샘플, 약 1 ms) 동안 모든 샘플에서 이어질 때 (한 번 튄 값은 횟수만 출력), 전압 10.5~12.8 V 밖, 3회 연속 읽기 실패, 위치가 시작점 ±(각도 + 10°) 밖 (`log` 제외). `track`은 파일을 먼저 검사해 ±45° 초과, 한 번에 8° 초과로 뛰는 값, 시작 위치에서 시작하거나 끝나지 않는 파일을 거부하고, 안전 정지 뒤에는 목표를 더 보내지 않는다 (실물 NOT_RUN). CSV는 `sts_char_logs/`에 저장된다. 요약의 속도는 위치 미분(10 ms 창) 기준이고, 순간 최대보다 95% 값(`vel_p95_rad_s`)을 대표값으로 쓴다.
+안전 정지: 온도 60 °C 이상이 `--temp-hold-s`(기본 0.5초; 움직일 때 튀는 값은 1~3샘플, 약 1 ms) 동안 모든 샘플에서 이어질 때 (한 번 튄 값은 횟수만 출력), 전압 10.5~12.8 V 밖, 부하 80 %(`--max-load`)가 1.5초 이어질 때, 3회 연속 읽기 실패, 위치가 시작점 ±(각도 + 10°) 밖 (`log` 제외). `track`은 파일을 먼저 검사해 ±45° 초과, 한 번에 8° 초과로 뛰는 값, 시작 위치에서 시작하거나 끝나지 않는 파일을 거부하고, 안전 정지 뒤에는 목표를 더 보내지 않는다 (실물 NOT_RUN). 토크를 켜기 전에 41(가속)을 쓰고 다시 읽어, 요청한 값이 아니면 시작하지 않는다. `--accel` 기본값 0은 최대가 아니다 (약 20 rad/s²). 최대는 254. CSV와 같은 이름의 `.json`에 실행 설정과 읽은 41·85 값이 남고, 둘 다 `sts_char_logs/`에 저장된다. 요약의 속도는 위치 미분(10 ms 창) 기준이고, 순간 최대보다 95% 값(`vel_p95_rad_s`)을 대표값으로 쓴다.
 
 기록: 각 단계 결과(ID, 전압, 온도, 이상 유무)를 dev/tests/ 아래 날짜별로 남긴다. 결과 없이 PASS로 적지 않는다.
+
+## 시작 점검 (prepare, 2026-12-23)
+
+1. **무엇을**: 출발 전에 12개 모두의 41(가속), 48(토크 상한)을 토크 OFF 상태에서 쓰고, 41·48·85를 다시 읽어 하나라도 다르면 "출발 금지". 보행 루프도 `prepare_servos()`를 그대로 부르고, 걷는 중 값이 바뀌면 감시기의 `config_fault`로 앉는다.
+2. **문제**: 첫 추종 측정에서 24번 중 16번이 공장값 수준(8\~9 rad/s²)으로 느렸음 ([기록](../../tests/servo-arrival/README.md#걸음-따라가기-12개-2026-12-23-20042007-kst-맥북-혼-없음-85--254)). `sts_char.py`는 41이 바뀌지 않아도 출력만 하고 계속했음. 서보 하나만 느려도 시뮬레이션에서 네박자 걸음이 넘어질 수 있음 ([계산](../../tests/low-speed-gait/README.md)).
+3. **원인**: 확인된 것은 "다시 읽고 다시 쓴 뒤로는 모두 빠름". 41 쓰기 누락과, 85 = 254가 전원 재시작이나 시간이 지난 뒤에야 반영된 것이 구분되지 않음. 41이 0이면 약 20 rad/s²였는데 느린 갈래는 8\~9라서, 41이 그냥 0으로 남았다는 설명과는 맞지 않음.
+4. **개선**: `prepare`와 `sts_char.py`의 시작 거부. 읽은 값은 `sts_char_logs/`에 남김.
+5. **전후**: 가짜 SDK 시험만 함. **실물 NOT_RUN.**
+
+원인을 가르는 순서 (움직임 없음, 토크 OFF): 전원을 껐다 켠다 → `--read-only` → `prepare` → 다시 `--read-only`. 첫 읽기에서 85가 254가 아니면 85 쪽, 85는 254인데 `prepare`가 여러 번 다시 써야 하면 41 쓰기 쪽이다.
+
+```
+python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1 --read-only
+python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1                       # 41 = 254, 48 = 1000
+python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1 --torque-limit 500    # 첫 조립 시험용으로 힘 제한
+```
+
+41과 48은 RAM이라 전원이 꺼지거나 전압이 꺼지면 돌아간다. 48을 낮추면 서보가 부품에 주는 힘도 줄지만, 토크 상한과 실제 N·m의 관계는 측정 전이다 (C3).
 
 ## 가운데 맞추기 (baekgu_bus.py center, 2026-12-22)
 

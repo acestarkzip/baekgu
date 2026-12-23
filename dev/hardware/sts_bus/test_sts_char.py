@@ -164,4 +164,57 @@ PacketHandler.readTxRx = _orig_read
 STATE.update(temp=59.8)
 code = run(["hold", "--id", "3", "--seconds", "2"])
 assert code == 1 and STATE["torque"] == 0, code
+STATE.update(temp=25.0, pos=2048.0)
+
+# ---- register 41: a lost write is retried, one that never takes refuses to start (torque stays off)
+import json  # noqa: E402
+
+_w1 = PacketHandler.write1ByteTxRx
+LOST = {"n": 0}
+
+
+def lossy_write(self, port, i, a, v):
+    if a == 41 and LOST["n"] > 0:
+        LOST["n"] -= 1
+        return 0, 0                      # reported as sent, never applied
+    if a == 40 and v == 1:
+        STATE["torque_on"] = STATE.get("torque_on", 0) + 1
+    return _w1(self, port, i, a, v)
+
+
+PacketHandler.write1ByteTxRx = lossy_write
+STATE["regs"] = {41: 50, 85: 254}
+LOST["n"], STATE["torque_on"] = 2, 0
+assert run(["step", "--id", "3", "--cycles", "1", "--dwell", "0.1", "--accel", "254", "--label", "lossy"]) in (0, None)
+assert STATE["regs"][41] == 254 and STATE["torque_on"] == 1
+log = json.load(open(sorted(glob.glob("/tmp/sts_char_test/*_step_id3_lossy.json"))[-1]))
+assert (log["accel"], log["reg41_read"], log["reg85_read"]) == (254, 254, 254), log
+STATE["regs"], STATE["torque_on"] = {41: 50, 85: 50}, 0
+LOST["n"] = 99
+msg = str(run(["step", "--id", "3", "--cycles", "1", "--dwell", "0.1", "--accel", "254"]))
+assert "시작하지 않아요" in msg and STATE["torque_on"] == 0 and STATE["torque"] == 0, msg
+LOST["n"] = 0
+PacketHandler.write1ByteTxRx = _w1
+
+# ---- sustained load stops (1.5 s), a short peak does not
+_rd = PacketHandler.readTxRx
+LOAD = {"until": 0.0}
+
+
+def loaded_read(self, port, i, a, n):
+    data, res, err = _rd(self, port, i, a, n)
+    if data and time.time() < LOAD["until"]:
+        data = list(data)
+        data[60 - 56], data[61 - 56] = 900 & 255, 900 >> 8      # 90 %
+    return data, res, err
+
+
+PacketHandler.readTxRx = loaded_read
+LOAD["until"] = time.time() + 1.0
+assert run(["hold", "--id", "3", "--seconds", "1.8"]) in (0, None)
+LOAD["until"] = time.time() + 60
+t0 = time.time()
+assert run(["hold", "--id", "3", "--seconds", "5"]) == 1 and STATE["torque"] == 0
+assert 1.4 < time.time() - t0 < 2.2, time.time() - t0
+PacketHandler.readTxRx = _rd
 print("sts_char tests: OK")

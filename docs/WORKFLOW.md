@@ -43,8 +43,8 @@ ls -l ~/nvidia_dli/IsaacLab/isaaclab.sh
 
 ## 현재 작업 큐 (2026-12-23)
 
-1. 서보: 레지스터 85 = 254 실측과 걸음 목표 추종 측정 ([순서](../dev/tests/low-speed-gait/README.md#서보-1개로-걸음-추종-측정-준비만-됨-실물-not_run)), 통신 끊김 정지 확인, 부하(C3)·발열(C4) 시험 ([servo-arrival](../dev/tests/servo-arrival/README.md)).
-2. 시뮬레이션: 고친 가속 모델(PR 92)로 #2 재평가, 저속 걸음을 Isaac Lab에서 재생 ([gait-c018](../dev/tests/gait-c018/README.md), [low-speed-gait](../dev/tests/low-speed-gait/README.md)).
+1. 서보: 전원을 껐다 켠 직후 `baekgu_bus.py prepare --read-only`로 41·85를 기록 ([이유](../dev/hardware/sts_bus/README.md#시작-점검-prepare-2026-12-23)), 통신 끊김 정지 확인, 부하(C3)·발열(C4) 시험 ([servo-arrival](../dev/tests/servo-arrival/README.md)).
+2. 시뮬레이션: 정책 #6 재평가 ([조건과 명령](../dev/tests/gait-c018/README.md#6-재평가-조건-준비-2026-12-23-밤-isaac-not_run)), 네박자 걸음([crawl_gait.py](../dev/hardware/deploy/crawl_gait.py))을 Isaac Lab에서 재생. 정책 #6의 학생·선생 run 폴더 백업.
 3. CAD: 시험편 맞춤 확인 → 다리 1개 하중 부품 확정 (PR 31).
 4. 전장: IMU, 제어 컴퓨터, 배터리·퓨즈·비상 정지 선정. 50 Hz 서보 읽기/쓰기 루프는 승인 후 작성.
 

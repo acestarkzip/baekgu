@@ -26,14 +26,14 @@ Status (2026-12-23): 12 servos arrived and passed unloaded communication, center
 
 Older planning note: track original part, quantity, domestic supplier/model, stock date, price, dimensions, electrical ratings, source, fit evidence and approval. Prioritize servo mount, spline/horn, bearing/bushing and peak-current power design. Print a fit sample before ordering full sets.
 
-Tools: [sts_bus](sts_bus/README.md) (two-bus STS3215 setid/check/monitor/center, unloaded characterization, max-acceleration register; used on the 12 physical servos 2026-12-22, safety stops on hardware NOT_RUN).
+Tools: [sts_bus](sts_bus/README.md) (two-bus STS3215 setid/check/monitor/center, the settings check before every start (`prepare`, offline tests only), unloaded characterization, max-acceleration register; used on the 12 physical servos 2026-12-22, safety stops on hardware NOT_RUN).
 
 ## Baseline first / 원형 우선
 
-Use the original Yertle CAD, STL, URDF and firmware for the first physical BAEKGU. The custom smart-head CAD prototype is retired; do not generate, print or install it. Defer new head design until the original-form physical robot is built and basic locomotion and Sim2Real are validated. Any later head must be designed anew and revalidated for mounting, mass, inertia, centre of gravity and clearance.
+Legs are the exception since 2026-12-21: the original leg parts do not fit the STS3215-C018, so unit #1 uses the redesigned D2 leg ([d2](d2/README.md), draft in PR 31, not printable yet), and the inherited PWM firmware does not drive bus servos. For everything else (body, shell, layout) stay with the original Yertle design for the first physical BAEKGU. The custom smart-head CAD prototype is retired; do not generate, print or install it. Defer new head design until the original-form physical robot is built and basic locomotion and Sim2Real are validated. Any later head must be designed anew and revalidated for mounting, mass, inertia, centre of gravity and clearance.
 
 ## Procurement and safety gates
 
 Follow [G04/G05](../../docs/VERIFICATION.md) and [R04–R06](../../docs/REQUIREMENTS.md). Research begins now in parallel with simulation. The 2026-12-21 servo set was bought in one order because the distributor does not sell samples; that purchase does not pass G04a/G04b, and fit and power approval are still open. For anything else, buy only individually approved samples after verified fit/electrical ratings; bulk printing, full procurement and powered tests require separate gates. Second complete robot requires first robot validation and separate budget approval. Actual servo feedback availability and actuator measurements must inform the training observation and model. No head files or custom exterior development.
 
-- [deploy/](deploy/README.md): 학생 정책 내보내기, numpy 실행기, 관절↔서보 카운트 변환(D2 링크). 하드웨어 명령 없음.
+- [deploy/](deploy/README.md): 네박자 걸음 실행기, 학생 정책 내보내기, numpy 실행기, 관절↔서보 카운트 변환(D2 링크). 하드웨어 명령 없음.

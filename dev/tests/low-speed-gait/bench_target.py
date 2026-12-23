@@ -13,7 +13,6 @@ No hardware access here. The numbers printed by make are model predictions, not 
 """
 import argparse
 import csv
-import math
 import sys
 from pathlib import Path
 

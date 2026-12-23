@@ -31,7 +31,7 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 - [ ] 다리 1개 조립 후 전체 조립 (실물)
 - [ ] 지지대 기립 후 저속 보행·회전·정지 (실물)
 
-**현재 병목:** 시뮬레이션에서 추정한 서보 부하가 이동 시 정격을 넘습니다 ([현재 결과 표](dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)). 또 실측한 서보 가속도(약 19.5 rad/s²)를 넣으면 정책이 걷지 못합니다. 느린 걸음 재학습 #5도 실패했고, 걷는 정책 #2에서 가속 제한을 조이며 이어 학습해도 느려지기만 했습니다. 다음 후보는 서보 설정을 더 빠르게 하는 것과 [0.1 m/s급 저속 걸음](dev/tests/low-speed-gait/README.md)입니다 ([진단](dev/tests/gait-c018/README.md#진단-실측-서보-가속에서-왜-못-걷나-2026-12-23-오후)). 연속 보행 가능 시간은 실물 발열 시험으로 확인해야 합니다.
+**현재 병목:** 실물 쪽입니다. IMU, 제어 컴퓨터, 배터리·퓨즈·비상 정지를 아직 고르지 않았고, 다리 하중 부품은 출력할 수 없는 초안이며, 서보 부하·발열 시험을 하지 않았습니다. 걸음 후보는 둘입니다. 정책 없이 걷는 [0.1 m/s 네박자 걸음](dev/tests/low-speed-gait/README.md)은 실측 서보 응답을 넣은 단순 시뮬레이션에서 넘어지지 않고, [정책 #6](dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)은 Isaac Lab에서 걷지만 실물과 다른 조건이 남아 있습니다. 둘 다 실물 보행은 NOT_RUN입니다.
 
 **1차 목표의 범위 밖:** 고속 달리기, 점프, 음성/VLA, 실물 군집 운용. 이후 계획은 [장기 로드맵](docs/QUAD-SWARM.md)에 있습니다.
 
@@ -102,7 +102,7 @@ Checked items were carried out within the scope in parentheses. Pass/fail is tra
 - [ ] Assemble one leg, then the full robot (physical)
 - [ ] Supported standing, then low-speed walking, turning and stopping (physical)
 
-**Current bottleneck:** estimated servo load exceeds the rated value while moving in simulation ([current-results table](dev/tests/gait-c018/README.md)). With the measured servo acceleration (about 19.5 rad/s²) the trained policies do not walk; the slower-gait retrain #5 failed too, and fine-tuning walking policy #2 under a tightening limit only made it slow. Next candidates are faster servo settings and a [0.1 m/s crawl](dev/tests/low-speed-gait/README.md) ([diagnosis, Korean](dev/tests/gait-c018/README.md#진단-실측-서보-가속에서-왜-못-걷나-2026-12-23-오후)). Continuous walking time must be established by physical thermal tests.
+**Current bottleneck:** hardware. IMU, control computer, battery, fuses and emergency stop are not chosen yet, the load-bearing leg parts are still a draft that must not be printed, and servo load and thermal tests are NOT_RUN. There are two gait candidates: a policy-free [0.1 m/s crawl](dev/tests/low-speed-gait/README.md) that stays upright in a simplified simulation with the measured servo response, and [policy #6](dev/tests/gait-c018/README.md), which walks in Isaac Lab but still has open differences to the robot. Neither has walked on hardware.
 
 **Out of scope for the first milestone:** high-speed running, jumping, voice/VLA and physical swarm operation. Later plans are in the [long-term roadmap](docs/QUAD-SWARM.md).
 

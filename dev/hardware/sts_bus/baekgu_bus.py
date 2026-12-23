@@ -7,6 +7,9 @@
   center   make the CURRENT shaft position read 2048 (180 deg) on the servos of one port, without
            turning the shaft (writes the servo's offset; asks for "yes"; re-reads to verify).
            Do it BEFORE horns are fitted. Persistence across power-off: verify on hardware.
+  prepare  the check before every start: with torque OFF, set the acceleration (register 41) and the torque
+           limit (48) on all 12, read them back together with 85, and say whether the robot may start.
+           41 and 48 are RAM: a power cycle or a brownout resets them. --read-only writes nothing
 
 No motion commands here (center writes an offset; the shaft does not turn): moving joints comes
 later, after human approval of each test.
@@ -18,12 +21,16 @@ Examples
   python3 baekgu_bus.py monitor --front /dev/ttyACM0 --rear /dev/ttyACM1 --seconds 60
   python3 baekgu_bus.py center --port /dev/ttyACM0            # every BAEKGU id found on the port
   python3 baekgu_bus.py center --port /dev/ttyACM0 --ids 2    # one servo
+  python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1 --read-only   # right after power-on
+  python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1
 """
 import argparse
+import json
+import os
 import sys
 import time
 
-from joints import BUSES
+from joints import ALL, BUSES
 from safety import Limits, SafetyMonitor
 
 try:
@@ -36,6 +43,7 @@ except ImportError:  # keep --help usable without the SDK
 ID_ADDR, LOCK = 5, 55                      # EEPROM id, EEPROM lock flag
 TORQUE_ENABLE = 40
 OFS = 31                                   # EEPROM position offset (2 bytes, sign bit 11)
+ACCEL, MAX_ACCEL = 41, 85                  # acceleration (RAM), its ceiling (EEPROM, see max_accel.py)
 GOAL_POS, TORQUE_LIMIT = 42, 48
 CALIBRATE_HERE = 128                       # TORQUE_ENABLE value: "current position becomes 2048"
 CENTER, CENTER_TOL = 2048, 3               # Feetech SMS_STS::CalibrationOfs() writes this (see center)
@@ -202,6 +210,75 @@ def cmd_center(a):
     print(f"완료: {len(ids)}개 모두 {CENTER}±{CENTER_TOL}. 전원을 껐다 켠 뒤 check로 유지되는지 확인하세요.")
 
 
+def start_problems(ids, regs, accel, torque_limit):
+    """Pure check: regs = {id: dict(accel=, max_accel=, torque_limit=)} as READ from the servos (None = no answer).
+    Returns one line per problem; the robot may start only when the list is empty. One slow servo is enough to
+    refuse: with some servos at the factory acceleration the crawl falls in simulation (low-speed-gait README)."""
+    out = []
+    for i in ids:
+        r = regs.get(i) or {}
+        if r.get("max_accel") is None or r["max_accel"] < accel:
+            out.append(f"ID {i}: 85(최대 가속) 읽음 {r.get('max_accel')}, {accel} 이상이어야 함")
+        if r.get("accel") != accel:
+            out.append(f"ID {i}: 41(가속) 읽음 {r.get('accel')}, 요청 {accel}")
+        if r.get("torque_limit") != torque_limit:
+            out.append(f"ID {i}: 48(토크 상한) 읽음 {r.get('torque_limit')}, 요청 {torque_limit}")
+    return out
+
+
+def read_config(bus, i):
+    return dict(accel=bus.r1(i, ACCEL), max_accel=bus.r1(i, MAX_ACCEL), torque_limit=bus.r2(i, TORQUE_LIMIT))
+
+
+def prepare_servos(buses, accel, torque_limit, write=True, tries=4):
+    """buses: {Bus: [ids]}. Torque OFF, write 41 and 48, read back and rewrite up to `tries` times.
+    Returns ({id: registers before}, {id: registers after}, problems). The walking loop calls this before torque ON
+    and must not start with a non-empty problem list; it never moves a servo and never writes EEPROM."""
+    before, after = {}, {}
+    for bus, ids in buses.items():
+        for i in ids:
+            before[i] = after[i] = read_config(bus, i)
+            if not write:
+                continue
+            bus.w1(i, TORQUE_ENABLE, 0)
+            for _ in range(tries):
+                bus.w2(i, TORQUE_LIMIT, torque_limit)
+                bus.w1(i, ACCEL, accel)
+                time.sleep(0.01)
+                after[i] = read_config(bus, i)
+                if not start_problems([i], after, accel, torque_limit):
+                    break
+    return before, after, start_problems([i for ids in buses.values() for i in ids], after, accel, torque_limit)
+
+
+def cmd_prepare(a):
+    buses = open_buses(a)
+    ids = {bus: list(BUSES[name]) for name, bus in buses.items()}
+    try:
+        if not a.read_only:
+            print(f"12개 토크 OFF, 41(가속) = {a.accel}, 48(토크 상한) = {a.torque_limit} 기록 (RAM). 축은 돌지 않아요.\n"
+                  "로봇이 받침대에 있거나 누워 있으면 yes 입력 (토크가 꺼져 서 있던 로봇은 주저앉아요):")
+            if input().strip() != "yes":
+                sys.exit("취소했어요.")
+        before, after, problems = prepare_servos(ids, a.accel, a.torque_limit, write=not a.read_only)
+    finally:
+        for bus in buses.values():
+            bus.close()
+    for i in sorted(after):
+        b, r = before[i], after[i]
+        print(f"  ID {i:2d} {ALL[i]:12s} 41: {b['accel']} → {r['accel']}   85: {r['max_accel']}   "
+              f"48: {b['torque_limit']} → {r['torque_limit']}")
+    os.makedirs(a.out, exist_ok=True)
+    path = os.path.join(a.out, f"{time.strftime('%Y%m%d_%H%M%S')}_prepare.json")
+    with open(path, "w") as f:
+        json.dump(dict(read_only=a.read_only, accel=a.accel, torque_limit=a.torque_limit, before=before, after=after,
+                       problems=problems), f, ensure_ascii=False, indent=1)
+    print(f"저장: {path}")
+    if problems:
+        sys.exit("출발 금지:\n  " + "\n  ".join(problems))
+    print("12개 설정 확인: 출발 가능 (설정만 확인, 관절 영점과 안전 점검은 별도)")
+
+
 def open_buses(a):
     return {"front": Bus(a.front), "rear": Bus(a.rear)}
 
@@ -260,7 +337,7 @@ def cmd_monitor(a):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("mode", choices=["setid", "check", "monitor", "center"])
+    p.add_argument("mode", choices=["setid", "check", "monitor", "center", "prepare"])
     p.add_argument("--port", default="/dev/ttyACM0", help="setid: the port with ONE servo")
     p.add_argument("--new-id", type=int)
     p.add_argument("--ids", help="center: comma-separated ids (default: every BAEKGU id on --port)")
@@ -270,10 +347,17 @@ def main():
     p.add_argument("--seconds", type=float, default=0)
     p.add_argument("--max-temp", type=int, default=60)
     p.add_argument("--min-volt", type=float, default=10.5)
+    p.add_argument("--accel", type=int, default=254, help="prepare: register 41 (254 = fastest measured)")
+    p.add_argument("--torque-limit", type=int, default=1000, help="prepare: register 48, 0-1000 (=0-100%%)")
+    p.add_argument("--read-only", action="store_true", help="prepare: only read and judge")
+    p.add_argument("--out", default="sts_char_logs", help="prepare: folder of the log (not in Git)")
     a = p.parse_args()
+    if not 1 <= a.accel <= 254 or not 0 < a.torque_limit <= 1000:
+        p.error("--accel 1~254, --torque-limit 1~1000")
     if a.mode == "setid" and a.new_id is None:
         p.error("setid에는 --new-id 가 필요해요")
-    {"setid": cmd_setid, "check": cmd_check, "monitor": cmd_monitor, "center": cmd_center}[a.mode](a)
+    {"setid": cmd_setid, "check": cmd_check, "monitor": cmd_monitor, "center": cmd_center,
+     "prepare": cmd_prepare}[a.mode](a)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,5 @@
 """Offline tests for bench_target.py: python3 test_bench_target.py"""
 import csv
-import math
 import tempfile
 from pathlib import Path
 

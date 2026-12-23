@@ -10,7 +10,10 @@ Called once per 20 ms control step, BEFORE targets are written to the servos. Fo
   STOP   latched: the caller turns torque OFF on both buses and stops writing;
          only reset() by a person clears it
 SIT rules (the servos still answer and hold): temperature, voltage outside 10.5-12.8 V for 0.5 s,
-sustained load, a STOP press on the phone. SIT needs joint_names; without them these rules STOP.
+sustained load, a STOP press on the phone, a servo that lost its settings (config_fault, e.g. register 41 back at 0
+after a brownout: that leg would follow far too slowly), and a phone link gone for phone_lost_sit_s after it had
+worked: standing on for ever only heats the servos and drains the battery. SIT needs joint_names; without them these
+rules STOP, except the phone link, which then only stands.
 STOP rules (at once, also during SIT): servo comm loss, voltage outside the hard limits, body tilt
 beyond max_tilt, a joint far from its target for too long (jam, fall, wrong calibration), control
 loop overruns, a second STOP press on the phone (phone_cut), and bad inputs: not exactly 12 joint
@@ -62,6 +65,7 @@ class SupervisorLimits:
     track_err_time_s: float = 0.3
     dt: float = 0.02
     max_overruns: int = 5          # consecutive steps longer than 2 * dt -> STOP
+    phone_lost_sit_s: float = 10.0  # phone link lost this long after it had worked -> SIT (preliminary)
     sit_stand_s: float = 0.3       # four feet down at zero command before lowering
     sit_time_s: float = 1.2        # lowering; peak about 2 rad/s^2, far below the slowest servo setting (8.7)
     sit_hold_s: float = 0.2        # in the crouch before torque OFF
@@ -89,6 +93,7 @@ class Supervisor:
         self.sitting = None        # reason, once SIT has started
         self.sit_target = None     # joint targets to write instead of the policy's while lowering
         self._sit_zero_t = self._sit_t0 = self._sit_from = None
+        self._phone_ok_t = None    # when the last usable phone command arrived
 
     def _sit(self, now, target):
         """One SIT step. Returns True when the robot is down."""
@@ -105,6 +110,10 @@ class Supervisor:
         k = 0.5 - 0.5 * math.cos(math.pi * u)
         self.sit_target = [a + (b - a) * k for a, b in zip(self._sit_from, self.crouch)]
         return now - self._sit_t0 >= L.sit_time_s + L.sit_hold_s
+
+    def _phone_ok(self, now, cmd, t):
+        # abs(): a time from the future means a wrong clock, and would never look stale
+        return t is not None and abs(now - t) <= self.L.cmd_timeout_s and finite(cmd, 3) is not None
 
     def _limit(self, want):
         L = self.L
@@ -134,11 +143,12 @@ class Supervisor:
         return None
 
     def step(self, *, now, sensor_time, roll, pitch, telemetry, q, target, phone_cmd, phone_time,
-             phone_stop=False, phone_cut=False, loop_dt=None):
+             phone_stop=False, phone_cut=False, loop_dt=None, config_fault=None):
         """Returns (state, command for the policy, reason). q/target: same-order joint angles, target = what
         was last written to the servos.
         sensor_time: when the OLDEST of the q, roll/pitch and telemetry readings was taken, on the
-        same clock as now. Pass the real read time, never the time of this call."""
+        same clock as now. Pass the real read time, never the time of this call.
+        config_fault: reason text if a servo no longer reads back its settings (sts_bus start_problems), else None."""
         if self.stopped:
             return STOP, [0.0, 0.0, 0.0], self.stopped
         L = self.L
@@ -165,6 +175,11 @@ class Supervisor:
             self.overruns = self.overruns + 1 if loop_dt > 2 * L.dt else 0
             if self.overruns >= L.max_overruns:
                 hard = f"제어 루프 지연 {self.overruns}회 연속 ({loop_dt * 1000:.0f} ms)"
+        if not hard and config_fault:
+            soft = soft or f"서보 설정이 바뀜: {config_fault}"
+        lost = self._phone_ok_t is not None and math.isfinite(now) and now - self._phone_ok_t >= L.phone_lost_sit_s
+        if lost and self.crouch is not None and not self._phone_ok(now, phone_cmd, phone_time):
+            soft = soft or f"휴대폰 신호가 {L.phone_lost_sit_s:.0f}초 넘게 없음"
         if soft and self.crouch is None:
             hard = hard or soft
         if not hard and (soft or self.sitting):
@@ -183,4 +198,5 @@ class Supervisor:
         want = finite(phone_cmd, 3)
         if want is None:
             return STAND, self._limit([0.0, 0.0, 0.0]), "휴대폰 명령 값이 잘못됨: 제자리 서기"
+        self._phone_ok_t = phone_time
         return RUN, self._limit(want), None

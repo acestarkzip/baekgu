@@ -10,7 +10,7 @@
 | 2 | 시험 기록 (성공/실패, 수치, 교훈) | 있음 | [dev/tests/](../dev/tests/README.md), [CHANGELOG](../CHANGELOG.md) |
 | 3 | 현재 시뮬레이션 설정 | **부분** | 상속 코드에 패치 스크립트를 순서대로 적용해야 만들어진다 (아래 "재현 순서"). 걸음이 확정되면 최종 설정을 BAEKGU 전용 코드로 올린다 |
 | 4 | 학습된 정책 파일과 학습 로그 | **없음** | `isaac_lab/runs/`는 Git에서 제외. Ubuntu는 **대여 장비**라 반납하면 사라진다. 의미 있는 run은 날짜별로 압축해 Mac과 GitHub Release에 보관 |
-| 5 | 영상 | 부분 | 휴대폰 조종 GIF(이전 정책), 서보 가속 비교 GIF(정책 #2) 있음. 확정 정책은 `isaac_lab/play.py --video`로 10초 영상 저장 |
+| 5 | 영상 | 부분 | 휴대폰 조종 GIF(이전 정책), 서보 가속 비교 GIF(이전 정책 #2) 있음. 확정 정책은 `isaac_lab/play.py --video`로 10초 영상 저장 |
 | 6 | 반복 시험 (seed) | **없음** | 모든 학습이 seed 0 한 번. G03 기준은 seed 3개. 최종 후보만 `--seed 1`, `--seed 2` 추가 |
 | 7 | 구매 부품 목록 (BOM) | 부분 | [dev/hardware](../dev/hardware/README.md)에 구매 내역. 도착 후 실물 치수/무게/케이블 길이 실측 추가 |
 | 8 | 서보 도착 검수 기록 | 부분 | ID, 통신, 전압, 온도, 가운데 맞추기 12개 완료 ([servo-arrival](../dev/tests/servo-arrival/README.md)). 무게·치수, 통신 끊김 정지는 NOT_RUN |
@@ -37,9 +37,9 @@ cp $T/servo-c018/eval_walk_load.py .
 "$LAB/isaaclab.sh" -p isaac_lab/train.py --headless --max_iterations 1500
 ```
 
-각 단계의 결과와 실패 이유는 [gait-c018](../dev/tests/gait-c018/README.md)에 있다. 트롯 2단계는 실패했지만 3단계 스크립트가 그 변경을 되돌리므로 순서대로 적용하면 된다. 마지막 `apply_sim_fix`(PhysX 반복 16/2)가 빠지면 무릎이 주저앉으므로 꼭 적용한다. 이 순서는 2026-12-21 "자세 4" 행까지 재현한다. 현재 정책(#2)은 아래 이어서 적용한다. 첫 줄의 `cp`는 백구를 흰색으로 학습·표시하기 위한 것으로, 물리와 형상은 바꾸지 않는다 (`python3 dev/simulation/check_fixed_colors.py`로 확인).
+각 단계의 결과와 실패 이유는 [gait-c018](../dev/tests/gait-c018/README.md)에 있다. 트롯 2단계는 실패했지만 3단계 스크립트가 그 변경을 되돌리므로 순서대로 적용하면 된다. 마지막 `apply_sim_fix`(PhysX 반복 16/2)가 빠지면 무릎이 주저앉으므로 꼭 적용한다. 이 순서는 2026-12-21 "자세 4" 행까지 재현한다. 이전 정책 #2와 현재 정책 #6은 아래 이어서 적용한다. 첫 줄의 `cp`는 백구를 흰색으로 학습·표시하기 위한 것으로, 물리와 형상은 바꾸지 않는다 (`python3 dev/simulation/check_fixed_colors.py`로 확인).
 
-### 현재 정책 #2까지 이어서 (2026-12-23 정리)
+### 정책 #2까지 이어서 (2026-12-23 정리)
 
 위 순서 다음에 적용한다. 2026-12-23에 깨끗한 작업본에서 모든 패치가 순서대로 적용되고 문법 검사를 통과하는 것까지만 확인했다. 학습 재현은 NOT_RUN.
 
@@ -52,6 +52,16 @@ for s in apply_servo_d2 apply_deploy_student apply_robust apply_stance_offset; d
 "$LAB/isaaclab.sh" -p $G/check_action_offset.py --headless      # OFFSET_OK 확인 후 학습
 "$LAB/isaaclab.sh" -p isaac_lab/train.py --headless --max_iterations 1500
 "$LAB/isaaclab.sh" -p isaac_lab/distill.py --headless --teacher <선생 run>/model_1499.pt
+```
+
+### 현재 정책 #6까지 이어서 (2026-12-23)
+
+위 #2 순서에서 학습 명령 앞에 두 줄을 더한다 ([기록](../dev/tests/gait-c018/README.md#회전자-관성을-넣은-재학습-6-2026-12-23-저녁--실측-가속-30에서도-걸음)). 학습 재현은 NOT_RUN. 관절 목표 범위를 좁히는 `apply_joint_range.py`는 #6 학습에 적용한 기록이 없다.
+
+```bash
+python3 $G/apply_servo_profile.py --accel 0      # 지연 20~40 ms, 가속 제한 끔
+python3 $G/apply_armature.py --armature 0.018    # 회전자 관성 (추정값, C018 미측정)
+grep -n armature isaac_lab/yertle_cfg.py         # 줄이 있는지 확인: 첫 실행은 이것이 빠져 다시 했다
 ```
 
 재학습 #3\~#5와 이어 학습은 여기에 `apply_servo_profile.py --accel <값>`을 더한다. #5는 `apply_gait_slow.py`로 `isaac_lab/gait_prior.py`의 기준 걸음도 바꾸므로, #2에서 이어 학습하기 전에 `python3 $G/apply_gait_slow.py --period 0.5 --lift 0.40`으로 되돌린다 (`finetune_curriculum.sh`는 이것을 확인하지 않는다).

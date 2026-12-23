@@ -29,7 +29,11 @@ delay it moves along a trapezoid profile: acceleration capped by register 85 (fa
     accel_limit         rad/s^2 of the internal setpoint (0 = off: the PD sees the raw target)
     accel_range         per env and joint, accel_limit x U(1 - r, 1 + r)
     profile_vmax        rad/s cap of the internal setpoint
-The PD then tracks the setpoint, so torque-speed limits above still apply on top.
+    profile_linkage     True: the knee SERVO has these limits and the knee joint follows through the linkage
+                        (off by default = as trained and evaluated until 2026-12-23: the limits act on the knee
+                        joint itself, which lets the 0.5 s trot lift the knee higher than the servo could)
+The PD then tracks the setpoint, so torque-speed limits above still apply on top. NOT modelled: the rotor inertia
+(armature) is set per joint, but the knee rotor also turns when only the thigh moves.
 """
 from __future__ import annotations
 
@@ -89,6 +93,17 @@ def profile_step(sp, spv, target, accel, vmax, dt):
     return torch.where(land, target, nxt), torch.where(land, torch.zeros_like(v), v)
 
 
+def profile_step_linked(sp, spv, target, accel, vmax, dt, ti, ki, a, b):
+    """profile_step with the knee limits on the servo side. sp, target: joint angles (n, joints); spv: setpoint speed,
+    in servo rad/s for the knee columns; a = dm/dthigh, b = dm/dknee at the setpoint (n, legs). The remaining move is
+    converted with these slopes, limited, and converted back, so it ends exactly on the joint target."""
+    e = target - sp
+    e[:, ki] = a * e[:, ti] + b * e[:, ki]
+    d, v = profile_step(torch.zeros_like(e), spv, e, accel, vmax, dt)
+    d[:, ki] = (d[:, ki] - a * d[:, ti]) / b
+    return sp + d, v
+
+
 def leg_indices(names):
     return ([names.index(f"{l}_shoulder") for l in LEGS], [names.index(f"{l}_thigh") for l in LEGS],
             [names.index(f"{l}_shin") for l in LEGS])
@@ -116,6 +131,7 @@ class ServoLimitedTrotAction(ResidualTrotAction):
         self._spv = torch.zeros(n, self.action_dim, device=a.device)
         self._accel = torch.full((n, self.action_dim), max(cfg.accel_limit, 1e-6), device=a.device)
         self._sp_reset = torch.ones(n, dtype=torch.bool, device=a.device)
+        _, self._ati, self._aki = leg_indices(list(self._joint_names))       # thigh, knee columns of the action
 
     def reset(self, env_ids=None):
         super().reset(env_ids)
@@ -189,8 +205,14 @@ class ServoLimitedTrotAction(ResidualTrotAction):
         if r.any():                             # new episode: start the profile where the joints are
             self._sp[r] = q[r]
             self._sp_reset[:] = False
-        self._sp, self._spv = profile_step(self._sp, self._spv, self._processed_actions, self._accel,
-                                           c.profile_vmax, self._env.physics_dt)
+        dt = self._env.physics_dt
+        if c.profile_linkage:
+            A, B = lookup(self._grid, self._sp[:, self._ati], self._sp[:, self._aki])
+            self._sp, self._spv = profile_step_linked(self._sp, self._spv, self._processed_actions, self._accel,
+                                                      c.profile_vmax, dt, self._ati, self._aki, A, B)
+        else:
+            self._sp, self._spv = profile_step(self._sp, self._spv, self._processed_actions, self._accel,
+                                               c.profile_vmax, dt)
         self._asset.set_joint_position_target(self._sp, joint_ids=self._joint_ids)
 
 
@@ -208,6 +230,7 @@ class ServoLimitedTrotActionCfg(ResidualTrotActionCfg):
     delay_min_steps: int = 0     # DRAFT: lower end of the delay range (1 = 20 ms; measured ~30 ms)
     accel_limit: float = 0.0     # DRAFT: rad/s^2 servo setpoint acceleration (0 = off; 8.7 @ reg85=50, 19.5 @ 150)
     accel_range: float = 0.0     # DRAFT: accel_limit x U(1 - r, 1 + r)
+    profile_linkage: bool = False  # knee acceleration and speed caps on the servo side of the linkage
     profile_vmax: float = 5.0    # DRAFT: rad/s setpoint speed cap (measured 4.9-5.0 unloaded, register 84)
 
 

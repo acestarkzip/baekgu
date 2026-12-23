@@ -6,12 +6,13 @@
 |---|---|---|
 | [export_policy.py](export_policy.py) | 학생 체크포인트를 `policy.npz`(가중치) + `policy.json`(입력 순서, 관절 순서, 기본 자세, 행동 크기, 트롯 시계) + `parity.npz`(시뮬레이션 입력·출력 기록)로 내보냄 | Isaac Lab 노트북 |
 | [policy_runtime.py](policy_runtime.py) | numpy만으로 관측 구성, MLP, 잔차 트롯 목표 계산 (torch·Isaac 불필요) | 로봇 제어 컴퓨터 |
+| [crawl_gait.py](crawl_gait.py) | 정책 없이 걷는 0.1 m/s 네박자 걸음 실행기 (표준 라이브러리만). 명령에 따라 보폭이 바뀌고, 손을 떼면 한 주기 안에 네 발로 섬. 걸음 설정의 유일한 원본 | 로봇 제어 컴퓨터 |
 | [servo_map.py](servo_map.py) | 관절 각도 ↔ 엔코더 카운트. 무릎은 D2 링크 표로 변환·역변환. 영점 지그 보정값이 비어 있으면 거부. 목표는 `clamp_targets`로 다리 작업 범위(허벅지 -0.05\~+0.70, 무릎 -1.20\~-0.30 rad) 안에 두고, 읽은 값이 표를 많이 벗어나면 NaN → 감시기 STOP | 로봇 제어 컴퓨터 |
 | [dry_run.py](dry_run.py) | `parity`: 시뮬레이션과 numpy 결과 비교. `range`: 모든 목표를 카운트로 바꿔 링크 표·카운트 범위 확인 | 어디서나 |
-| [supervisor.py](supervisor.py) | 보행 루프 안전 감시: RUN / STAND(휴대폰 신호 끊김, 명령 0으로 제자리 서기) / SIT(래치, 멈추고 네 발로 낮춘 뒤 STOP: 온도, 전압 10.5\~12.8 V 밖 0.5 s, 부하 1.5 s, 휴대폰 정지 버튼) / STOP(래치, 토크 OFF: 서보 통신, 전압 9.0\~13.5 V 밖, 기울기 0.6 rad, 관절 추종 오차 0.5 rad 0.3 s, 루프 지연, 정지 버튼 두 번째 누름, 잘못된 입력: 관절 값이 12개가 아님·NaN/inf·0.1 s보다 오래된 센서 값). 휴대폰 명령이 잘못되면 STAND. 명령은 첫 시연 범위(vx -0.2~0.3, vy ±0.15, wz ±0.8)로 제한, 가속 제한 | 로봇 제어 컴퓨터 |
-| [phone/](phone/) | 휴대폰 조종: `phone_server.py`(표준 라이브러리만, 같은 Wi-Fi, URL 토큰)가 조종 화면을 띄우고 최신 명령을 보관. 조이스틱(전후·좌우), 회전 슬라이더, 정지 버튼(래치). 50 ms마다 전송, 손 떼면 0, 화면을 내리면 전송 중단 → 감시기가 제자리 서기. 정지 해제는 휴대폰에서 못 하고, 사람이 로봇을 확인한 뒤 제어 컴퓨터에서 `Supervisor.reset()`과 `clear_stop()`을 함께 부른다. 시험 9개 | 로봇 제어 컴퓨터 + 휴대폰 |
+| [supervisor.py](supervisor.py) | 보행 루프 안전 감시: RUN / STAND(휴대폰 신호 끊김, 명령 0으로 제자리 서기) / SIT(래치, 멈추고 네 발로 낮춘 뒤 STOP: 온도, 전압 10.5\~12.8 V 밖 0.5 s, 부하 1.5 s, 휴대폰 정지 버튼, 휴대폰 신호 10 s 끊김, 서보 설정이 바뀜) / STOP(래치, 토크 OFF: 서보 통신, 전압 9.0\~13.5 V 밖, 기울기 0.6 rad, 관절 추종 오차 0.5 rad 0.3 s, 루프 지연, 정지 버튼 두 번째 누름, 잘못된 입력: 관절 값이 12개가 아님·NaN/inf·0.1 s보다 오래된 센서 값). 휴대폰 명령이 잘못되면 STAND. 명령은 첫 시연 범위(vx -0.2~0.3, vy ±0.15, wz ±0.8)로 제한, 가속 제한 | 로봇 제어 컴퓨터 |
+| [phone/](phone/) | 휴대폰 조종: `phone_server.py`(표준 라이브러리만, 같은 Wi-Fi, URL 토큰)가 조종 화면을 띄우고 최신 명령을 보관. 조이스틱(전후·좌우), 회전 슬라이더, 정지 버튼(래치). 50 ms마다 전송, 손 떼면 0, 화면을 내리면 전송 중단 → 감시기가 제자리 서기. 화면을 10초 넘게 내리면 앉은 뒤 토크를 끔. 정지 해제는 휴대폰에서 못 하고, 사람이 로봇을 확인한 뒤 제어 컴퓨터에서 `Supervisor.reset()`과 `clear_stop()`을 함께 부른다. 시험 9개 | 로봇 제어 컴퓨터 + 휴대폰 |
 | [sit_sim_check.py](sit_sim_check.py) | 토크를 바로 끊을 때와 SIT 뒤에 끊을 때 비교 (MuJoCo, 실제 `supervisor.py` 사용) | 어디서나 |
-| [test_deploy.py](test_deploy.py), [test_supervisor.py](test_supervisor.py) | 오프라인 시험 14개 + 18개 | 어디서나 |
+| [test_deploy.py](test_deploy.py), [test_supervisor.py](test_supervisor.py), [test_crawl_gait.py](test_crawl_gait.py) | 오프라인 시험 14개 + 22개 + 7개 | 어디서나 |
 
 ```
 # 노트북 (repo 루트)
@@ -66,7 +67,24 @@ python3 dev/hardware/deploy/dry_run.py range --policy /tmp/baekgu_policy --fake-
 
    단순 모델이고(정책 없음, 링크비 고정, 공개된 서보 식별값) 실물 낙하 예측이 아님. 작업 범위 안에서는 엉덩이 높이가 25 → 22 cm까지만 낮아져 배가 바닥에 닿지 않으므로, 토크 OFF 뒤에는 스토퍼가 로봇을 받친다: **스토퍼는 이 하중을 견뎌야 한다.** 문턱값은 모두 예비값, 실물 NOT_RUN. 서보 전원을 끊는 비상정지 회로를 대신하지 않는다.
 
-루프를 만들 때: `clamp_targets` → `to_counts` → 쓰기 순서. `sup.sit_target`이 있으면 정책 대신 그 값을 쓰고, `ValueError`가 나면 두 버스 토크 OFF.
+### 네박자 걸음 실행기와 감시기 보강 (2026-12-23 밤, 오프라인 시험과 CPU 시뮬레이션만)
+
+1. **무엇을**: (a) [crawl_gait.py](crawl_gait.py) `CrawlController`, (b) 휴대폰 신호가 10초 끊기면 앉기, (c) 서보 설정이 바뀌면 앉기 (`config_fault`).
+2. **문제**: (a) 배포 코드는 정책만 실행할 수 있어, 단순 시뮬레이션에서 가장 안정적인 네박자 걸음을 로봇에 올릴 길이 없었음. (b) 휴대폰이 끊기면 시간 제한 없이 서 있었음 (수정 전 코드로 10분 확인). (c) 41은 RAM이라 전압이 꺼지면 0으로 돌아가고 그 서보만 느려짐.
+3. **원인 (확인, 코드)**: (a) 걸음 코드가 시험 폴더의 일정한 명령용 함수뿐. (b) STAND에 시간 조건이 없음. (c) 해당 규칙 없음.
+4. **개선**: 걸음 계산을 `crawl_gait.py`로 옮기고 [low_speed_gait_check.py](../../tests/low-speed-gait/low_speed_gait_check.py)가 가져다 씀 (이동 전후 관절 각도 차이 1e-15 rad 이하). 전후진은 다리 순서가 달라 반대로 밀면 먼저 네 발로 선 뒤 바꾼다. 속도와 회전은 |vx|/0.1 + |wz|/0.3 ≤ 1로 묶음. 옆걸음은 없음. 휴대폰이 한 번도 연결되지 않았으면 앉지 않고 서서 기다린다. 관절 이름을 주지 않은 감시기(`phone/sim_teleop.py`)는 앉을 수 없으므로 예전처럼 서 있기만 한다.
+5. **전후**: 결과는 [low-speed-gait](../../tests/low-speed-gait/README.md#로봇-실행기까지-넣은-확인-2026-12-23-밤)에 한 번만 적는다. 발 하나가 들린 순간에 정지를 눌러도 되는지 따로 확인함: 들린 발이 내려올 때까지 기다린 뒤 앉으면 정지가 1.9초에서 3.7초로 늦어지기만 하고 넘어짐(둘 다 0 / 20)과 최대 기울기(4.2°와 3.8°)는 거의 같아, 기다리는 규칙은 넣지 않음. 10초는 예비값. 실물 NOT_RUN.
+
+네박자 걸음 루프 (서보 쓰기 루프는 아직 없음, 승인 후 작성):
+
+```python
+sup, gait = Supervisor(range(1, 13), crawl_limits(), joint_names=JOINTS), CrawlController()
+gait.start_from(q)                                  # 토크를 켠 직후 읽은 관절 각도에서 2초 동안 걷기 자세로
+# 20 ms마다: 읽기 → sup.step(..., config_fault=...) → (sup.sit_target or gait.step(cmd))
+#            → clamp_targets → to_counts → 쓰기
+```
+
+루프를 만들 때: `prepare_servos()`가 빈 문제 목록을 돌려줄 때만 토크를 켠다. `clamp_targets` → `to_counts` → 쓰기 순서. `sup.sit_target`이 있으면 정책 대신 그 값을 쓰고, `ValueError`가 나면 두 버스 토크 OFF.
 
 ### 휴대폰 정지 버튼 수정 (2026-12-23, 오프라인·브라우저 시험만)
 
