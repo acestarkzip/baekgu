@@ -8,6 +8,8 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 
 Ubuntu simulation work without servos; evening servo bench on the MacBook.
 
+- **Retrain #6 with rotor inertia walks at the measured 30 rad/s² (simulation)**: #2 settings plus armature 0.018 kg·m² only. At armature 0.018 and servo acceleration 30: forward falls 2, forward 0.25 of 0.30, yaw 0.71 of 0.80, servo RMS 71–102% rated (#2 under the same inertia: 408 falls). At 0.028: 6 falls, 0.28, but backward load 145% and joint range beyond the leg CAD range. New real-robot candidate pending export/parity; trot kept. Evidence: [gait-c018 README](dev/tests/gait-c018/README.md).
+
 - **Fastest real servo acceleration measured (hardware, ID 2, unloaded)**: register 85 = 254 alone changed nothing (10° step still 0.105–0.115 s) because the tool sent register 41 = 0, which is not "no limit". With 41 = 254 too: 10° 10–90% 0.087–0.094 s, about 30.5 rad/s², half the ~60 rad/s² pass line (FAIL). Current is tiny, so the limit is the servo's internal profile, not motor strength. `sts_char.py --accel` help corrected. Evidence: [servo-arrival](dev/tests/servo-arrival/README.md).
 
 - **Rotor inertia breaks policy #2 (simulation)**: new eval option `--armature`; with 0.018–0.028 kg·m² (C018 unmeasured) #2 falls 408–610 times going forward even with no acceleration limit (forward 0.12–0.15 of 0.30). All training so far had zero rotor inertia. #2 is no longer a real-robot candidate; retraining with `apply_armature.py` (0.018). Evidence: [gait-c018 README](dev/tests/gait-c018/README.md).
