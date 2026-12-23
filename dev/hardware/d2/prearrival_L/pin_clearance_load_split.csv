@@ -1,0 +1,9 @@
+extra_diametral_clearance_mm,effective_radial_gap_difference_mm,E_assumed_MPa,BC_link_length_mm,per_link_axial_stiffness_N_per_mm,tight_link_share_percent,loose_link_share_percent,model_case,resultant_eccentricity_mm,input_status
+0.100,0.050,500.0,36.342380,825.483,68.103,31.897,BOTH_ENGAGED_LINEAR_SPRING_SCREEN,4.525733,SCREENING_ASSUMPTIONS_ONLY; no ordered-filament or printed-coupon modulus data
+0.100,0.050,1000.0,36.342380,1650.965,86.206,13.794,BOTH_ENGAGED_LINEAR_SPRING_SCREEN,9.051467,SCREENING_ASSUMPTIONS_ONLY; no ordered-filament or printed-coupon modulus data
+0.100,0.050,1500.0,36.342380,2476.448,100.000,0.000,ONE_SIDE_ONLY_IN_AXIAL_SPRING_SCREEN,12.500000,SCREENING_ASSUMPTIONS_ONLY; no ordered-filament or printed-coupon modulus data
+0.100,0.050,2000.0,36.342380,3301.930,100.000,0.000,ONE_SIDE_ONLY_IN_AXIAL_SPRING_SCREEN,12.500000,SCREENING_ASSUMPTIONS_ONLY; no ordered-filament or printed-coupon modulus data
+0.200,0.100,500.0,36.342380,825.483,86.206,13.794,BOTH_ENGAGED_LINEAR_SPRING_SCREEN,9.051467,SCREENING_ASSUMPTIONS_ONLY; no ordered-filament or printed-coupon modulus data
+0.200,0.100,1000.0,36.342380,1650.965,100.000,0.000,ONE_SIDE_ONLY_IN_AXIAL_SPRING_SCREEN,12.500000,SCREENING_ASSUMPTIONS_ONLY; no ordered-filament or printed-coupon modulus data
+0.200,0.100,1500.0,36.342380,2476.448,100.000,0.000,ONE_SIDE_ONLY_IN_AXIAL_SPRING_SCREEN,12.500000,SCREENING_ASSUMPTIONS_ONLY; no ordered-filament or printed-coupon modulus data
+0.200,0.100,2000.0,36.342380,3301.930,100.000,0.000,ONE_SIDE_ONLY_IN_AXIAL_SPRING_SCREEN,12.500000,SCREENING_ASSUMPTIONS_ONLY; no ordered-filament or printed-coupon modulus data

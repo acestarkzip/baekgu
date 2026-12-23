@@ -1,0 +1,268 @@
+{
+  "status": "PROXY_ONLY_NOT_PRODUCTION",
+  "pose_count": 74,
+  "pair_rows": 11100,
+  "overlap_rows": 0,
+  "review_gap_rows": 0,
+  "minimum_gap_mm": 2.412155,
+  "minimum_row": {
+    "q_thigh_rad": "-0.07",
+    "q_knee_rad": "-1.22",
+    "part_a": "servo_crank",
+    "part_b": "thigh",
+    "gap_mm": "2.412155",
+    "overlap_volume_mm3": "0.000000",
+    "status": "CLEAR_PROXY_ONLY"
+  },
+  "support_bridge_area_mm2": 628.1347081254671,
+  "support_bridge_volume_mm3": 3140.6735406273356,
+  "carrier_z_max_mm": 0.0,
+  "candidate_crank_profile": {
+    "root_width_mm": 12.0,
+    "distal_width_mm": 12.0,
+    "stations_mm_width_mm": [
+      [
+        0.0,
+        12.0
+      ],
+      [
+        33.9865,
+        12.0
+      ]
+    ],
+    "status": "12 mm in-plane width retained; thickness increased to 15 mm for the asymmetric-load stress screen"
+  },
+  "candidate_z_intervals_mm": {
+    "servo_crank": [
+      10.0,
+      25.0
+    ],
+    "thigh": [
+      13.0,
+      22.0
+    ],
+    "shin": [
+      15.0,
+      20.0
+    ],
+    "rocker_left": [
+      2.5,
+      7.5
+    ],
+    "rocker_right": [
+      27.5,
+      32.5
+    ],
+    "long_link_left": [
+      2.5,
+      7.5
+    ],
+    "long_link_right": [
+      27.5,
+      32.5
+    ],
+    "short_link_left": [
+      2.5,
+      7.5
+    ],
+    "short_link_right": [
+      27.5,
+      32.5
+    ],
+    "knee_crank_left": [
+      2.5,
+      7.5
+    ],
+    "knee_crank_right": [
+      27.5,
+      32.5
+    ]
+  },
+  "support_architecture": {
+    "description": "15 mm S-C crank and 9 mm thigh centered at z=17.5 mm; 5 mm paired linkage plates at z=2.5..7.5 and 27.5..32.5. A 25T servo horn/coupler drives an 8 mm smooth extension shaft; one far-side bearing per servo axis plus the servo internal output bearing gives a two-support load path.",
+    "servo_near_support_plane_z_mm": 0.0,
+    "servo_near_support_status": "ASSUMED_AT_CASE_END_FOR_BEAM_SCREEN; internal bearing location and radial rating not published in the reviewed supplier specification",
+    "existing_carrier_z_max_adjustment_mm": 0.0,
+    "existing_carrier_note": "Retains the prior z=0 case/carrier end face; near outer link plane starts at z=2.5 mm, giving 2.5 mm nominal axial clearance.",
+    "extension_shaft_diameter_mm": 8.0,
+    "extension_shaft_z_interval_mm": [
+      0.0,
+      41.5
+    ],
+    "bearing_inner_radial_clearance_mm": 0.0,
+    "shaft_material": "steel, grade and heat treatment NOT_SELECTED",
+    "far_bearing": {
+      "candidate": "SKF W 628/8-2Z",
+      "quantity": 2,
+      "bore_mm": 8.0,
+      "outside_diameter_mm": 16.0,
+      "width_mm": 5.0,
+      "center_z_mm": 37.5,
+      "z_interval_mm": [
+        35.0,
+        40.0
+      ],
+      "carrier_bore_diametral_clearance_mm": 0.2,
+      "basic_dynamic_load_rating_N": 715.0,
+      "basic_static_load_rating_N": 300.0,
+      "mass_each_g": 3.8,
+      "source": "SKF official W 628/8-2Z catalogue; C=715 N, C0=300 N, mass=3.8 g; not a PLA carrier capacity or service-life verification"
+    },
+    "support_bridge": {
+      "z_interval_mm": [
+        35.0,
+        40.0
+      ],
+      "thickness_mm": 5.0,
+      "bearing_boss_wall_mm": 3.3,
+      "outer_boss_diameter_mm": 22.6,
+      "mounting_hole_locations": "NOT_CAPTURED; shoulder/chassis mating dimensions required",
+      "retention_and_fasteners": "NOT_CAPTURED"
+    },
+    "horn_crank_standoff": {
+      "case_end_to_crank_near_face_mm": 10.0,
+      "horn_flange_height_mm": 2.5,
+      "seat_gap_mm": 0.15,
+      "nominal_standoff_if_output_protrusion_is_zero_mm": 7.35,
+      "actual_formula_mm": "10.0 - measured_output_face_protrusion - 2.5 - 0.15",
+      "output_face_protrusion_mm": null,
+      "status": "DIMENSIONAL CANDIDATE; C018 shaft projection, horn and spline adapter must be measured before release"
+    },
+    "excluded_interfaces": [
+      "servo output/25T coupler to extension shaft (coaxial torque connection)",
+      "extension shaft through the S crank and T thigh/rocker pivot centers",
+      "extension shaft to bearing inner rings",
+      "bearing outer rings to support bridge pockets"
+    ]
+  },
+  "excluded_intended_interfaces": [
+    [
+      "carrier",
+      "knee_servo"
+    ],
+    [
+      "carrier",
+      "thigh_servo"
+    ],
+    [
+      "knee_crank_left",
+      "long_link_left"
+    ],
+    [
+      "knee_crank_right",
+      "long_link_right"
+    ],
+    [
+      "knee_servo",
+      "support_shaft_S"
+    ],
+    [
+      "long_link_left",
+      "rocker_left"
+    ],
+    [
+      "long_link_right",
+      "rocker_right"
+    ],
+    [
+      "rocker_left",
+      "short_link_left"
+    ],
+    [
+      "rocker_left",
+      "support_shaft_T"
+    ],
+    [
+      "rocker_right",
+      "short_link_right"
+    ],
+    [
+      "rocker_right",
+      "support_shaft_T"
+    ],
+    [
+      "servo_crank",
+      "support_shaft_S"
+    ],
+    [
+      "shin",
+      "thigh"
+    ],
+    [
+      "support_bearing_S",
+      "support_bridge"
+    ],
+    [
+      "support_bearing_S",
+      "support_shaft_S"
+    ],
+    [
+      "support_bearing_T",
+      "support_bridge"
+    ],
+    [
+      "support_bearing_T",
+      "support_shaft_T"
+    ],
+    [
+      "support_bridge",
+      "support_shaft_S"
+    ],
+    [
+      "support_bridge",
+      "support_shaft_T"
+    ],
+    [
+      "support_shaft_T",
+      "thigh"
+    ],
+    [
+      "support_shaft_T",
+      "thigh_servo"
+    ]
+  ],
+  "omitted": [
+    "servo cable and connector",
+    "mounting ears and screws",
+    "pin and bearing stacks",
+    "Yertle shoulder and chassis",
+    "stops",
+    "connector fasteners",
+    "print tolerance and part deformation",
+    "true loaded foot-pad shape",
+    "horn screws and shaft: only a cylindrical horn boss envelope is represented",
+    "actual load bearing T/S supports and servo mounting",
+    "stop contact geometry and stop mounting",
+    "shaft/horn stand-off required by z=14 mm center planes",
+    "symmetric side-plate tie and pin bending at C, B, A, P and K",
+    "horn merge-channel notch concentration in crank/thigh",
+    "C018 output shaft projection and internal bearing span/radial load rating",
+    "25T spline coupler geometry and fit, shaft retention, and backlash",
+    "shoulder/chassis mounting holes and carrier tie members",
+    "bearing retaining shoulders, clips, washers, and fasteners",
+    "pin/contact compliance and printed PLA+ modulus",
+    "bearing-seat print tolerance and carrier creep/fatigue",
+    "cables and connector envelopes",
+    "actual horn orientation and crank flip in the z stack"
+  ],
+  "freecad_version": [
+    "1",
+    "0",
+    "0",
+    "",
+    "https://code.launchpad.net/~vcs-imports/freecad/trunk",
+    "2026/08/25 11:49:11"
+  ],
+  "numpy_version": "2.3.5",
+  "input_sha256": {
+    "support_input": "d0d583a6f7559e949d4e40cf3e9dae2086085a23fee27e76c1a30caa449dbf8f",
+    "placement_input": "669f9dd913a8eba714c5f59fb1e81a6dbea0267a6d9a156ccf6675db3c37f413",
+    "sweep_script": "45a93f318eeaa53283b3515c49821f5f1efbfdaba553d125c7fb3dfbc7085a0b",
+    "scad": "cbbb16a180305a51a6c5232eae23a6626173e619b44b263f1246c2791eb6497d",
+    "base_geometry": "6ec4ef759afa3097ff9e6ccc1b10405a9eb00663b8ccf4660ea3354e674f163b",
+    "relief_geometry": "ba66e40d27e54cf9742cad5b8f43b89f4c67cf5a9c59de472633ca6536f137e9",
+    "d2_model": "9c4f47214eada99ca0ccaa9f8ad959eb2f97e86f414b1cb3b044d02f943ce0ee",
+    "pose_helper": "12d7875843a45c78a261b1564be50fb3e9bd9298935b770496b6c29a2c2e09e6",
+    "d2_candidate": "5bc84de116af29a2fe10756ab6c040e665af54ab53599cbfcd4036ead102b435"
+  }
+}
