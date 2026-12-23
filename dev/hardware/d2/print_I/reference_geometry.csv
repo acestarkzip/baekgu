@@ -17,8 +17,8 @@ coupon_support_floor,3.0,mm,BAEKGU coupon v0.3,DESIGN,material remaining below t
 coupon_engraving_depth,0.35,mm,BAEKGU coupon v0.3,DESIGN,identifies clearance variant on outer rim
 coupon_engraved_labels,10 / 20 / 30,text,BAEKGU coupon v0.3,DESIGN,corresponds to radial gap x100
 final_thigh_screw_free_protrusion_max,0.5,mm,user requirement 2026-12-23,DESIGN_REQUIREMENT,free screw tip must not touch servo case; maintain thread engagement
-body_axis_from_case_end_STEP_reference,about 10.2,mm,SO-ARM100 STS3215_03a STEP,REFERENCE_CAD,do not use as confirmed C018 holder datum
-body_axis_from_case_end_C018_outline,12.5,mm,FEETECH ST-3215-C018 outline drawing,MANUFACTURER_DRAWING,resolve datum with actual servo before servo-pocket design
+body_axis_from_case_end_STEP_reference,about 10.2,mm,SO-ARM100 STS3215_03a STEP; body BREP length 45.4 and center offset 12.5,REFERENCE_CAD,default for SERVO_AXIS_FROM_CASE_END_MM; C018 nominal case length 45.2 implies 10.1 mm
+body_axis_from_case_center_C018_outline,12.5,mm,FEETECH ST-3215-C018 outline drawing,MANUFACTURER_DRAWING_INTERPRETED,drawing axis offset from case longitudinal centerline
 gauge_0_envelope,51.236 x 34.700 x 10.000,mm,SO-ARM100 STL/Gauges/Gauge_0.STL at commit 141aea7bcac2744d92998e30268c413202a56f96,UPSTREAM_REFERENCE,servo-body fit gauge; print at 100 percent
 gauge_0_print_orientation,as supplied,text,SO-ARM100 STL/Gauges/Gauge_0.STL,UPSTREAM_REFERENCE,retain source orientation
 gauge_0_source_license,Apache-2.0,text,TheRobotStudio/SO-ARM100 repository,UPSTREAM_ATTRIBUTION,mesh included unmodified; retain attribution
