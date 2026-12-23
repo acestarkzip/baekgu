@@ -11,7 +11,7 @@
   html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 16px system-ui, sans-serif; }
   body { display: flex; flex-direction: column; gap: 12px; padding: 14px; }
   #status { padding: 10px 12px; border-radius: 10px; background: #222; display: flex; justify-content: space-between; }
-  #status.RUN { background: #14532d; } #status.STAND { background: #3f3f46; } #status.STOP { background: #7f1d1d; }
+  #status.RUN { background: #14532d; } #status.STAND { background: #3f3f46; } #status.SIT { background: #92400e; } #status.STOP { background: #7f1d1d; }
   #status.LOST { background: #78350f; }
   #reason { font-size: 13px; color: #ccc; min-height: 1.2em; }
   #pad { position: relative; align-self: center; width: min(78vw, 340px); aspect-ratio: 1; border-radius: 50%;
@@ -40,7 +40,7 @@
 // Phone-side limits match the first-demo ranges; the robot supervisor enforces them again.
 const VX = 0.3, VXB = 0.2, VY = 0.15, WZ = 0.8;
 const key = new URLSearchParams(location.search).get("k") || "";
-let vx = 0, vy = 0, wz = 0, stop = false, lastOk = 0;
+let vx = 0, vy = 0, wz = 0, stop = false, cut = false, lastOk = 0;
 
 function drag(el, onMove, onEnd) {
   let id = null;
@@ -60,13 +60,15 @@ drag(document.getElementById("pad"), (x, y) => {
 drag(document.getElementById("turn"), (x) => {
   x = Math.max(-1, Math.min(1, x)); tknob.style.left = `calc(${50 + x * 45}% - 22px)`; wz = -x * WZ;
 }, () => { tknob.style.left = "calc(50% - 22px)"; wz = 0; });
-document.getElementById("stop").addEventListener("pointerdown", () => { stop = true; vx = vy = wz = 0; send(); });
+// First press: the robot sits down, then torque off. Second press: torque off now.
+document.getElementById("stop").addEventListener("pointerdown", e => {
+  cut = stop; stop = true; vx = vy = wz = 0; e.target.textContent = "한 번 더: 즉시 차단"; send(); });
 
 async function send() {
   if (document.hidden) return;                  // page in background: stop sending, robot stands
   try {
     const r = await fetch("cmd?k=" + encodeURIComponent(key), { method: "POST", cache: "no-store",
-      body: JSON.stringify({ vx, vy, wz, stop, seq: Date.now() }) });
+      body: JSON.stringify({ vx, vy, wz, stop, cut, seq: Date.now() }) });
     if (r.ok) lastOk = Date.now();
   } catch (e) { /* robot stands on its own when packets stop */ }
 }
@@ -76,7 +78,7 @@ async function poll() {
     const lost = Date.now() - lastOk > 300;
     const st = document.getElementById("status");
     st.className = lost ? "LOST" : s.state;
-    document.getElementById("state").textContent = lost ? "연결 끊김" : ({ RUN: "걷기", STAND: "서기", STOP: "정지됨" }[s.state] || s.state);
+    document.getElementById("state").textContent = lost ? "연결 끊김" : ({ RUN: "걷기", STAND: "서기", SIT: "앉는 중", STOP: "정지됨" }[s.state] || s.state);
     document.getElementById("cmd").textContent = s.cmd.map(v => v.toFixed(2)).join(" / ");
     document.getElementById("reason").textContent = s.reason;
   } catch (e) { document.getElementById("status").className = "LOST"; document.getElementById("state").textContent = "연결 끊김"; }

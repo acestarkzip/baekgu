@@ -11,7 +11,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from policy_runtime import StudentPolicy  # noqa: E402
-from servo_map import AXES, LEGS, STANCE, Cal, Linkage, ServoMap, joint_name, load_calibration  # noqa: E402
+from servo_map import (AXES, LEGS, STANCE, WORK_RANGE, Cal, K, Linkage, ServoMap, clamp_targets,  # noqa: E402
+                       joint_name, load_calibration)
 
 NAMES = [f"{l}_{j}" for l in ("lf", "rf", "lb", "rb") for j in ("shoulder", "thigh", "shin")]
 Q0 = [0.0, 0.35, -0.52] * 4
@@ -126,6 +127,45 @@ class Mapping(unittest.TestCase):
         q["lf_shin"] = -0.1   # straighter than the knee stop
         with self.assertRaisesRegex(ValueError, "outside the linkage table"):
             ServoMap(cal, self.link).to_counts(q)
+
+    def test_reading_past_table_edge(self):
+        """The knee can be pushed past the table; a reading must not raise in the control loop."""
+        cal = {(l, a): Cal(2048, 1, STANCE[a]) for l in LEGS for a in AXES}
+        sm = ServoMap(cal, self.link)
+        n = sm.to_counts(dict(zip(NAMES, Q0)))
+        for edge, sign, counts in ((-0.23, 1, 60), (-1.57, -1, 30)):
+            m0 = 2048 + K * (float(self.link.motor(0.35, edge)) - self.link.m0)
+            last = edge
+            for d in range(0, counts, 5):
+                q = sm.to_joints({**n, "lf_shin": round(m0) + sign * d})["lf_shin"]
+                self.assertLess(abs(q - last), 0.02)                # continuous across the edge
+                last = q
+            self.assertGreater(sign * (last - edge), 0.04)
+            far = sm.to_joints({**n, "lf_shin": round(m0) + sign * 400})
+            self.assertTrue(math.isnan(far["lf_shin"]))             # too far: NaN, the supervisor stops
+            self.assertFalse(math.isnan(far["rf_shin"]))
+        self.assertTrue(math.isnan(sm.to_joints({**n, "lf_thigh": 0})["lf_shin"]))   # thigh outside the table
+
+    def test_clamp_to_working_range(self):
+        q = dict(zip(NAMES, Q0))
+        self.assertEqual(clamp_targets(q), (q, {}))
+        out, cut = clamp_targets({**q, "lf_thigh": 0.76, "rb_shin": -0.27})
+        self.assertEqual((out["lf_thigh"], out["rb_shin"]), (WORK_RANGE["thigh"][1], WORK_RANGE["knee"][1]))
+        self.assertEqual(set(cut), {"lf_thigh", "rb_shin"})
+        with self.assertRaises(ValueError):
+            clamp_targets({**q, "lf_thigh": math.nan})
+
+    def test_training_clip_equals_working_range(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests/gait-c018"))
+        import apply_joint_range as jr
+        self.assertEqual(jr.WORK, {"thigh": WORK_RANGE["thigh"], "shin": WORK_RANGE["knee"]})
+        text = "clip = {\n    \".*_shoulder\": (-0.707, 0.707),\n    \".*_thigh\": (-0.253, 1.475),\n    \".*_shin\": (-1.504, -0.294),\n}"
+        new = jr.set_clip(text, jr.WORK)
+        self.assertIn('".*_thigh": (-0.05, 0.7)', new)
+        self.assertIn('".*_shin": (-1.2, -0.3)', new)
+        self.assertEqual(jr.set_clip(new, jr.OLD), text)
+        with self.assertRaises(ValueError):
+            jr.set_clip("no clip here", jr.WORK)
 
     def test_count_range_refused(self):
         cal = {(l, a): Cal(4090, 1, STANCE[a]) for l in LEGS for a in AXES}

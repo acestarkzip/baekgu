@@ -1,16 +1,23 @@
-"""BAEKGU walking-loop safety supervisor: pure python, no hardware access, unit-tested.
+"""BAEKGU walking-loop safety supervisor: no hardware access, unit-tested.
 
-Called once per 20 ms control step, BEFORE targets are written to the servos. Three outcomes:
+Called once per 20 ms control step, BEFORE targets are written to the servos. Four outcomes:
   RUN    pass the (limited) phone command to the policy
   STAND  phone link lost or stale, or an invalid phone command: command forced to zero so the policy stands still
          (cutting torque while standing would drop the robot)
-  STOP   latched hardware fault: the caller turns torque OFF on both buses and stops writing;
+  SIT    latched controlled stop: the robot stops walking, lowers itself on four feet, then STOP.
+         While self.sit_target is None write the policy targets (command ramps to zero); once it is a
+         list, write that instead. Cutting torque in mid-stride would drop the robot
+  STOP   latched: the caller turns torque OFF on both buses and stops writing;
          only reset() by a person clears it
-STOP rules: servo comm loss / temperature / voltage / sustained load (sts_bus/safety.py rules),
-body tilt beyond max_tilt, a joint far from its target for too long (jam, fall, wrong
-calibration), control loop overruns, a STOP press on the phone, and bad inputs: not exactly
-12 joint values, NaN/inf in any input, or sensor readings older than sensor_timeout_s. Bad
-inputs stop at once because comparisons with NaN are always false and would hide every other rule.
+SIT rules (the servos still answer and hold): temperature, voltage outside 10.5-12.8 V for 0.5 s,
+sustained load, a STOP press on the phone. SIT needs joint_names; without them these rules STOP.
+STOP rules (at once, also during SIT): servo comm loss, voltage outside the hard limits, body tilt
+beyond max_tilt, a joint far from its target for too long (jam, fall, wrong calibration), control
+loop overruns, a second STOP press on the phone (phone_cut), and bad inputs: not exactly 12 joint
+values, NaN/inf in any input, or sensor readings older than sensor_timeout_s. Bad inputs stop at
+once because comparisons with NaN are always false and would hide every other rule.
+The crouch stays inside the leg working range, which only lowers the hips from about 25 to 22 cm:
+the belly does not reach the ground. This is not an emergency stop circuit.
 Command limits: clamped to the first-demo ranges (inside what the policy was evaluated on)
 and rate limited, so a phone glitch cannot step the command.
 """
@@ -22,10 +29,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sts_bus"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from safety import Limits, SafetyMonitor  # noqa: E402
+from servo_map import joint_axis  # noqa: E402
 
-RUN, STAND, STOP = "RUN", "STAND", "STOP"
+RUN, STAND, SIT, STOP = "RUN", "STAND", "SIT", "STOP"
 N_JOINTS = 12
+SIT_KINDS = ("volt", "temp", "load")      # safety.py rules that end in a controlled stop
+# rad; inside servo_map.WORK_RANGE, foot stays under the same point as in the 0.35 / -0.52 stance (< 1 mm)
+CROUCH = {"shoulder": 0.0, "thigh": 0.67, "knee": -1.12}
 
 
 def finite(values, n):
@@ -50,12 +62,20 @@ class SupervisorLimits:
     track_err_time_s: float = 0.3
     dt: float = 0.02
     max_overruns: int = 5          # consecutive steps longer than 2 * dt -> STOP
-    servo: Limits = field(default_factory=Limits)
+    sit_stand_s: float = 0.3       # four feet down at zero command before lowering
+    sit_time_s: float = 1.2        # lowering; peak about 2 rad/s^2, far below the slowest servo setting (8.7)
+    sit_hold_s: float = 0.2        # in the crouch before torque OFF
+    # 3S pack: 12.6 V full + 0.3-0.4 V regeneration bump, and short sags, must not drop a walking robot
+    servo: Limits = field(default_factory=lambda: Limits(volt_hold_s=0.5, volt_hold_n=3))
 
 
 class Supervisor:
-    def __init__(self, servo_ids, limits: SupervisorLimits | None = None):
+    def __init__(self, servo_ids, limits: SupervisorLimits | None = None, joint_names=None):
+        """joint_names: the 12 names in the order of q and target; enables SIT."""
         self.L = limits or SupervisorLimits()
+        self.crouch = None if joint_names is None else [CROUCH[joint_axis(n)] for n in joint_names]
+        if self.crouch is not None and len(set(joint_names)) != N_JOINTS:
+            raise ValueError(f"joint_names must be {N_JOINTS} different joints")
         self.servo = SafetyMonitor(list(servo_ids), self.L.servo)
         self.reset()
 
@@ -66,6 +86,25 @@ class Supervisor:
         self.cmd = [0.0, 0.0, 0.0]
         self.track_t = 0.0
         self.overruns = 0
+        self.sitting = None        # reason, once SIT has started
+        self.sit_target = None     # joint targets to write instead of the policy's while lowering
+        self._sit_zero_t = self._sit_t0 = self._sit_from = None
+
+    def _sit(self, now, target):
+        """One SIT step. Returns True when the robot is down."""
+        L = self.L
+        if any(self._limit([0.0, 0.0, 0.0])):                # still slowing down
+            return False
+        if self._sit_zero_t is None:
+            self._sit_zero_t = now
+        if now - self._sit_zero_t < L.sit_stand_s:
+            return False
+        if self._sit_t0 is None:
+            self._sit_t0, self._sit_from = now, finite(target, N_JOINTS)
+        u = min(1.0, (now - self._sit_t0) / L.sit_time_s)
+        k = 0.5 - 0.5 * math.cos(math.pi * u)
+        self.sit_target = [a + (b - a) * k for a, b in zip(self._sit_from, self.crouch)]
+        return now - self._sit_t0 >= L.sit_time_s + L.sit_hold_s
 
     def _limit(self, want):
         L = self.L
@@ -95,35 +134,49 @@ class Supervisor:
         return None
 
     def step(self, *, now, sensor_time, roll, pitch, telemetry, q, target, phone_cmd, phone_time,
-             phone_stop=False, loop_dt=None):
-        """Returns (state, command for the policy, reason). q/target: same-order joint angles.
+             phone_stop=False, phone_cut=False, loop_dt=None):
+        """Returns (state, command for the policy, reason). q/target: same-order joint angles, target = what
+        was last written to the servos.
         sensor_time: when the OLDEST of the q, roll/pitch and telemetry readings was taken, on the
         same clock as now. Pass the real read time, never the time of this call."""
         if self.stopped:
             return STOP, [0.0, 0.0, 0.0], self.stopped
         L = self.L
-        reason = None
-        if phone_stop:
-            reason = "휴대폰 정지 버튼"
-        if not reason:
-            reason = self._bad_input(now, sensor_time, roll, pitch, telemetry, q, target, loop_dt)
-        if not reason:
-            reason = self.servo.update(telemetry, now=sensor_time)
-        if not reason and (abs(roll) > L.max_tilt_rad or abs(pitch) > L.max_tilt_rad):
-            reason = f"몸 기울기 roll {math.degrees(roll):.0f}°, pitch {math.degrees(pitch):.0f}°"
-        if not reason:
+        soft = "휴대폰 정지 버튼" if phone_stop else None      # ends in SIT
+        hard = "휴대폰 즉시 차단" if phone_cut else None       # ends in STOP
+        if not hard:
+            hard = self._bad_input(now, sensor_time, roll, pitch, telemetry, q, target, loop_dt)
+            if hard and phone_stop:
+                hard = soft
+        if not hard:
+            why = self.servo.update(telemetry, now=sensor_time)
+            if why and self.servo.kind in SIT_KINDS:
+                soft = soft or why
+            else:
+                hard = why
+        if not hard and (abs(roll) > L.max_tilt_rad or abs(pitch) > L.max_tilt_rad):
+            hard = f"몸 기울기 roll {math.degrees(roll):.0f}°, pitch {math.degrees(pitch):.0f}°"
+        if not hard:
             err = max(abs(a - b) for a, b in zip(q, target))
             self.track_t = self.track_t + L.dt if err > L.max_track_err_rad else 0.0
             if self.track_t >= L.track_err_time_s:
-                reason = f"관절이 목표에서 {err:.2f} rad 벗어난 채 {self.track_t:.2f}s"
-        if not reason and loop_dt is not None:
+                hard = f"관절이 목표에서 {err:.2f} rad 벗어난 채 {self.track_t:.2f}s"
+        if not hard and loop_dt is not None:
             self.overruns = self.overruns + 1 if loop_dt > 2 * L.dt else 0
             if self.overruns >= L.max_overruns:
-                reason = f"제어 루프 지연 {self.overruns}회 연속 ({loop_dt * 1000:.0f} ms)"
-        if reason:
-            self.stopped = reason
+                hard = f"제어 루프 지연 {self.overruns}회 연속 ({loop_dt * 1000:.0f} ms)"
+        if soft and self.crouch is None:
+            hard = hard or soft
+        if not hard and (soft or self.sitting):
+            self.sitting = self.sitting or soft
+            if not self._sit(now, target):
+                return SIT, list(self.cmd), self.sitting
+            hard = self.sitting
+        if hard:
+            self.stopped = hard
             self.cmd = [0.0, 0.0, 0.0]
-            return STOP, [0.0, 0.0, 0.0], reason
+            self.sit_target = None
+            return STOP, [0.0, 0.0, 0.0], hard
         # abs(): a time from the future means a wrong clock, and would never look stale
         if phone_time is None or not abs(now - phone_time) <= L.cmd_timeout_s:
             return STAND, self._limit([0.0, 0.0, 0.0]), "휴대폰 신호 없음: 제자리 서기"

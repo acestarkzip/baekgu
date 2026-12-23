@@ -10,7 +10,7 @@ def ok(temp=35, volt=12.0, load=10.0):
 
 class T(unittest.TestCase):
     def setUp(self):
-        self.m = SafetyMonitor(list(ALL), Limits(max_missed=3, load_cycles=3))
+        self.m = SafetyMonitor(list(ALL), Limits(max_missed=3))
 
     def test_all_ok(self):
         for _ in range(10):
@@ -62,16 +62,39 @@ class T(unittest.TestCase):
             m = SafetyMonitor(list(ALL))
             self.assertIn("잘못됨", m.update({**{i: ok() for i in ALL}, 4: bad}), bad)
 
-    def test_sustained_load_only(self):
-        r = {i: ok() for i in ALL}
-        r[9] = ok(load=-90)
-        self.assertIsNone(self.m.update(r))
-        r[9] = ok()
-        self.assertIsNone(self.m.update(r))  # spike then recovery resets the count
-        r[9] = ok(load=95)
-        self.assertIsNone(self.m.update(r))
-        self.assertIsNone(self.m.update(r))
-        self.assertIn("부하", self.m.update(r))
+    def test_sustained_load_is_seconds_at_any_rate(self):
+        for hz in (10, 50):                                       # bus tool and walking loop
+            m = SafetyMonitor(list(ALL))
+            r = {**{i: ok() for i in ALL}, 9: ok(load=-90)}
+            trip = next(k for k in range(5 * hz) if m.update(r, now=k / hz))
+            self.assertAlmostEqual(trip / hz, 1.5, delta=1 / hz)
+            self.assertEqual(m.kind, "load")
+
+    def test_load_spike_restarts_timer(self):
+        for k in range(100):
+            r = {**{i: ok() for i in ALL}, 9: ok(load=10 if k % 50 == 49 else 95)}   # 1 s bursts
+            self.assertIsNone(self.m.update(r, now=k * 0.02))
+
+    def test_voltage_hold_and_hard_limits(self):
+        good = {i: ok() for i in ALL}
+        for v in (13.0, 10.4):                                    # regeneration bump, sag seen 2026-12-22
+            self.assertIn("전압", SafetyMonitor(list(ALL)).update({**good, 2: ok(volt=v)}, now=0.0))   # bench rule
+            m = SafetyMonitor(list(ALL), Limits(volt_hold_s=0.5, volt_hold_n=3))
+            self.assertIsNone(m.update({**good, 2: ok(volt=v)}, now=0.0))
+            self.assertIsNone(m.update(good, now=0.02))
+            seen = [m.update({**good, 2: ok(volt=v)}, now=1 + k * 0.02) for k in range(26)]
+            self.assertTrue(all(x is None for x in seen[:25]))
+            self.assertIn("전압", seen[25])                        # 0.5 s without a good reading
+        for v in (8.9, 13.6):
+            m = SafetyMonitor(list(ALL), Limits(volt_hold_s=0.5, volt_hold_n=3))
+            self.assertIn("즉시", m.update({**good, 2: ok(volt=v)}, now=0.0))
+            self.assertEqual(m.kind, "volt_hard")
+
+    def test_worst_rule_wins(self):
+        r = {**{i: ok() for i in ALL}, 1: ok(temp=70), 12: None}
+        for k in range(4):
+            self.m.update(r, now=k * 0.3)
+        self.assertEqual(self.m.kind, "comm")                     # hot ID 1 does not hide lost ID 12
 
 
 if __name__ == "__main__":

@@ -4,7 +4,8 @@
   parity  rebuild observation, action and joint targets from parity.npz with numpy and compare
           with the simulator values (export_policy.py output)
   range   push every recorded target through the D2 linkage and calibration to encoder counts;
-          reports poses outside the linkage table or the count range
+          reports poses outside the linkage table or the count range, and how many targets leave
+          the mechanical working range (servo_map.WORK_RANGE; the robot loop would clamp them)
           (--cal CSV from the zero jig; --fake-cal uses n_ref 2048, sign +1: table check only)
 
   python3 dry_run.py parity --policy /tmp/baekgu_policy
@@ -18,7 +19,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from policy_runtime import StudentPolicy  # noqa: E402
-from servo_map import AXES, LEGS, Cal, ServoMap, STANCE  # noqa: E402
+from servo_map import AXES, LEGS, Cal, ServoMap, STANCE, WORK_RANGE, clamp_targets  # noqa: E402
 
 
 def cmd_parity(a):
@@ -50,8 +51,12 @@ def cmd_range(a):
     else:
         sys.exit("--cal CSV or --fake-cal")
     sm = ServoMap(cal)
-    bad, lo, hi = 0, {}, {}
+    bad, lo, hi, out, over = 0, {}, {}, 0, {}
     for tgt in r["target"]:
+        _, cut = clamp_targets(dict(zip(pol.act_names, map(float, tgt))))
+        out += bool(cut)
+        for k, v in cut.items():
+            over[k] = max(over.get(k, 0.0), abs(v))
         try:
             n = sm.to_counts(dict(zip(pol.act_names, map(float, tgt))))
         except ValueError as e:
@@ -64,6 +69,8 @@ def cmd_range(a):
     for k in sorted(lo):
         print(f"{k:12s} counts {lo[k]:5d} .. {hi[k]:5d}  (span {hi[k] - lo[k]:4d} = {(hi[k] - lo[k]) * 360 / 4096:5.1f} deg)")
     print(f"{len(r['target'])} targets, {bad} rejected" + ("  (FAKE calibration: table check only)" if a.fake_cal else ""))
+    print(f"{out} of {len(r['target'])} targets leave the working range (thigh {WORK_RANGE['thigh']}, knee "
+          f"{WORK_RANGE['knee']} rad)" + "".join(f"\n   {k:12s} by up to {v:.3f} rad" for k, v in sorted(over.items())))
     return 1 if bad else 0
 
 

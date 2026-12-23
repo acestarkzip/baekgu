@@ -8,6 +8,11 @@ m is the knee servo crank angle from the D2 linkage table (bilinear interpolatio
 motor_relative_stance_rad). n_ref and s come from the calibration CSV, measured per leg at the
 zero jig; nothing here assumes mirrored legs or encoder 2048. A blank calibration is refused.
 Pure numpy, no hardware access. Linkage values are preliminary (pre-measurement CAD).
+
+Commands and readings are treated differently. to_counts refuses a target outside the linkage table or
+the count range, clamp_targets a NaN (ValueError: the loop must cut torque). to_joints never raises on a reading: a knee
+pushed a little past the table edge is extrapolated, anything further is NaN, which supervisor.py turns
+into a STOP. clamp_targets keeps policy targets inside the mechanical working range of the leg.
 """
 from __future__ import annotations
 
@@ -25,10 +30,37 @@ STANCE = {"shoulder": 0.0, "thigh": 0.35, "knee": -0.52}
 LEGS = ("lf", "rf", "lb", "rb")
 AXES = ("shoulder", "thigh", "knee")
 COUNT_MIN, COUNT_MAX = 0, 4095   # single-turn position mode; confirm on the real servo (C2)
+# rad; thigh and knee: working range of the leg CAD (PR 31), provisional stops 0.02 rad outside it.
+# Same numbers as the training clip (dev/tests/gait-c018/apply_joint_range.py). Shoulder: training clip.
+WORK_RANGE = {"shoulder": (-0.707, 0.707), "thigh": (-0.05, 0.70), "knee": (-1.20, -0.30)}
+READ_MARGIN = 0.10               # rad past the knee table edge that a reading may be extrapolated
 
 
 def joint_name(leg, axis):
     return f"{leg}_{'shin' if axis == 'knee' else axis}"
+
+
+def joint_axis(name):
+    """'lf_shin' -> 'knee'; raises on anything that is not one of the 12 joints."""
+    leg, _, part = name.partition("_")
+    axis = "knee" if part == "shin" else part
+    if leg not in LEGS or axis not in AXES or part == "knee":
+        raise ValueError(f"unknown joint {name}")
+    return axis
+
+
+def clamp_targets(q):
+    """{joint_name: rad} -> (targets inside WORK_RANGE, {joint_name: rad cut off} for the changed ones)."""
+    out, cut = {}, {}
+    for name, x in q.items():
+        lo, hi = WORK_RANGE[joint_axis(name)]
+        x = float(x)
+        if math.isnan(x):                       # max(lo, nan) is lo: a bad target must not become a pose
+            raise ValueError(f"{name}: target is NaN")
+        out[name] = min(hi, max(lo, x))
+        if out[name] != x:
+            cut[name] = x - out[name]
+    return out, cut
 
 
 class Linkage:
@@ -66,6 +98,19 @@ class Linkage:
         m = self.m
         return ((1 - u) * (1 - v) * m[i, j] + u * (1 - v) * m[i + 1, j]
                 + (1 - u) * v * m[i, j + 1] + u * v * m[i + 1, j + 1])
+
+    def knee_reading(self, qt, m_measured):
+        """Knee angle for a measured crank angle: knee_from_motor inside the table, the edge slope up to
+        READ_MARGIN outside it, NaN beyond that or when the thigh is outside the table."""
+        if not (np.isfinite(qt) and np.isfinite(m_measured) and self.th[0] <= qt <= self.th[-1]):
+            return float("nan")
+        lo, hi = float(self.motor(qt, self.kn[0])), float(self.motor(qt, self.kn[-1]))
+        if min(lo, hi) <= m_measured <= max(lo, hi):
+            return self.knee_from_motor(qt, m_measured)
+        edge, inner, m_edge = ((self.kn[-1], self.kn[-2], hi) if abs(m_measured - hi) < abs(m_measured - lo)
+                               else (self.kn[0], self.kn[1], lo))
+        q = edge + (m_measured - m_edge) * (edge - inner) / (m_edge - float(self.motor(qt, inner)))
+        return float(q) if abs(q - edge) <= READ_MARGIN else float("nan")
 
     def knee_from_motor(self, qt, m_target, tol=1e-6):
         """Invert m for the knee angle at a given thigh angle (bisection, monotonic branch)."""
@@ -135,12 +180,13 @@ class ServoMap:
         return out
 
     def to_joints(self, n: dict) -> dict:
-        """Inverse of to_counts (telemetry): {joint_name: count} -> {joint_name: rad}."""
+        """Inverse of to_counts (telemetry): {joint_name: count} -> {joint_name: rad}. Never raises on a
+        reading; a knee that cannot be resolved is NaN (see Linkage.knee_reading)."""
         out = {}
         for leg in LEGS:
             rel = {a: self.cal[(leg, a)].sign * (n[joint_name(leg, a)] - self.cal[(leg, a)].n_ref) / K for a in AXES}
             qt = STANCE["thigh"] + rel["thigh"]
             out[joint_name(leg, "shoulder")] = STANCE["shoulder"] + rel["shoulder"]
             out[joint_name(leg, "thigh")] = qt
-            out[joint_name(leg, "knee")] = self.link.knee_from_motor(qt, self.link.m0 + rel["knee"])
+            out[joint_name(leg, "knee")] = self.link.knee_reading(qt, self.link.m0 + rel["knee"])
         return out
