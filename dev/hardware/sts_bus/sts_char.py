@@ -297,7 +297,7 @@ def main():
     p.add_argument("--dwell", type=float, default=1.5, help="s per step / per swing end")
     p.add_argument("--torque-limit", type=int, default=500, help="0-1000 (=0-100%%)")
     p.add_argument("--speed", type=int, default=0, help="goal speed step/s, 0 = servo maximum")
-    p.add_argument("--accel", type=int, default=0, help="0 = no acceleration limit")
+    p.add_argument("--accel", type=int, default=0, help="register 41; 0 is NOT max on C018 (measured ~19.5 rad/s^2), 254 = fastest (~30.5 rad/s^2 with reg 85 = 254, 2026-12-23)")
     p.add_argument("--max-temp", type=int, default=60)
     p.add_argument("--temp-hold-s", type=float, default=0.5,
                    help="stop only if temp stays >= --max-temp on every sample this long (bad readings last ~1 ms)")
