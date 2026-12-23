@@ -7,6 +7,9 @@ thigh_ctr_mm=130; shin_to_contact_mm=134;
 stance_thigh_rad=0.35; stance_knee_rad=-0.52;
 thigh_min_rad=-0.35; thigh_max_rad=1.57;
 knee_min_rad=-1.57; knee_max_rad=-0.23;
+// Everyday policy/gait envelope from the latest simulation handoff (subset of mechanical range).
+GAIT_THIGH_MIN_RAD=0.10; GAIT_THIGH_MAX_RAD=0.60; GAIT_THIGH_STEP_RAD=0.05;
+GAIT_KNEE_MIN_RAD=-0.85; GAIT_KNEE_MAX_RAD=-0.52; GAIT_KNEE_STEP_RAD=0.05;
 stop_margin_rad=0.02; // preliminary; validate physical clearance
 thigh_stop_min_rad=thigh_min_rad-stop_margin_rad;
 thigh_stop_max_rad=thigh_max_rad+stop_margin_rad;
