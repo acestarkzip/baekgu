@@ -4,6 +4,13 @@
 
 Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
 
+## 2026-12-23 daily summary
+
+Ubuntu simulation work without servos.
+
+- **Corrected-stance retrain #2 done (simulation)**: student `09-10-18` stands in the designed stance (thigh about +20°, knee about -30°). Falls: randomization on 5 / off 1 / shoulder 133 g 2 (straight-legged student 23 / 1 / 4). Backward -0.17 to -0.19 (cmd -0.20), yaw 0.73 (0.80). Servo load stop 90–122%, moving 110–129%, higher than straight-legged. Export PARITY_OK. Real-robot candidate replaced by this student. Evidence: [gait-c018 README](dev/tests/gait-c018/README.md).
+- **Measured servo response in the servo model (PR #67)**: delay 20–40 ms, acceleration 8.7 rad/s² (register 85 factory 50, Ace's choice) ±15%, top speed 5.0 rad/s. Offline test matches the unloaded hardware peak speed (1.22 vs 1.23 rad/s). Retraining with this next.
+
 ## 2026-12-22 daily summary
 
 Results before the servos arrived in the evening are simulation/offline. Hardware work so far is servo ID setup only (no motion).
