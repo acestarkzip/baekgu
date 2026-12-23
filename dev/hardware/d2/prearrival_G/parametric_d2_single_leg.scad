@@ -10,6 +10,8 @@ knee_min_rad=-1.57; knee_max_rad=-0.23;
 // Everyday policy/gait envelope from the latest simulation handoff (subset of mechanical range).
 GAIT_THIGH_MIN_RAD=0.10; GAIT_THIGH_MAX_RAD=0.60; GAIT_THIGH_STEP_RAD=0.05;
 GAIT_KNEE_MIN_RAD=-0.85; GAIT_KNEE_MAX_RAD=-0.52; GAIT_KNEE_STEP_RAD=0.05;
+// Additional design margin requested above the +0.60 gait limit; NOT a verified clearance.
+DESIGN_THIGH_CLEARANCE_MAX_RAD=0.70;
 stop_margin_rad=0.02; // preliminary; validate physical clearance
 thigh_stop_min_rad=thigh_min_rad-stop_margin_rad;
 thigh_stop_max_rad=thigh_max_rad+stop_margin_rad;
@@ -39,9 +41,10 @@ horn_outer_d=19.95; horn_flange_t=2.5; horn_center_register_d=9.0;
 horn_hole_xy=4.9497474683; // PCD14 square rotated 45 degrees, from accepted v0.3 coupon
 horn_seat_axial_gap=0.15;
 axis_pin_d=0; mount_bolt_d=0; cable_exit_w=0; cable_exit_h=0; // structural/layout gates remain unset
+rocker_t_bore_d=0; // coaxial T bearing/bushing interface is not yet defined
 axis_gauge_boss_d=20; axis_gauge_web_w=12; shaft_pilot_clearance=HORN_FIT_CLEARANCE_MM;
 show_servo_case_envelopes=false; // preview only; case orientation still needs the full 3D layout
-PART="preview"; // preview, shoulder_axis_gauge, thigh, servo_crank, shin, knee_crank, long_link, short_link, foot
+PART="preview"; // preview, shoulder_axis_gauge, thigh, servo_crank, shin, knee_crank, rocker, long_link, short_link, foot
 if(PART!="preview") {
  assert(HORN_FIT_CLEARANCE_MM>=0 && HORN_FIT_CLEARANCE_MM<=0.5,"Use a fit value represented by coupon C010/C020/C030");
  assert(body_pocket_l_mm>0 && body_pocket_w_mm>0 && body_pocket_h_mm>0,"Invalid body pocket clearance adjustment");
@@ -53,6 +56,7 @@ if(PART!="preview") {
  assert(cable_exit_w>0 && cable_exit_h>0,"Measure cable and connector envelope");
  assert(pad_t>0 && pad_t<shin_to_contact_mm,"Set actual pad thickness");
  assert(shaft_pilot_clearance>0,"Set horn/output fit clearance");
+ if(PART=="rocker") assert(rocker_t_bore_d>0,"Define the independent T-axis rocker bearing/bushing stack");
 }
 T=[0,0]; S=[-20,-20]; K=[44.5766996676,-122.1184107512];
 P=[64.2844829807,-96.0571563967]; A=[14.2621821644,20.4157503530];
@@ -108,6 +112,13 @@ module shoulder_axis_gauge() difference() {
    cylinder(d=shaft_pilot_d+2*shaft_pilot_clearance,h=plate_t+2,center=true);
 }
 module knee_crank() linkpart(K,P);
+// A-T-B is a single rigid, independently rotating rocker in the D2 model.
+// Placeholder outer envelope only: T bearing and axial offsets are unverified.
+module rocker() difference() {
+ union() { bar(T,A); bar(T,B); }
+ for(v=[A,B]) translate([v[0],v[1],0]) cylinder(d=axis_pin_d,h=plate_t+2,center=true);
+ translate([T[0],T[1],0]) cylinder(d=rocker_t_bore_d,h=plate_t+2,center=true);
+}
 module long_link() linkpart(A,P);
 module short_link() linkpart(B,C);
 module foot() cube([24,18,plate_t],center=true);
@@ -129,6 +140,7 @@ else if(PART=="thigh") thigh();
 else if(PART=="servo_crank") servo_crank();
 else if(PART=="shin") shin();
 else if(PART=="knee_crank") knee_crank();
+else if(PART=="rocker") rocker();
 else if(PART=="long_link") long_link();
 else if(PART=="short_link") short_link();
 else if(PART=="foot") foot();

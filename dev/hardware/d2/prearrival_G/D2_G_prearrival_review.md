@@ -18,16 +18,11 @@
 
 ## 움직임 범위 간섭 결과
 
-`gait_range_reference_proxy_sweep.csv`는 11개 thigh 값 × 8개 knee 값 = **88개 조합**을 기록합니다. 사용한 3D solids는 기존 Yertle femur/holder와 SO-ARM100 STS3215_03a 서보 proxy입니다. D2의 moving links/crank와 새 carrier solid는 없으므로 knee 값은 해당 정적 proxy pair에서 반복됩니다.
+`gait_range_reference_proxy_sweep.csv`에는 88자세 × 6개 pair의 행이 있습니다. 다만 2026-12-23 원본 CSV가 중간에서 잘렸고 원래 생성 스크립트와 proxy 배치가 저장되지 않았습니다. 32자세는 온전하게 남은 같은 thigh 값의 knee-independent proxy 수치를 복구했으며, **나머지 56자세는 `NOT_CAPTURED`와 빈 수치**입니다. 이 표는 완전한 간섭 계산 결과가 아닙니다. 복구 수치는 `reference_proxy_surviving_values.json`, 생성 방법은 `recover_reference_proxy_sweep.py`에 기록했습니다. 기존 문서의 +0.50 rad 거리 등 손실된 수치는 독립 재현 전까지 근거로 사용하지 않습니다.
 
-| 확인 pair | 최소 거리/상태 | 자세 | 해석 |
-|---|---:|---|---|
-| thigh C018 proxy ↔ 원본 femur | 2.473 mm @ thigh 0.50; collision at 0.55 and 0.60 | knee sweep 8개 값 모두 반복 | 0.55는 가동 범위 내부다. 현재 원본 femur/proxy 배치를 수정하거나 새 D2 femur 3D를 만들어야 함 |
-| knee C018 proxy ↔ 원본 femur | 7.425 mm @ thigh 0.60 | knee -0.52…-0.85 | reference only; D2 link/connector clearance 미포함 |
-| thigh ↔ 기존 Holder B/carrier | reference gap > 15 mm in this range | — | Holder B는 비하중 concept이며 최종 carrier로 쓰지 않음 |
-| original femur ↔ original servo arm | arm overlap is present near upper gait angles | — | original arm is removed in D2 and replaced by S-C crank + B-C/A-P/K-P; not a D2 clearance result |
+복구된 원본 thigh servo proxy ↔ Yertle femur는 thigh +0.55 rad에서 겹침 약 1.60 mm³, +0.60 rad에서 약 59.57 mm³를 기록합니다. 이는 기존 대리 형상에 대한 실패이며 새로운 D2 부품의 결과가 아닙니다. 다른 미완료 결과를 포함해 전체 최소 거리나 통과 여부는 판단할 수 없습니다.
 
-Thigh motor/femur proxy collision volume is about 1.60 mm³ at thigh 0.55 and 59.57 mm³ at 0.60. Thus this range fails the old reference pair; do not print the current femur outline as a load-bearing part. The exact D2 3D assembly needs the new horn boss and D2 rods substituted before a final minimum-clearance report.
+추가 요청 범위 +0.10…+0.70 rad 및 knee -0.52…-0.85 rad의 평면 링크 연결 샘플은 `d2_extended_kinematics_010_070.csv`를 참고합니다. 이는 **3D 간섭 검사가 아닙니다.** 두 서보 받침, 실제 케이블·핀·베어링, 축 방향 위치와 몸체가 완성된 뒤 같은 범위를 다시 검사해야 합니다.
 
 ## 질량 및 출력 견적
 
