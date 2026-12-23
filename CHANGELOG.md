@@ -8,6 +8,8 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 
 Ubuntu simulation work without servos; evening servo bench on the MacBook.
 
+- **Insurance servo characterisation (hardware, unloaded)**: new 50 Hz targets in `dev/tests/servo-arrival/sysid/`. 0.5 s trot on all 12: knee lift reached 97% (lag 106–108 ms), thigh 92% (60 ms), fitted 38–40 rad/s² and 35 ms delay, identical across servos. Sine sweeps (ID 2, 11): amplitude ratio ≥ 0.93 up to 2 Hz, 0.53 at 3 Hz (±15°), 0.16 at 8 Hz (±5°). Small steps stop 2–4 counts short (deadband). Sim eval conditions (30 rad/s², 20–40 ms) are conservative. Evidence: [servo-arrival](dev/tests/servo-arrival/README.md).
+
 - **No-load final check, 12 servos × 5 tracking runs (hardware)**: 60/60 runs consistent (lag 72–74 ms, fitted 43–52 rad/s², delay 40–45 ms), ID 11 now 46 every run, temperature 31–35 °C with 0–1 °C rise, no safety stops. No defect seen without load; loaded/thermal test still NOT_RUN (before the ~2027-01-21 return window ends). Evidence: [servo-arrival](dev/tests/servo-arrival/README.md).
 
 - **Gait-target tracking on all 12 servos (hardware, unloaded)**: the 0.1 m/s crawl targets at 50 Hz with register 85 = 254 and `--accel 254`. Results split into two groups, not by servo: 8/24 runs fit 46–48 rad/s² with 40–45 ms delay (lag 74 ms), 16/24 fit 8–9 rad/s² (lag 230–280 ms, factory level). With `sts_char.py` reading register 41 back and rewriting up to 3 times, a rerun of all 12 thigh tracks gave 12/12 fast (46–48 rad/s², one 40; lag 74–76 ms), so a dropped write of register 41 was the cause; the robot's servo loop must verify it too. Evidence: [servo-arrival](dev/tests/servo-arrival/README.md).
