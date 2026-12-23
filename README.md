@@ -31,7 +31,7 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 - [ ] 다리 1개 조립 후 전체 조립 (실물)
 - [ ] 지지대 기립 후 저속 보행·회전·정지 (실물)
 
-**현재 병목:** 시뮬레이션에서 추정한 서보 부하가 이동 시 정격을 넘습니다 ([현재 결과 표](dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)). 또 실측한 서보 가속도를 넣으면 현재 트롯 걸음을 따라가지 못해, 더 느리고 낮은 걸음으로 재학습을 준비하고 있습니다. 연속 보행 가능 시간은 실물 발열 시험으로 확인해야 합니다.
+**현재 병목:** 시뮬레이션에서 추정한 서보 부하가 이동 시 정격을 넘습니다 ([현재 결과 표](dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)). 또 실측한 서보 가속도(약 19.5 rad/s²)를 넣으면 정책이 걷지 못합니다. 느린 걸음 재학습 #5도 실패했고, 걷는 정책 #2에서 가속 제한을 조금씩 조이며 이어 학습하는 방법을 준비했습니다 ([진단](dev/tests/gait-c018/README.md#진단-실측-서보-가속에서-왜-못-걷나-2026-12-23-오후)). 연속 보행 가능 시간은 실물 발열 시험으로 확인해야 합니다.
 
 **1차 목표의 범위 밖:** 고속 달리기, 점프, 음성/VLA, 실물 군집 운용. 이후 계획은 [장기 로드맵](docs/QUAD-SWARM.md)에 있습니다.
 
@@ -45,6 +45,7 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 | STS3215-C018 보행 | 시뮬레이션에서 네 다리 트롯 보행 확인 (2.3 kg 조건) | [보행 기록: 현재 결과 표](dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준) | 추정 토크가 서보 정격을 넘는 문제가 남아 있습니다. 수치는 링크한 표 한 곳에만 둡니다. 실물 시험은 미실시입니다. |
 | 서보 비교·부하 평가 | 시뮬레이션 및 형상 검토 기록 있음 | [C018 평가](dev/tests/servo-c018/README.md) | 토크·전류는 일부 액추에이터 모델에서 추정한 값입니다. 연속 발열, 실측 부하 및 최종 장착 적합성은 확인되지 않았습니다. |
 | 서보 12개와 2버스 도구 | 실물 서보 12개의 통신, 무부하 소동작·특성 측정 기록 있음 (조립 전) | [서보 도착·측정 기록](dev/tests/servo-arrival/README.md), [STS 버스 도구](dev/hardware/sts_bus/README.md) | 통신 끊김 정지, 부하·발열 시험은 NOT_RUN입니다. 서보 4개의 둔탁한 소리는 원인 미확인입니다. |
+| 다리 실물 설계 | 첫 시험편 출력 주문 (12-24\~25 도착 예정), 다리 1개 CAD는 초안 | [시험편](dev/hardware/d2/print_I/README.md), [PR 31](https://github.com/acestarkzip/baekgu/pull/31) | 맞춤·강도·전체 간섭은 확인되지 않았습니다. 하중을 받는 부품은 아직 출력할 수 없습니다. |
 | 실물 백구, Sim2Real, 군집 운용 | 미검증 또는 차단 상태 | [검증대장](docs/VERIFICATION.md) | 조립과 실물 시험 이후 진행합니다. |
 
 ## 로봇 모델 / Robot family
@@ -101,7 +102,7 @@ Checked items were carried out within the scope in parentheses. Pass/fail is tra
 - [ ] Assemble one leg, then the full robot (physical)
 - [ ] Supported standing, then low-speed walking, turning and stopping (physical)
 
-**Current bottleneck:** estimated servo load exceeds the rated value while moving in simulation ([current-results table](dev/tests/gait-c018/README.md)). With the measured servo acceleration, the policy cannot follow the current trot, so a slower, lower gait is being prepared for retraining. Continuous walking time must be established by physical thermal tests.
+**Current bottleneck:** estimated servo load exceeds the rated value while moving in simulation ([current-results table](dev/tests/gait-c018/README.md)). With the measured servo acceleration (about 19.5 rad/s²) the trained policies do not walk; the slower-gait retrain #5 failed too, and fine-tuning walking policy #2 under a gradually tightened acceleration limit is prepared next ([diagnosis, Korean](dev/tests/gait-c018/README.md#진단-실측-서보-가속에서-왜-못-걷나-2026-12-23-오후)). Continuous walking time must be established by physical thermal tests.
 
 **Out of scope for the first milestone:** high-speed running, jumping, voice/VLA and physical swarm operation. Later plans are in the [long-term roadmap](docs/QUAD-SWARM.md).
 

@@ -1,3 +1,3 @@
 # Isaac Sim
 
-Planned standing test, joint mapping, contact and scene validation. See ../../docs/UBUNTU.md. No BAEKGU runtime test executed yet.
+Fixed-color URDF generation and check ([COLORS.md](COLORS.md)). Isaac Lab standing, collision and joint checks are recorded in [../tests/gait-c018](../tests/gait-c018/README.md). Gate G01 has not been run. Setup: ../../docs/UBUNTU.md.
