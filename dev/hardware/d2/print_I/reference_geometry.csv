@@ -24,3 +24,8 @@ gauge_0_print_orientation,as supplied,text,SO-ARM100 STL/Gauges/Gauge_0.STL,UPST
 gauge_0_source_license,Apache-2.0,text,TheRobotStudio/SO-ARM100 repository,UPSTREAM_ATTRIBUTION,mesh included unmodified; retain attribution
 physical_fit_status,NOT_RUN,text,BAEKGU D2 test,OPEN,report coupon and Gauge_0 fit after printing
 print_time_target,30,minutes,previous request,UNVERIFIED,requires actual slicer profile
+body_pocket_reference,45.4 x 24.6 x 35.5,mm,SO-ARM100 Motor_holder_SO101_Base/Wrist STEP; approximate pocket datum,UPSTREAM_REFERENCE,basis for BODY_POCKET_CLEARANCE_MM; signed per-side adjustment
+body_pocket_clearance_default,0.00,mm_per_side,Gauge_0 physical fit result pending,PRELIMINARY,positive expands each side; negative reduces each side
+horn_fit_clearance_variable,0.20,mm_per_side,v0.3 coupon C020,PRELIMINARY,choose C010/C020/C030 after hand fit
+horn_to_link_connection,4 x M3 on 14 mm circle + center register,text,SO-ARM100 SO101 Assembly STEP and accepted v0.3 coupon,REFERENCE,horn outer/center/bolt interfaces controlled by HORN_FIT_CLEARANCE_MM
+c018_03a_common_geometry_assumption,C018 treated as 03a mechanical reference,text,SO-ARM100 README + C018 manufacturer specs; confirm by coupon/Gauge_0,DESIGN_ASSUMPTION,12V/30kg·cm follower variant; physical fit still checked
