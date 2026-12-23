@@ -15,19 +15,27 @@ knee_stop_max_rad=knee_max_rad+stop_margin_rad;
 plate_t=5; plate_w=18; link_w=12; edge_margin=5;
 cable_d=4; cable_clearance=1.5; pad_t=3;
 shin_axis_to_pad_back=shin_to_contact_mm-pad_t;
-// Fill all interfaces from caliper measurements; zero is unset and blocks STL export.
-servo_w=0; servo_h=0; servo_l=0; pocket_clearance=0;
-servo_shaft_x=0; servo_shaft_y=0; // output shaft center from case datum, measured
-servo_shaft_offset_measured=false; // set true after entering both offsets, including a measured zero
-shaft_pilot_d=0; horn_pcd=0; horn_bolt_count=0; horn_bolt_d=0;
-axis_pin_d=0; mount_bolt_d=0; cable_exit_w=0; cable_exit_h=0;
-axis_gauge_boss_d=20; axis_gauge_web_w=12; shaft_pilot_clearance=0; // gauge only; fit is measured
+// C018 baseline and the only two post-coupon fit values to tune.
+// FIT_CLEARANCE_MM is per-side radial clearance; 0.20 matches coupon C020.
+FIT_CLEARANCE_MM=0.20;
+// From the near short case end face to output-axis center. STEP baseline; confirm by side photo.
+SERVO_AXIS_FROM_CASE_END_MM=10.2;
+// Fixed FEETECH C018 nominal case envelope; reference values, not tuning controls.
+servo_w=24.7; servo_h=35; servo_l=45.2;
+// C018 output shaft and v0.3 accepted SO-ARM100 horn reference geometry.
+shaft_pilot_d=5.9; horn_pcd=14; horn_bolt_count=4; horn_bolt_d=3;
+pocket_clearance=FIT_CLEARANCE_MM;
+servo_axis_from_case_center_mm=servo_l/2-SERVO_AXIS_FROM_CASE_END_MM;
+axis_pin_d=0; mount_bolt_d=0; cable_exit_w=0; cable_exit_h=0; // structural/layout gates remain unset
+axis_gauge_boss_d=20; axis_gauge_web_w=12; shaft_pilot_clearance=FIT_CLEARANCE_MM;
+show_servo_case_envelopes=false; // preview only; case orientation still needs the full 3D layout
 PART="preview"; // preview, shoulder_axis_gauge, thigh, shin, knee_crank, long_link, short_link, foot
 if(PART!="preview") {
- assert(servo_w>0 && servo_h>0 && servo_l>0 && pocket_clearance>0,"Measure servo body and fit clearance");
- assert(servo_shaft_offset_measured,"Record measured shaft center offset, including a confirmed zero");
- assert(shaft_pilot_d>0 && horn_pcd>0 && horn_bolt_count>=1 && horn_bolt_d>0,"Measure horn/output interface");
- assert(axis_pin_d>0 && mount_bolt_d>0,"Measure joint pin and fastener");
+ assert(FIT_CLEARANCE_MM>=0 && FIT_CLEARANCE_MM<=0.5,"Use a fit value represented by the printed coupon");
+ assert(SERVO_AXIS_FROM_CASE_END_MM>0 && SERVO_AXIS_FROM_CASE_END_MM<servo_l,"Check the C018 case-end datum");
+ assert(servo_w>0 && servo_h>0 && servo_l>0 && pocket_clearance>0,"C018 body envelope and fit clearance");
+ assert(shaft_pilot_d>0 && horn_pcd>0 && horn_bolt_count>=1 && horn_bolt_d>0,"Check C018 output/horn reference interface");
+ assert(axis_pin_d>0 && mount_bolt_d>0,"Set structural joint pin and fastener design");
  assert(cable_exit_w>0 && cable_exit_h>0,"Measure cable and connector envelope");
  assert(pad_t>0 && pad_t<shin_to_contact_mm,"Set actual pad thickness");
  assert(shaft_pilot_clearance>0,"Set measured shaft fit clearance for gauge");
@@ -43,6 +51,12 @@ module bar(p,q,w=link_w,t=plate_t) { hull() {
 module linkpart(p,q,w=link_w) difference() {
  bar(p,q,w);
  for(v=[p,q]) translate([v[0],v[1],0]) cylinder(d=axis_pin_d,h=plate_t+2,center=true);
+}
+// Preview keep-out: axis point is located SERVO_AXIS_FROM_CASE_END_MM from the near end.
+module servo_case_proxy(p,case_angle=0) {
+ translate([p[0],p[1],0]) rotate([0,0,case_angle])
+   translate([servo_axis_from_case_center_mm,0,0])
+     cube([servo_l+2*FIT_CLEARANCE_MM,servo_h+2*FIT_CLEARANCE_MM,servo_w+2*FIT_CLEARANCE_MM],center=true);
 }
 module thigh() linkpart(T,K,plate_w);
 module shin() {
@@ -64,6 +78,9 @@ module long_link() linkpart(A,P);
 module short_link() linkpart(B,C);
 module foot() cube([24,18,plate_t],center=true);
 if(PART=="preview") {
+ if(show_servo_case_envelopes) {
+   color([0.25,0.45,1.0,0.35]) { servo_case_proxy(T,0); servo_case_proxy(S,0); }
+ }
  color("silver") { bar(T,K,plate_w); bar(K,FOOT,plate_w); }
  color("limegreen") for(p=[T,S,K,P,A,B,C]) translate([p[0],p[1],0]) cylinder(d=5,h=plate_t+1,center=true);
  // Both actuator axes are shoulder-fixed: T drives thigh, S drives the D2 knee linkage.
