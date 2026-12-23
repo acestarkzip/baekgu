@@ -46,6 +46,9 @@ parser.add_argument("--csv", default=None, help="also write per model/case/actua
 parser.add_argument("--linkage", default=None, help="linkage CSV(s), comma-separated: also report servo-side thigh/knee torque and speed for each, on the same rollout")
 parser.add_argument("--student", action="store_true",
                     help="checkpoint is a distilled student (isaac_lab/distill.py): deployable observations only")
+parser.add_argument("--accel", type=float, default=None,
+                    help="override servo-profile setpoint accel rad/s^2 (0 = off, for policies trained without it)")
+parser.add_argument("--delay_min", type=int, default=None, help="override minimum delay steps (0 for pre-profile policies)")
 parser.add_argument("--nominal", action="store_true",
                     help="turn off servo-model randomization (delay, strength, offset) from apply_robust.py")
 parser.add_argument("--shoulder_mass", action="store_true",
@@ -162,6 +165,10 @@ def main():
     else:
         env_cfg = YertleFlatEnvCfg_PLAY()
     env_cfg.scene.num_envs = args.num_envs
+    if args.accel is not None and hasattr(env_cfg.actions.joint_pos, "accel_limit"):
+        env_cfg.actions.joint_pos.accel_limit = args.accel      # 0 = off (policies trained before the servo profile)
+    if args.delay_min is not None and hasattr(env_cfg.actions.joint_pos, "delay_min_steps"):
+        env_cfg.actions.joint_pos.delay_min_steps = args.delay_min
     if args.nominal:
         for k in ("delay_steps", "strength_range", "offset_range"):
             if hasattr(env_cfg.actions.joint_pos, k):
