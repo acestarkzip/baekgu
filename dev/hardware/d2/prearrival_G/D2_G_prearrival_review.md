@@ -15,7 +15,7 @@
 - D2 링크: S-C 33.9865 mm; K-P 32.67393 mm; A-P 126.76028 mm; B-C 36.34238 mm
 - 기준 자세: 허벅지 +0.35 rad, 무릎 -0.52 rad
 - **이전 보행 샘플 범위 (현재 기준 아님)**: 허벅지 +0.10…+0.60 rad; 무릎 -0.52…-0.85 rad
-- 별도의 mechanical/software full range는 기존 제한 thigh -0.35…1.57, knee -1.57…-0.23 rad를 유지하며, 해당 전체 범위의 새 3D collision check는 아직 안 했습니다.
+- 이전 D2 시뮬레이션 기준 범위는 thigh -0.35…1.57, knee -1.57…-0.23 rad였다. 사용자가 정한 **실물 기계 설계 작업 범위**는 thigh -0.05…0.70, knee -1.20…-0.30 rad다. 관련 실제 소프트웨어·서보 레지스터는 아직 수정하거나 검증하지 않았다.
 - PLA+ 1.24 g/cm³, 15–20% infill, 0.4 mm nozzle, 0.2 mm layer, 3 perimeter lines, top/bottom 4 layers 가정
 
 ## 움직임 범위 간섭 결과

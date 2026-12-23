@@ -1,0 +1,19 @@
+{
+  "status": "KINEMATIC_EXAMPLE_NOT_REGISTER_SETTINGS",
+  "reference_stance_rad": [
+    0.35,
+    -0.52
+  ],
+  "same_motor_relative_stance_rad": -0.6381036353303755,
+  "knee_angles_for_same_motor_rad": {
+    "-0.05": -0.8992784825852765,
+    "0.35": -1.1999999999999935,
+    "0.7": -1.4395557502857277
+  },
+  "note": "S motor angle is relative to stance. Encoder zero, direction, gear loading, physical stops and sensor error are unmeasured.",
+  "source_sha256": {
+    "script": "185dd48c4e9cb8e377c8272cc9cc1bf3c60c3645c316f5c36fc7b5d955df6353",
+    "model": "9c4f47214eada99ca0ccaa9f8ad959eb2f97e86f414b1cb3b044d02f943ce0ee",
+    "candidate": "5bc84de116af29a2fe10756ab6c040e665af54ab53599cbfcd4036ead102b435"
+  }
+}

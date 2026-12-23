@@ -9,7 +9,7 @@ This adds a parametric OpenSCAD datum and fit starter plus a measurement form. R
 - Shin K-to-foot contact surface: 134 mm including pad. The CAD sets shin_axis_to_pad_back = 134 - pad thickness.
 - Stance reference: thigh 0.35 rad, knee -0.52 rad.
 - D2 stance centerline points T/S/K/P/A/B/C from step_d jig_stance_coordinates.csv. These are 2D stance datums, not hole diameters or full 3D assembly geometry.
-- Allowed ranges: thigh -0.35…1.57 rad; knee -1.57…-0.23 rad.
+- Owner-requested physical working range: thigh -0.05…0.70 rad; knee -1.20…-0.30 rad. Controller and servo limits have not yet been implemented or verified. Historical simulation model bounds are different.
 - Preliminary mechanical stop targets 0.02 rad outside the software range: thigh -0.37 and 1.59; knee -1.59 and -0.21 rad. This margin is provisional and must be tuned to real clearances. Do not change URDF/simulation limits.
 - Owner-locked D2 actuator ownership: both the thigh-servo and knee-servo housings are fixed to the shoulder link. Thigh actuator axis T drives q_thigh; knee actuator axis S drives the S-C, B-C, A-P, K-P linkage. See D2_servo_axis_ownership.csv.
 
@@ -92,7 +92,7 @@ The SCAD is a parametric starting point, not a substitute for physical fit or st
 - D2 링크: S-C 33.9865 mm; K-P 32.67393 mm; A-P 126.76028 mm; B-C 36.34238 mm
 - 기준 자세: 허벅지 +0.35 rad, 무릎 -0.52 rad
 - **이전 보행 샘플 범위 (현재 기준 아님)**: 허벅지 +0.10…+0.60 rad; 무릎 -0.52…-0.85 rad. 현재 정책 #2 기반 설계·검사 범위는 [`../prearrival_H/README.md`](../prearrival_H/README.md)를 따른다.
-- 별도의 mechanical/software full range는 기존 제한 thigh -0.35…1.57, knee -1.57…-0.23 rad를 유지하며, 해당 전체 범위의 새 3D collision check는 아직 안 했습니다.
+- 이전 D2 시뮬레이션 기준 범위는 thigh -0.35…1.57, knee -1.57…-0.23 rad였다. 사용자가 정한 실물 기계 설계 작업 범위는 thigh -0.05…0.70, knee -1.20…-0.30 rad이며 실제 소프트웨어와 서보 설정은 아직 적용되지 않았다.
 - PLA+ 1.24 g/cm³, 15–20% infill, 0.4 mm nozzle, 0.2 mm layer, 3 perimeter lines, top/bottom 4 layers 가정
 
 ## 움직임 범위 간섭 결과

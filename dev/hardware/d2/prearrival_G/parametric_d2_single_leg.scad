@@ -5,8 +5,10 @@
 $fn = 64;
 thigh_ctr_mm=130; shin_to_contact_mm=134;
 stance_thigh_rad=0.35; stance_knee_rad=-0.52;
-thigh_min_rad=-0.35; thigh_max_rad=1.57;
-knee_min_rad=-1.57; knee_max_rad=-0.23;
+// Owner-requested mechanical design working range; controller/register limits
+// still need calibration and the coupled D2 inverse mapping.
+thigh_min_rad=-0.05; thigh_max_rad=0.70;
+knee_min_rad=-1.20; knee_max_rad=-0.30;
 // Policy #2 observed 1st–99th percentile range, 64 env and six commands,
 // as reported by the user; raw trajectory extrema have not been supplied.
 GAIT_THIGH_MIN_RAD=-0.01; GAIT_THIGH_MAX_RAD=0.59; GAIT_THIGH_STEP_RAD=0.05;
@@ -14,7 +16,7 @@ GAIT_KNEE_MIN_RAD=-1.16; GAIT_KNEE_MAX_RAD=-0.33; GAIT_KNEE_STEP_RAD=0.05;
 // User-requested wider design sweep; it is not a verified clearance.
 DESIGN_THIGH_CLEARANCE_MIN_RAD=-0.05; DESIGN_THIGH_CLEARANCE_MAX_RAD=0.70;
 DESIGN_KNEE_CLEARANCE_MIN_RAD=-1.20; DESIGN_KNEE_CLEARANCE_MAX_RAD=-0.30;
-stop_margin_rad=0.02; // preliminary; validate physical clearance
+stop_margin_rad=0.02; // candidate only; stops, tolerances and loads not designed
 thigh_stop_min_rad=thigh_min_rad-stop_margin_rad;
 thigh_stop_max_rad=thigh_max_rad+stop_margin_rad;
 knee_stop_min_rad=knee_min_rad-stop_margin_rad;
@@ -97,8 +99,24 @@ module servo_horn_link(p,q,w=link_w) difference() {
      cylinder(d=horn_bolt_d+2*HORN_FIT_CLEARANCE_MM,h=plate_t+2,center=true);
  translate([q[0],q[1],0]) cylinder(d=axis_pin_d,h=plate_t+2,center=true);
 }
-module thigh() servo_horn_link(T,K,plate_w);
-module servo_crank() servo_horn_link(S,C,plate_w);
+// Neck and relief are preliminary. Retain the complete horn-boss envelope;
+// do not reduce the S horn boss to the narrower crank neck width.
+SERVO_CRANK_NECK_W_MM=12.0;
+THIGH_TO_S_BOSS_DESIGN_CLEARANCE_MM=2.5;
+THIGH_RELIEF_ANGLE_EXTRA_RAD=0.05;
+module s_horn_thigh_relief() {
+ qlo=thigh_min_rad-THIGH_RELIEF_ANGLE_EXTRA_RAD;
+ qhi=thigh_max_rad+THIGH_RELIEF_ANGLE_EXTRA_RAD;
+ n=ceil((qhi-qlo)/0.01);
+ linear_extrude(height=plate_t+2,center=true)
+  for(i=[0:n-1]) let(q1=qlo+(qhi-qlo)*i/n,q2=qlo+(qhi-qlo)*(i+1)/n) hull() {
+   for(q=[q1,q2]) rotate((stance_thigh_rad-q)*180/PI)
+    translate([S[0],S[1]])
+     circle(d=horn_outer_d+2*HORN_FIT_CLEARANCE_MM+2*THIGH_TO_S_BOSS_DESIGN_CLEARANCE_MM+0.04);
+  }
+}
+module thigh() difference() { servo_horn_link(T,K,plate_w); s_horn_thigh_relief(); }
+module servo_crank() servo_horn_link(S,C,SERVO_CRANK_NECK_W_MM);
 module shin() {
  q=[K[0]+(FOOT[0]-K[0])*shin_axis_to_pad_back/shin_to_contact_mm,
     K[1]+(FOOT[1]-K[1])*shin_axis_to_pad_back/shin_to_contact_mm];
@@ -128,7 +146,10 @@ if(PART=="preview") {
  if(show_servo_case_envelopes) {
    color([0.25,0.45,1.0,0.35]) { servo_case_proxy(T,0); servo_case_proxy(S,0); }
  }
- color("silver") { bar(T,K,plate_w); bar(K,FOOT,plate_w); }
+ // Reference pose only: show the modified thigh and S-C crank profiles.
+ // Axial stacks, actual bearings, stops and remaining mechanisms are absent.
+ color("silver") { thigh(); bar(K,FOOT,plate_w); }
+ color("yellow") servo_crank();
  color("limegreen") for(p=[T,S,K,P,A,B,C]) translate([p[0],p[1],0]) cylinder(d=5,h=plate_t+1,center=true);
  // Both actuator axes are shoulder-fixed: T drives thigh, S drives the D2 knee linkage.
  color("blue") for(p=[T,S]) translate([p[0],p[1],0]) cylinder(d=10,h=plate_t+2,center=true);

@@ -8,7 +8,8 @@
 - Thigh servo case and knee servo case are both fixed to the shoulder link. Thigh actuator axis is T; knee actuator axis is S.
 - Knee actuator drives the D2 S-C crank, B-C, A-P, K-P linkage.
 - URDF q_knee = 0 (straight knee) is outside the permitted knee range. Never use it as a home/calibration pose.
-- Permitted software ranges remain thigh [-0.35, 1.57] rad and knee [-1.57, -0.23] rad. Mechanical stops are backup protection, not normal homing features.
+- The owner-requested physical joint working ranges are thigh [-0.05, 0.70] rad and knee [-1.20, -0.30] rad. Actual policy clipping, software limits and servo-register configuration are not yet implemented or verified. The earlier wider simulation envelope is historical. Mechanical stops are backup protection, not normal homing features.
+- S motor angle depends on both joint angles: a fixed servo register window cannot by itself express an exact knee joint limit over every thigh angle. Validate and clip in joint coordinates, use the coupled D2 mapping, and confirm physical feedback/zero and allowable motor travel before selecting register settings. See ../prearrival_I/README.md.
 
 ## Preparation (unpowered)
 
