@@ -3,7 +3,7 @@
   "length_unit": "mm",
   "angles_unit": "rad for joints, degrees for case placement",
   "axes": "U rear, V up, Z joint axis; T and S remain fixed on shoulder",
-  "source": "prearrival_G/parametric_d2_single_leg.scad and step_d/candidates.json D2; body and axial placement unmeasured; revised nominal Z gaps 2.5 mm, still no pin, shaft or bearing geometry; neck width 12 mm; both horn bosses and thigh swept relief added",
+  "source": "prearrival_G/parametric_d2_single_leg.scad and step_d/candidates.json D2; candidate symmetric B-C pair around the 10 mm S-C crank; 2 mm nominal axial gaps; body/pin/bearing and actual B-side support remain unmeasured",
   "fit": {
     "horn_fit_clearance_mm": 0.2,
     "body_pocket_clearance_mm": 0.0,
@@ -36,44 +36,77 @@
   },
   "z_intervals_mm": {
     "thigh": [
-      2.0,
-      11.0
+      9.5,
+      18.5
     ],
     "servo_crank": [
+      9.0,
+      19.0
+    ],
+    "rocker_left": [
       2.0,
-      10.0
+      7.0
     ],
-    "rocker": [
-      13.0,
-      18.0
+    "rocker_right": [
+      21.0,
+      26.0
     ],
-    "long_link": [
-      20.0,
-      25.0
+    "long_link_left": [
+      2.0,
+      7.0
     ],
-    "short_link": [
-      20.0,
-      25.0
+    "long_link_right": [
+      21.0,
+      26.0
     ],
-    "knee_crank": [
-      27.0,
-      32.0
+    "short_link_left": [
+      2.0,
+      7.0
+    ],
+    "short_link_right": [
+      21.0,
+      26.0
+    ],
+    "knee_crank_left": [
+      2.0,
+      7.0
+    ],
+    "knee_crank_right": [
+      21.0,
+      26.0
     ],
     "shin": [
-      34.0,
-      39.0
+      11.5,
+      16.5
     ]
   },
   "part_thickness_mm": {
     "thigh": 9.0,
-    "servo_crank": 8.0,
-    "rocker": 5.0,
-    "long_link": 5.0,
-    "short_link": 5.0,
-    "knee_crank": 5.0,
+    "servo_crank": 10.0,
+    "rocker_left": 5.0,
+    "rocker_right": 5.0,
+    "long_link_left": 5.0,
+    "long_link_right": 5.0,
+    "short_link_left": 5.0,
+    "short_link_right": 5.0,
+    "knee_crank_left": 5.0,
+    "knee_crank_right": 5.0,
     "shin": 5.0
   },
-  "axial_stack_revision": "Thigh increased to 9 mm and S-C crank to 8 mm; thigh center z=6.5 mm and crank center z=6 mm leave 2 mm to carrier. Rocker, link, knee-crank and shin intervals were shifted to keep at least 2 mm adjacent axial-envelope gaps. Pin-force plane offsets remain; see prearrival_K.",
+  "axial_stack_revision": "Symmetric two-plane candidate: 9 mm thigh and 10 mm S-C crank are centered at z=14; all five-mm outer linkage plates occupy z=2..7 and 21..26. The B-C link planes are +/-9.5 mm from the crank center with 2 mm gaps; K-P crank planes are also symmetric at +/-9.5 mm from the thigh center with 2.5 mm gaps. Rocker, B-C links, A-P links and K-P cranks are duplicated left/right. Shin and thigh occupy the center plane. This shifts the central moving plates 7.5..8 mm outward from the prior layout and requires a measured servo-axis/shoulder support stack.",
+  "paired_short_link_design": {
+    "count": 2,
+    "each_thickness_mm": 5.0,
+    "axial_gap_each_side_mm": 2.0,
+    "crank_center_z_mm": 14.0,
+    "link_center_planes_z_mm": [
+      4.5,
+      23.5
+    ],
+    "individual_plane_offset_mm": 9.5,
+    "ideal_equal_force_resultant_eccentricity_mm": 0.0,
+    "load_split_assumption": "50/50 only for ideal symmetric geometry, paired rocker/long-link support, pin support and fit; measured split unknown"
+  },
   "thigh_centirad": [
     -5,
     0,
@@ -122,9 +155,37 @@
     [
       "carrier",
       "knee_servo"
+    ],
+    [
+      "rocker_left",
+      "short_link_left"
+    ],
+    [
+      "rocker_right",
+      "short_link_right"
+    ],
+    [
+      "rocker_left",
+      "long_link_left"
+    ],
+    [
+      "rocker_right",
+      "long_link_right"
+    ],
+    [
+      "long_link_left",
+      "knee_crank_left"
+    ],
+    [
+      "long_link_right",
+      "knee_crank_right"
+    ],
+    [
+      "shin",
+      "thigh"
     ]
   ],
-  "exclusions_reason": "carrier pocket intentionally contacts the servo envelope; screws, tabs and retention are unmodelled",
+  "exclusions_reason": "carrier/servo contact envelopes are intentionally nested; rocker-short link at B, rocker-long link at A, long link-KP crank at P, and thigh-shin at K are intended pin joints whose holes, pins and local clearances are not modelled.",
   "omitted": [
     "servo cable and connector",
     "mounting ears and screws",
@@ -137,7 +198,9 @@
     "horn screws and shaft: only a cylindrical horn boss envelope is represented",
     "actual load bearing T/S supports and servo mounting",
     "stop contact geometry and stop mounting",
-    "strength of 12 mm crank and relief-cut thigh"
+    "shaft/horn stand-off required by z=14 mm center planes",
+    "symmetric side-plate tie and pin bending at C, B, A, P and K",
+    "horn merge-channel notch concentration in crank/thigh"
   ],
   "policy2_observed_range": {
     "thigh_rad": [
@@ -181,5 +244,35 @@
     ],
     "offset_from_working_limits_rad": 0.02,
     "status": "PROVISIONAL_TARGET_ONLY_NO_STOP_SOLIDS_OR_LOAD_PATH"
+  },
+  "paired_knee_crank_design": {
+    "count": 2,
+    "each_thickness_mm": 5.0,
+    "axial_gap_each_side_mm": 2.5,
+    "thigh_center_z_mm": 14.0,
+    "link_center_planes_z_mm": [
+      4.5,
+      23.5
+    ],
+    "individual_plane_offset_mm": 9.5,
+    "ideal_equal_force_resultant_eccentricity_mm": 0.0,
+    "paired_P_support_required": true,
+    "axial_stack_width_mm": 24.0
+  },
+  "horn_coupon_observation": {
+    "printer": "Bambu Lab A1",
+    "material": "PLA+",
+    "nozzle_mm": 0.4,
+    "layer_height_mm": 0.2,
+    "walls": 3,
+    "infill_percent": 15,
+    "failed_coupon": "C030; crack between central register and M3 hole",
+    "web_formula_mm": "1.0 - 2*g",
+    "C030_g_mm": 0.3,
+    "C030_web_mm": 0.4,
+    "default_design_g_mm": 0.2,
+    "default_design_web_mm": 0.6,
+    "required_min_web_mm": 1.2,
+    "response": "merge center register and each M3 hole with a 1.2 mm wide through-channel when the unmerged web is below 1.2 mm"
   }
 }

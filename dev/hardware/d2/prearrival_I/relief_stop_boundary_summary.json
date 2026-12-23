@@ -1,7 +1,7 @@
 {
   "status": "PROXY_ONLY_NOT_PRODUCTION",
   "poses": 74,
-  "pair_rows": 3182,
+  "pair_rows": 6068,
   "overlap_rows": 0,
   "review_gap_rows": 0,
   "minimum_gap_mm": 2.0,
@@ -9,7 +9,7 @@
     "q_thigh_rad": "-0.07",
     "q_knee_rad": "-1.22",
     "part_a": "carrier",
-    "part_b": "servo_crank",
+    "part_b": "long_link_left",
     "gap_mm": "2.000000",
     "overlap_volume_mm3": "0.000000",
     "status": "CLEAR_PROXY_ONLY"
@@ -17,9 +17,9 @@
   "thigh_base_area_mm2": 2637.3867914127836,
   "thigh_relief_area_mm2": 2590.471971467039,
   "input_sha256": {
-    "input": "f0d770a32460980f152a43dff22360cf4364d6eeac285d28b025f6bb51df67a0",
-    "sweep": "e08deec3fccf88843ab1c67623a97a780d8ea78a30b3d45700b785ea4c61f4b0",
-    "scad": "b6a6578fbcf6d00df43f4a6ca6c2dd7eb512dbe4398cb48f2a5409b203048af9",
+    "input": "669f9dd913a8eba714c5f59fb1e81a6dbea0267a6d9a156ccf6675db3c37f413",
+    "sweep": "ba66e40d27e54cf9742cad5b8f43b89f4c67cf5a9c59de472633ca6536f137e9",
+    "scad": "67dfe3b0a9f2ec523ef27a4c2b668c30128e23663826b504c0491d9d6dba8c83",
     "base_geometry": "6ec4ef759afa3097ff9e6ccc1b10405a9eb00663b8ccf4660ea3354e674f163b",
     "d2_model": "9c4f47214eada99ca0ccaa9f8ad959eb2f97e86f414b1cb3b044d02f943ce0ee",
     "pose_helper": "12d7875843a45c78a261b1564be50fb3e9bd9298935b770496b6c29a2c2e09e6",
@@ -42,6 +42,34 @@
     [
       "carrier",
       "knee_servo"
+    ],
+    [
+      "rocker_left",
+      "short_link_left"
+    ],
+    [
+      "rocker_right",
+      "short_link_right"
+    ],
+    [
+      "rocker_left",
+      "long_link_left"
+    ],
+    [
+      "rocker_right",
+      "long_link_right"
+    ],
+    [
+      "long_link_left",
+      "knee_crank_left"
+    ],
+    [
+      "long_link_right",
+      "knee_crank_right"
+    ],
+    [
+      "shin",
+      "thigh"
     ]
   ],
   "omitted": [
@@ -56,6 +84,81 @@
     "horn screws and shaft: only a cylindrical horn boss envelope is represented",
     "actual load bearing T/S supports and servo mounting",
     "stop contact geometry and stop mounting",
-    "strength of 12 mm crank and relief-cut thigh"
-  ]
+    "shaft/horn stand-off required by z=14 mm center planes",
+    "symmetric side-plate tie and pin bending at C, B, A, P and K",
+    "horn merge-channel notch concentration in crank/thigh"
+  ],
+  "paired_BC_candidate": {
+    "count": 2,
+    "each_thickness_mm": 5.0,
+    "axial_gap_each_side_mm": 2.0,
+    "crank_center_z_mm": 14.0,
+    "link_center_planes_z_mm": [
+      4.5,
+      23.5
+    ],
+    "individual_plane_offset_mm": 9.5,
+    "ideal_equal_force_resultant_eccentricity_mm": 0.0,
+    "load_split_assumption": "50/50 only for ideal symmetric geometry, paired rocker/long-link support, pin support and fit; measured split unknown"
+  },
+  "paired_KP_candidate": {
+    "count": 2,
+    "each_thickness_mm": 5.0,
+    "axial_gap_each_side_mm": 2.5,
+    "thigh_center_z_mm": 14.0,
+    "link_center_planes_z_mm": [
+      4.5,
+      23.5
+    ],
+    "individual_plane_offset_mm": 9.5,
+    "ideal_equal_force_resultant_eccentricity_mm": 0.0,
+    "paired_P_support_required": true,
+    "axial_stack_width_mm": 24.0
+  },
+  "axial_z_intervals_mm": {
+    "thigh": [
+      9.5,
+      18.5
+    ],
+    "servo_crank": [
+      9.0,
+      19.0
+    ],
+    "rocker_left": [
+      2.0,
+      7.0
+    ],
+    "rocker_right": [
+      21.0,
+      26.0
+    ],
+    "long_link_left": [
+      2.0,
+      7.0
+    ],
+    "long_link_right": [
+      21.0,
+      26.0
+    ],
+    "short_link_left": [
+      2.0,
+      7.0
+    ],
+    "short_link_right": [
+      21.0,
+      26.0
+    ],
+    "knee_crank_left": [
+      2.0,
+      7.0
+    ],
+    "knee_crank_right": [
+      21.0,
+      26.0
+    ],
+    "shin": [
+      11.5,
+      16.5
+    ]
+  }
 }

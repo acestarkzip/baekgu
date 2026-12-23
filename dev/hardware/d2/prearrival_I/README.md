@@ -1,58 +1,47 @@
-# D2 크랭크·허벅지 간격 수정 및 스토퍼 조건 — 예비 I
+# D2 대칭 링크 배치와 간섭 범위 — 예비 I
 
-**상태: 대리 형상 간격 개선. 실제 조립·출력 발주 불가.** 이 기록은 사용자가 제공한 관절 부호와 작업 범위를 반영한다. 허벅지 +는 발이 뒤로, 무릎 -는 더 굽힘이며 D2 linkage CSV와 동일한 각도 정의다. 기준 자세는 허벅지 +0.35 rad, 무릎 -0.52 rad다. 사용자가 지정한 실물 기계 설계 작업 범위는 허벅지 -0.05…+0.70 rad, 무릎 -1.20…-0.30 rad다. 기존 simulation 모델의 넓은 수학적 계산 범위와 구분한다.
+**상태: 간섭 프록시 후보. 실물 조립·출력 발주 승인이 아니다.** 허벅지 +는 발이 뒤로, 무릎 -는 더 굽힘이며 D2 linkage CSV와 같은 부호다. 설계 자세는 +0.35 / -0.52 rad다. 작업 범위는 허벅지 -0.05…+0.70, 무릎 -1.20…-0.30 rad다.
 
-**후속 강도 검토:** 정지 토크 2.94 N·m의 단순 솔리드 보 사례에서 크랭크와 허벅지 모두 사용자 요청 안전율 2를 입증하지 못했다. 해당 하중 가정·수치·누락은 [`../prearrival_J/README.md`](../prearrival_J/README.md)를 따른다. 간격 개선은 강도 합격이 아니다.
+## 대칭 축 배치
 
-## 수정한 형상
+9 mm 허벅지와 10 mm S-C 크랭크를 각각 중심 z=14 mm로 두고, B-C 짧은 링크·rocker·A-P 링크·K-P 크랭크를 z=2…7 mm와 21…26 mm에 한 장씩 배치했다. 두 외측 면의 중앙면은 중앙 부재에서 각각 ±9.5 mm다. B-C 링크는 크랭크와 2 mm 간격을, K-P 크랭크는 허벅지와 2.5 mm 간격을 둔다. 이상적으로 하중이 좌우 50/50이면 두 링크 합력면 편심은 0 mm다.
 
-- 이전 H 후보에서 S-C 크랭크와 허벅지의 대리 형상 최소 간격은 0.975422 mm였고, 304자세 중 20자세가 2 mm 기준에 못 미쳤다.
-- S-C 크랭크의 **목 부분 폭을 18 mm에서 12 mm**로 줄인다. 혼을 고정하는 원형 보스는 더 좁히지 않고 예비 외경 19.95 mm와 혼 맞춤 여유 0.20 mm/측을 반영한 Ø20.35 mm 외형으로 모델링한다. 허벅지 T 보스에도 같은 원형 대리 형상을 반영한다. 혼 시험편 결과가 아직 없으므로 0.20 mm는 미확정 입력이다.
-- 허벅지에는 회전하는 동안 S축 혼 보스가 지나는 영역을 피하도록 **고정된 여유 절개부**를 만든다. 설계 작업 범위의 양쪽에 0.05 rad를 더한 허벅지 -0.10…+0.75 rad에서 S 보스가 지나가는 연속 원호에 대해, 보스 외형과 2.5 mm 여유를 합친 영역을 허벅지에서 뺀다. 각 자세마다 허벅지 형상을 따로 깎지 않는다.
-- `../prearrival_G/parametric_d2_single_leg.scad`의 `thigh()`와 `servo_crank()`에도 해당 후보를 반영했다. SCAD의 원호는 세분화된 선분과 원으로 생성하며 근사 오차를 위해 반경에 0.02 mm를 추가한다. 혼·몸체 맞춤 여유는 독립 변수이며 Gauge_0 확인과 기존 부품 치수 게이트가 통과되기 전 출력용 부품 내보내기는 막혀 있다.
+이 대칭 후보는 중앙 crank/thigh를 이전 K 후보보다 케이스 끝에서 각각 8 mm / 7.5 mm 더 멀리 놓는다. 실제 servo horn·축 길이, shoulder 받침과 연결부는 아직 없다. 대칭 link만으로는 하중 분담이 고정되지 않으므로 핀 지지와 실제 강도 검토는 [`../prearrival_K/README.md`](../prearrival_K/README.md)를 본다.
 
-- 후속 K 예비 강도 검토에서 S-C 크랭크는 5→**8 mm**, 허벅지는 5→**9 mm**로 늘렸다. 크랭크 폭 12 mm는 유지하고, S-C 크랭크·짧은 링크는 100% 인필/6벽, 허벅지는 40% 이상으로 입력했다. 편심 포함 응력은 [`../prearrival_K/README.md`](../prearrival_K/README.md)에 있다.
-- 강화 plate를 반영한 축방향 재배치 뒤 thigh는 z=2…11 mm, S-C crank는 z=2…10 mm가 됐다. 인접 rocker·링크·K-P crank·shin 구간도 이동했다. 이 조정 뒤에 최신 304/74자세 검사를 재생성했다.
+허벅지 S 보스의 회전 여유 절개는 -0.10…+0.75 rad를 포괄하는 고정 형상이다. 171개 표본에서 horn 보스 대리형상과 최소 2.5 mm 간격을 확인했다. 실제 혼, 축, 나사, 베어링의 상세 형상은 아직 포함하지 않았다.
 
-크랭크가 좁아지고 허벅지에 절개가 생기므로 강성, 파손, 층 방향, 실제 혼의 볼트 체결 및 서보 하우징과의 간섭은 별도 검증해야 한다. 여기에 포함한 원형 보스 외형은 **실제 혼·나사·샤프트 전체 형상과 같다고 확인된 것이 아니다.**
+## C030 혼 결합부와 1.2 mm 채널
 
-## 재현 가능한 샘플 검사
+사용자가 보고한 Bambu A1 / PLA+ C030 시험에서 중앙 레지스터와 M3 구멍 사이가 갈라졌다. 허용 반경 여유 `g=0.30 mm`에서 웹은 `1.0 - 2g = 0.40 mm`다. 기본 `g=0.20 mm`도 0.60 mm뿐이다. SCAD에서 웹이 1.2 mm 미만이면 중앙 레지스터와 각 M3 구멍을 1.2 mm 폭 관통 채널로 합친다. 이 규칙은 허벅지와 servo crank에 적용했다. 채널은 약한 한 줄 웹을 없애지만 혼 접촉면과 국부 응력을 바꾸므로 실물 재시험이 필요하다.
 
-`relief_candidate_input.json`에 모든 배치·형상·범위·가정을 기록한다. `run_relief_sweep.py`는 H의 기하 함수와 D2 linkage 모델을 사용한다. 압출 대리 솔리드의 거리 및 교차 부피를 구하며, 입력과 사용한 스크립트의 SHA-256을 각 summary에 기록한다. 이전 형상과 비교한 `relief_comparison.json`은 세 CSV에서 `summarize_relief.py`로 생성한다.
+## 다시 생성한 프록시 스윕
 
-| 범위·대리 형상 | 자세 | 비교 행 | 2 mm 미만 행 | S-C 크랭크 ↔ 허벅지 최소 간격 |
-|---|---:|---:|---:|---:|
-| 이전 H, 작업 범위 | 304 | 13,072 | 20 | 0.975422 mm |
-| 수정 I, 5 mm 두께의 이전 작업 범위 | 304 | 13,072 | 0 | 2.674355 mm |
-| 8 mm 보강 및 축 배치 변경 K, 작업 범위 | 304 | 13,072 | 0 | 2.000000 mm |
-| 수정 I, 5 mm 두께의 이전 스토퍼 경계 | 74 | 3,182 | 0 | 2.412155 mm |
-| 8 mm 보강 및 축 배치 변경 K, 스토퍼 경계 | 74 | 3,182 | 0 | 2.000000 mm |
+| 검사 | 관절 자세 | 비교 pair | overlap | 2 mm 미만 | 최소 간격 |
+|---|---:|---:|---:|---:|---:|
+| 작업 범위, 0.05 rad 격자 | 304 | 24,928 | 0 | 0 | 2.000 mm |
+| provisional stop 경계 | 74 | 6,068 | 0 | 0 | 2.000 mm |
 
-최신 K 작업 범위 최소 간격 자세는 허벅지 -0.05 / 무릎 -1.20 rad에서 carrier–S-C crank 2.000 mm다. 최신 스토퍼 경계의 최소 자세는 허벅지 -0.07 / 무릎 -1.22 rad에서 같은 pair 2.000 mm다. 두 서보와 자신의 칼라는 의도된 체결 접촉이라 검사 쌍에서 제외했다. 완전한 파일은 `relief_candidate_sweep.csv`, `relief_stop_boundary_sweep.csv`다.
+임시 stop 경계는 작업 범위 바깥 0.02 rad인 허벅지 -0.07 / +0.72, 무릎 -1.22 / -0.28 rad다. 최소 proxy gap은 허벅지 -0.07 / 무릎 -1.22 rad의 carrier–왼쪽 A-P link에서 2.000 mm다.
 
-위 전후 비교에서 기존 H 형상은 T/S의 원형 혼 보스를 포함하지 않았고, 수정 I은 두 보스 대리 형상도 추가했다. 따라서 단순한 동일 형상의 치수 변경만 비교한 값은 아니다. 보스를 생략했던 기존 값은 실제 결합부 간격을 과대평가했을 수 있다. 최신 K 8 mm proxy는 pin/bearing/clevis, horn·shaft, 케이블, 실제 body 및 stop 형상을 여전히 제외하며 연속 구간을 증명하지 않는다.
+비교에서 제외한 9쌍은 carrier–servo 두 쌍과 의도된 pin 접합 일곱 쌍이다: 좌우 rocker–B-C, rocker–A-P, A-P–K-P 및 thigh–shin. 해당 접합부는 핀 구멍이나 베어링을 만든 것이 아니며 접촉 형상과 체결 간격을 확인하지 않았다. 계산은 기록된 2D 단면을 축 방향 구간으로 압출한 프록시이고, 실제 servo·horn·shaft, 핀·베어링, shoulder/chassis, 배선, 스토퍼 솔리드, 공차와 변형은 제외한다. 격자 표본은 연속 동작 전체를 증명하지 않는다.
 
-`check_relief_geometry.py`는 절개 원호 내 171개 허벅지 각도에서 원형 S 보스와 허벅지의 간격을 확인하고, 기준 자세의 혼 결합 구멍이 외형에 남아 있는지 및 다섯 자세의 일부 대리 형상 쌍을 별도 OCC 3D 압출과 비교한다. 이것은 연속 범위 전체 조립의 안전성을 보증하지 않는다. `parametric_d2_single_leg.scad`는 임시 가상 핀·체결값으로 별도 임시 위치에 렌더링해 닫힌 메시가 생성되는지만 확인했다. 가상값은 실물 치수나 맞춤 시험 결과가 아니다.
+두께·구간·외곽·제외 쌍·재현 스크립트는 [`relief_candidate_input.json`](relief_candidate_input.json)에 기록하고, 전체 pair 행과 출처 해시는 아래 summary/CSV에 남긴다.
 
-예시 실행:
-
-```bash
-PYTHONPATH=/usr/lib/freecad/lib python3 dev/hardware/d2/prearrival_I/run_relief_sweep.py
-PYTHONPATH=/usr/lib/freecad/lib python3 dev/hardware/d2/prearrival_I/run_relief_sweep.py --stop-boundary
-PYTHONPATH=/usr/lib/freecad/lib python3 dev/hardware/d2/prearrival_I/check_relief_geometry.py
-python3 dev/hardware/d2/prearrival_I/summarize_relief.py
-python3 dev/hardware/d2/prearrival_I/stop_servo_coupling.py
-PYTHONPATH=/usr/lib/freecad-python3/lib python3 dev/hardware/d2/prearrival_K/calculate_reinforced_candidate.py
-```
+- [`relief_candidate_summary.json`](relief_candidate_summary.json) / [`relief_candidate_sweep.csv`](relief_candidate_sweep.csv)
+- [`relief_stop_boundary_summary.json`](relief_stop_boundary_summary.json) / [`relief_stop_boundary_sweep.csv`](relief_stop_boundary_sweep.csv)
 
 ## 스토퍼와 제어 범위
 
-- 기계식 스토퍼는 작업 범위 바로 바깥에 두는 방향이다. 검토용 첫 후보는 양쪽에 0.02 rad를 더한 허벅지 **-0.07 / +0.72 rad**, 무릎 **-1.22 / -0.28 rad**다. 이는 치수 공차·관성·변형·서보 정지 오차가 확인되지 않은 **임시 표본 위치**다. 스토퍼 실제 형상·접촉면·체결·하중 경로는 아직 설계되지 않았고, 확정치가 아니다.
-- 허벅지 스토퍼는 shoulder와 thigh 사이, 무릎 스토퍼는 thigh와 shin 사이의 **상대각**을 제한하는 구조를 검토한다. 접촉 하중이 작은 기어·혼으로만 전달되지 않도록 지지 구조와 실제 운동을 검증해야 한다.
-- 사용자가 정책 출력과 소프트웨어 및 서보 레지스터로 작업 범위를 제한할 계획임을 기록한다. 이 PR은 실제 정책 클리핑, 제어기, 레지스터 또는 기계식 스토퍼를 적용하지 않았다.
-- S 서보의 D2 motor angle은 `m(q_thigh, q_knee)`다. `stop_servo_coupling.py`의 모델 예시에서 같은 S 모터각(기준 자세 대비 약 -0.6381 rad)은 허벅지 +0.35 rad에서 무릎 -1.20 rad이지만 허벅지 +0.70 rad에서는 약 -1.4396 rad에 해당한다. **고정된 S 서보 레지스터 한 쌍만으로 허벅지 각도와 무관하게 무릎 상대각의 직사각 범위를 정확히 강제할 수 없다.** 이 숫자는 링크 모델의 예시이고 실제 서보 절대 엔코더·레지스터 값이 아니다.
-- 각 관절 목표를 관절 좌표에서 제한하고, D2의 연동 변환과 실물 피드백·설치 방향·영점·허용 회전 범위를 함께 검증해야 한다. 정책 출력 제한만으로 지연, 관성 또는 외력에 따른 실제 관절각 이탈을 증명할 수는 없다.
+기계 스토퍼 후보 위치는 작업 범위보다 0.02 rad 바깥이다. 형상, 접촉면, 체결부, 하중 경로는 미설계다. 사용자는 관절 좌표 소프트웨어 제한을 먼저 적용하고 서보 레지스터를 더 넓은 마지막 안전망으로 사용할 계획이다. 이 PR은 실제 정책 클리핑, 컨트롤러, 레지스터 또는 스토퍼를 적용하거나 검증하지 않았다. S 서보의 각도는 `m(q_thigh,q_knee)`로 연동되므로 고정 서보 레지스터 구간 하나가 지정한 직사각 관절 범위를 전부 표현하지 않는다.
 
-## 발주 전에 남은 항목
+## 재현
 
-서보 실측과 시험편 결과, 축 방향 베어링·핀·스페이서·혼·나사, 2개 서보의 하중 지지와 기존 shoulder 체결, 실제 스토퍼와 배선, 본체를 포함해 전체 3D·강도·실물 무전원 검증이 필요하다. 기계식 스토퍼의 예비 경계에서 수행한 검사는 스토퍼 솔리드나 체결부를 포함하지 않는다. 실물 부품 치수와 강도가 정해지기 전에는 위 예비 형상을 최종 출력물로 주문하지 않는다.
+```bash
+PYTHONPATH=/usr/lib/freecad-python3/lib python3 dev/hardware/d2/prearrival_I/run_relief_sweep.py
+PYTHONPATH=/usr/lib/freecad-python3/lib python3 dev/hardware/d2/prearrival_I/run_relief_sweep.py --stop-boundary
+PYTHONPATH=/usr/lib/freecad-python3/lib python3 dev/hardware/d2/prearrival_I/check_relief_geometry.py
+PYTHONPATH=/usr/lib/freecad-python3/lib python3 dev/hardware/d2/prearrival_K/calculate_reinforced_candidate.py
+python3 dev/hardware/d2/prearrival_K/check_candidate_outputs.py
+```
+
+간섭 결과와 2.94 N·m 강도·질량 스크리닝은 K 기록에서 함께 확인한다. 실제 핀·베어링 치수, shoulder 받침, stop 솔리드와 하네스를 설계한 뒤 최종 전체 조립으로 다시 검사한다.

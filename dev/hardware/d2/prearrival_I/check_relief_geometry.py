@@ -36,11 +36,12 @@ def main():
     assert all(abs(f.common(h).Area-h.Area)<1e-5 for h in holes), 'relief affects horn holes'
     for th,kn in [(-.05,-1.2),(0.,-1.2),(.35,-.52),(.70,-.30),(-.07,-1.22)]:
         g=run.moving(cfg,run.poses(x,th,kn),th,thigh)
-        for a,b in [('servo_crank','thigh'),('rocker','thigh'),('long_link','short_link')]:
+        for a,b in [('servo_crank','thigh'),('short_link_left','short_link_right'),
+                    ('knee_crank_left','thigh'),('rocker_left','rocker_right')]:
             distance,volume=run.old.compare(g[a],g[b]);x3,y3=solid(g[a]),solid(g[b])
             assert abs(distance-x3.distToShape(y3)[0])<1e-6,(th,kn,a,b)
             assert abs(volume-x3.common(y3).Volume)<1e-5,(th,kn,a,b)
-    print('OCC 3D comparison passed; 171 boss samples min gap',round(min(gaps),6),'mm; horn-hole footprint intact')
+    print('OCC 3D comparison passed; 171 boss samples min gap',round(min(gaps),6),'mm; paired axial envelopes and horn-hole footprint intact')
 
 
 if __name__=='__main__':main()

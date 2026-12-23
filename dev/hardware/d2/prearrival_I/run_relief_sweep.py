@@ -72,7 +72,19 @@ def prepare_thigh(cfg):
 
 
 def moving(cfg, p, q, thigh_local):
-    parts=old.moving_geometry(cfg,p)
+    # Ask the legacy 2D builder for each planar shape, then place the rocker,
+    # B-C link, A-P link and K-P crank in symmetric side planes. The central
+    # thigh, shin and 10 mm S-C crank stay between the two linkage layers.
+    helper_cfg=dict(cfg)
+    helper_cfg['z_intervals_mm']=dict(cfg['z_intervals_mm'])
+    paired=('rocker','long_link','short_link','knee_crank')
+    for name in paired:
+        helper_cfg['z_intervals_mm'][name]=cfg['z_intervals_mm'][name+'_left']
+    parts=old.moving_geometry(helper_cfg,p)
+    for name in paired:
+        shape=parts.pop(name)[0]
+        parts[name+'_left']=(shape,cfg['z_intervals_mm'][name+'_left'])
+        parts[name+'_right']=(shape.copy(),cfg['z_intervals_mm'][name+'_right'])
     thigh=thigh_local.copy();thigh.rotate(App.Vector(0,0,0),App.Vector(0,0,1),math.degrees(q))
     parts['thigh']=(thigh,cfg['z_intervals_mm']['thigh'])
     r=cfg['thigh_relief']; boss=r['servo_horn_outer_diameter_mm']/2+r['horn_fit_clearance_per_side_mm']
@@ -141,6 +153,9 @@ def main():
             'input_sha256':{n:hashlib.sha256(p.read_bytes()).hexdigest() for n,p in files.items()},
             'freecad_version':App.Version(),'numpy_version':np.__version__,
             'excluded_pairs':cfg['excluded_pairs'],'omitted':cfg['omitted']}
+    report['paired_BC_candidate']=cfg['paired_short_link_design']
+    report['paired_KP_candidate']=cfg['paired_knee_crank_design']
+    report['axial_z_intervals_mm']=cfg['z_intervals_mm']
     (HERE/f'{prefix}_summary.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2))
 

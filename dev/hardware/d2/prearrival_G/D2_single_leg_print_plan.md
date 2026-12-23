@@ -103,17 +103,19 @@ The SCAD is a parametric starting point, not a substitute for physical fit or st
 
 추가 요청 범위 +0.10…+0.70 rad 및 knee -0.52…-0.85 rad의 평면 링크 연결 샘플은 `d2_extended_kinematics_010_070.csv`를 참고합니다. 이는 **3D 간섭 검사가 아닙니다.** 두 서보 받침, 실제 케이블·핀·베어링, 축 방향 위치와 몸체가 완성된 뒤 같은 범위를 다시 검사해야 합니다.
 
+현재 대칭 D2 배치 후보는 요청한 더 넓은 범위에서 304자세 / 24,928개 포함 proxy pair를 검사했고, 0 overlap·0 pair below 2 mm·최소 2.000 mm를 기록했다. provisional stop 경계 74자세 / 6,068개 pair도 0 overlap·0 below 2 mm였다. 의도된 pin 접합 7쌍과 servo/collar 중첩 2쌍은 제외했다. 이 결과는 carrier, servo shaft/horn, pin/bearing, cable, physical stop 및 Yertle shoulder를 포함하지 않는다. 최신 배치와 빠진 형상은 [`../prearrival_I/README.md`](../prearrival_I/README.md)에, 강도·질량 가정은 [`../prearrival_K/README.md`](../prearrival_K/README.md)에 기록했다.
+
 ## 질량 및 출력 견적
 
-`LF_D2_part_mass_estimate.csv` is the historical six-plate baseline. The S-C crank and B-C short-link candidates use 100% infill/6 walls; the 9 mm thigh candidate uses 40% minimum infill/3 walls. Their recalculated six-plate estimate is **38.03–38.84 g at exactly 40% thigh infill** in [`../prearrival_K/updated_mass_estimate.csv`](../prearrival_K/updated_mass_estimate.csv), excluding clevises, pins, bearings, servo hardware and the foot pad. The old **1.5–3.0 hour** print-time estimate is no longer valid; run the selected slicer after geometry is finalized. The separate 24×18×3 mm foot pad placeholder remains excluded because final elastomer and compressed thickness are unknown.
+`LF_D2_part_mass_estimate.csv` is the historical single-link baseline. The current symmetric candidate has two 5 mm B-C links and two 5 mm K-P cranks, paired rocker and A-P links, one 10 mm S-C crank, and a 9 mm thigh. Its seven-row plate-set estimate is **57.95–59.23 g at exactly 40% thigh infill** in [`../prearrival_K/updated_mass_estimate.csv`](../prearrival_K/updated_mass_estimate.csv). The thigh estimate is 15.03 g at exactly 40%; this supersedes the earlier conflicting 15.05 g and 13.64 g values. Pins, bearings, servo hardware, final shoulder support and foot pad are excluded. The old **1.5–3.0 hour** print-time estimate is no longer valid; run the selected slicer after the geometry and pin stack are finalized.
 
-The reinforced candidate uses 100% infill/6 walls for the 8 mm S-C crank and B-C short link, and 40% minimum infill/3 walls for the 9 mm thigh. Its volume/effective-density estimate and assumptions are in `prearrival_K/README.md`; these are not Bambu Studio output. The carrier and caps remain excluded, so this is not a whole-leg quote.
+The current strength and mass candidate uses 100% infill/6 walls for the 10 mm S-C crank, the paired 5 mm B-C links and paired 5 mm K-P cranks; the 9 mm thigh uses 40% minimum infill/3 walls. Paired A-P links and rocker masses retain 15–20% proxy estimates. These are not Bambu Studio output. The carrier, shaft supports and caps remain excluded, so this is not a whole-leg quote.
 
 Servo mass is entered separately: two shoulder-mounted C018 motors = **110 g nominal**, excluding any kit item not yet weighed. The body-mounted shoulder DOF servo is another 55 g, owned by `base_link`, and is excluded from the detachable leg subtotal. Original Yertle shoulder reference estimate 23.31 g is not a D2 carrier estimate. D2 closed-chain crank and rod masses do not yet have a defensible single URDF owner; keep them separate until the simulator maps them or documents a lumped approximation.
 
 ## 출력 방향 및 분할
 
-Six plate-like components (thigh, shin, S-C crank, K-P crank, A-P link, B-C link) print with their broad flat faces on the bed, holes vertical. This is supportless in the current plate geometry. The horn seat and counterbore face upward; export each part separately. Use the same printer/material/profile as the fit coupons. No carrier or cable tunnel is in this set yet, so no supportless claim is made for those parts.
+Plate-like components print with their broad flat faces on the bed, holes vertical, so the link faces lie in the XY layer plane. Paired modules are assembly previews; print the individual link plates in the listed quantities. The horn seat and counterbore face upward. Use the same printer/material/profile as the fit coupons. The C030 horn-web failure is addressed by 1.2 mm merged channels in the SCAD candidate, but those channels have not been reprinted and tested. No carrier or cable tunnel is in this set, and the central z=14 mm moving plane still needs measured shaft/shoulder support.
 
 ## 조립 hardware — provisional
 

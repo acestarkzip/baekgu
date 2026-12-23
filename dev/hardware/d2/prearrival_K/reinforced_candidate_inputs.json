@@ -1,6 +1,11 @@
 {
   "status": "SCREENING_ONLY_NOT_RELEASED",
-  "units": {"length": "mm", "force": "N", "stress": "MPa", "moment": "N mm"},
+  "units": {
+    "length": "mm",
+    "force": "N",
+    "stress": "MPa",
+    "moment": "N mm"
+  },
   "material": {
     "name": "PLA+ (supplier/product unverified)",
     "reference_strength_MPa": 20.0,
@@ -16,7 +21,7 @@
   },
   "updated_parts": {
     "servo_crank": {
-      "thickness_mm": 8.0,
+      "thickness_mm": 10.0,
       "neck_width_mm": 12.0,
       "infill_percent": 100,
       "perimeters": 6,
@@ -26,6 +31,8 @@
     },
     "short_link": {
       "thickness_mm": 5.0,
+      "quantity": 2,
+      "axial_pair_offset_mm": 9.5,
       "neck_width_mm": 12.0,
       "infill_percent": 100,
       "perimeters": 6,
@@ -43,16 +50,55 @@
       "wall_line_width_mm": 0.4,
       "mass_source_row": "LF_thigh_plate",
       "mass_source_volume_at_5mm_mm3": 11890.4
+    },
+    "knee_crank": {
+      "thickness_mm": 5.0,
+      "quantity": 2,
+      "infill_percent": 100,
+      "perimeters": 6,
+      "mass_source_volume_mm3": 2435.1,
+      "mass_source_row": "LF_knee_crank_KP"
+    },
+    "long_link": {
+      "thickness_mm": 5.0,
+      "quantity": 2,
+      "infill_percent": [
+        15,
+        20
+      ],
+      "mass_source_volume_mm3": 8080.3,
+      "mass_source_row": "LF_long_link_AP"
     }
   },
   "axial_planes_from_relief_candidate_input": {
-    "crank_center_z_mm": 6.0,
-    "short_link_center_z_mm": 22.5,
-    "thigh_center_z_mm": 6.5,
-    "knee_crank_center_z_mm": 29.5,
-    "crank_to_short_link_eccentricity_mm": 16.5,
-    "thigh_to_knee_crank_eccentricity_mm": 23.0,
-    "definition": "absolute difference between linked members' axial midplanes, not pin diameter or clearance"
+    "crank_center_z_mm": 14.0,
+    "short_link_left_center_z_mm": 4.5,
+    "short_link_right_center_z_mm": 23.5,
+    "short_link_pair_resultant_center_z_mm": 14.0,
+    "short_link_individual_plane_offset_mm": 9.5,
+    "thigh_center_z_mm": 14.0,
+    "knee_crank_left_center_z_mm": 4.5,
+    "knee_crank_right_center_z_mm": 23.5,
+    "knee_crank_pair_resultant_center_z_mm": 14.0,
+    "knee_crank_individual_plane_offset_mm": 9.5,
+    "crank_to_short_link_eccentricity_mm": 0.0,
+    "thigh_to_knee_crank_eccentricity_mm": 0.0,
+    "definition": "Both pair values are ideal equal-load resultant-center offsets; each individual outer plate plane is 9.5 mm from its central member."
+  },
+  "paired_load_assumption": {
+    "nominal_force_share_per_BC_link": 0.5,
+    "force_share_status": "IDEAL_SYMMETRIC_ASSUMPTION_NOT_MEASURED",
+    "residual_eccentricity_formula": "9.5 mm * abs(F_left-F_right)/(F_left+F_right)",
+    "B_support": "paired links require a centered through-pin and symmetric rocker support; actual pin bending and support load split are not captured"
+  },
+  "k_point_pair_option": {
+    "status": "FEASIBILITY_ONLY_NOT_INCLUDED_IN_CURRENT_304_SWEEP_OR_BASE_MASS_TOTAL",
+    "two_knee_cranks_each_thickness_mm": 5.0,
+    "axial_gap_to_thigh_each_side_mm": 2.0,
+    "plane_offset_from_thigh_center_mm": 9.0,
+    "ideal_resultant_eccentricity_mm": 0.0,
+    "required_stack_width_mm": 23.0,
+    "mating_support_requirement": "paired K-P plates with a centered K pin and a compatible paired P joint/long-link support"
   },
   "clevis_candidate": {
     "principle": "symmetric double-shear pin support with the pin resultant centered on the supported member midplane",
@@ -63,7 +109,8 @@
     "ear_thickness_mm": null,
     "clevis_gap_mm": null,
     "fit_clearance_mm": null,
-    "reason_unset": "joint pin, bearing and mating part measurements are not locked"
+    "reason_unset": "joint pin, bearing and mating part measurements are not locked",
+    "symmetric_pair_geometry": "Two side plates at +/-9.5 mm about the central part; C-side gaps 2.0 mm, K-side gaps 2.5 mm. Support bosses and pins remain unmodelled."
   },
   "model_assumptions": [
     "S-C crank force is along B-C in each of 304 D2 pose samples; force magnitude balances one 2.94 N m S torque",
@@ -83,5 +130,14 @@
     "eccentricity_design_table.csv",
     "updated_mass_estimate.csv",
     "reinforced_candidate_summary.json"
-  ]
+  ],
+  "knee_pair_option": {
+    "status": "INCLUDED_AS_SYMMETRIC_CANDIDATE_IN_SWEEP_AND_MASS",
+    "two_knee_cranks_each_thickness_mm": 5.0,
+    "axial_gap_to_thigh_each_side_mm": 2.5,
+    "plane_offset_from_thigh_center_mm": 9.5,
+    "ideal_resultant_eccentricity_mm": 0.0,
+    "required_stack_width_mm": 24.0,
+    "mating_support_requirement": "paired K-P plates with a centered K pin and paired P-side long-link support"
+  }
 }

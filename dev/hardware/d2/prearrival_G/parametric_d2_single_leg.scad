@@ -24,7 +24,10 @@ knee_stop_max_rad=knee_max_rad+stop_margin_rad;
 plate_t=5; plate_w=18; link_w=12; edge_margin=5;
 // Preliminary strength revision. Axial stacks, clevises and pivots remain open.
 THIGH_PLATE_T_MM=9.0;
-SERVO_CRANK_T_MM=8.0;
+SERVO_CRANK_T_MM=10.0;
+SHORT_LINK_T_MM=5.0;
+KNEE_CRANK_T_MM=5.0;
+PAIR_AXIAL_CLEARANCE_MM=2.0; // candidate axial gap; pin stack still unmodelled
 cable_d=4; cable_clearance=1.5; pad_t=3;
 shin_axis_to_pad_back=shin_to_contact_mm-pad_t;
 // Separate fit controls. HORN comes from coupon C010/C020/C030;
@@ -47,11 +50,15 @@ shaft_pilot_d=5.9; horn_pcd=14; horn_bolt_count=4; horn_bolt_d=3;
 horn_outer_d=19.95; horn_flange_t=2.5; horn_center_register_d=9.0;
 horn_hole_xy=4.9497474683; // PCD14 square rotated 45 degrees, from accepted v0.3 coupon
 horn_seat_axial_gap=0.15;
+HORN_MIN_LIGAMENT_MM=1.2;
+HORN_MERGE_CHANNEL_WIDTH_MM=1.2;
+HORN_PREMERGE_WEB_MM=horn_pcd/2-(horn_center_register_d/2+HORN_FIT_CLEARANCE_MM)
+  -(horn_bolt_d/2+HORN_FIT_CLEARANCE_MM);
 axis_pin_d=0; mount_bolt_d=0; cable_exit_w=0; cable_exit_h=0; // structural/layout gates remain unset
 rocker_t_bore_d=0; // coaxial T bearing/bushing interface is not yet defined
 axis_gauge_boss_d=20; axis_gauge_web_w=12; shaft_pilot_clearance=HORN_FIT_CLEARANCE_MM;
 show_servo_case_envelopes=false; // preview only; case orientation still needs the full 3D layout
-PART="preview"; // preview, shoulder_axis_gauge, thigh, servo_crank, shin, knee_crank, rocker, long_link, short_link, foot
+PART="preview"; // preview, shoulder_axis_gauge, thigh, servo_crank, shin, knee_crank[_pair], rocker[_pair], long_link[_pair], short_link[_pair], foot
 if(PART!="preview") {
  assert(HORN_FIT_CLEARANCE_MM>=0 && HORN_FIT_CLEARANCE_MM<=0.5,"Use a fit value represented by coupon C010/C020/C030");
  assert(body_pocket_l_mm>0 && body_pocket_w_mm>0 && body_pocket_h_mm>0,"Invalid body pocket clearance adjustment");
@@ -59,6 +66,8 @@ if(PART!="preview") {
  assert(SERVO_AXIS_FROM_CASE_END_MM>0 && SERVO_AXIS_FROM_CASE_END_MM<BODY_POCKET_REF_L_MM,"Check output-axis end datum");
  assert(C018_CASE_L_MM>0 && C018_CASE_W_MM>0 && C018_CASE_H_MM>0,"C018 nominal case reference dimensions");
  assert(shaft_pilot_d>0 && horn_pcd>0 && horn_bolt_count>=1 && horn_bolt_d>0,"Check C018 output/horn reference interface");
+ assert(HORN_MERGE_CHANNEL_WIDTH_MM>=HORN_MIN_LIGAMENT_MM,
+        "Merged horn-register channels must be at least 1.2 mm wide");
  assert(axis_pin_d>0 && mount_bolt_d>0,"Set structural joint pin and fastener design");
  assert(cable_exit_w>0 && cable_exit_h>0,"Measure cable and connector envelope");
  assert(pad_t>0 && pad_t<shin_to_contact_mm,"Set actual pad thickness");
@@ -100,6 +109,16 @@ module servo_horn_link(p,q,w=link_w,t=plate_t) difference() {
  for(sx=[-1,1],sy=[-1,1])
    translate([p[0]+sx*horn_hole_xy,p[1]+sy*horn_hole_xy,0])
      cylinder(d=horn_bolt_d+2*HORN_FIT_CLEARANCE_MM,h=t+2,center=true);
+ // C030 printed a 0.4 mm web. If the center-register/M3 ligament is below
+ // 1.2 mm, merge each hole pair through a 1.2 mm channel instead of leaving
+ // a one-line PLA+ bridge.
+ if(HORN_PREMERGE_WEB_MM<HORN_MIN_LIGAMENT_MM)
+  for(sx=[-1,1],sy=[-1,1]) hull() {
+   translate([p[0],p[1],0])
+     cylinder(d=HORN_MERGE_CHANNEL_WIDTH_MM,h=t+2,center=true);
+   translate([p[0]+sx*horn_hole_xy,p[1]+sy*horn_hole_xy,0])
+     cylinder(d=HORN_MERGE_CHANNEL_WIDTH_MM,h=t+2,center=true);
+  }
  translate([q[0],q[1],0]) cylinder(d=axis_pin_d,h=t+2,center=true);
 }
 // Neck and relief are preliminary. Retain the complete horn-boss envelope;
@@ -135,6 +154,12 @@ module shoulder_axis_gauge() difference() {
    cylinder(d=shaft_pilot_d+2*shaft_pilot_clearance,h=plate_t+2,center=true);
 }
 module knee_crank() linkpart(K,P);
+KNEE_CRANK_PAIR_GAP_MM=2.5;
+KNEE_CRANK_PAIR_OFFSET_MM=THIGH_PLATE_T_MM/2+KNEE_CRANK_PAIR_GAP_MM+KNEE_CRANK_T_MM/2;
+module knee_crank_pair() {
+ translate([0,0,-KNEE_CRANK_PAIR_OFFSET_MM]) knee_crank();
+ translate([0,0, KNEE_CRANK_PAIR_OFFSET_MM]) knee_crank();
+}
 // A-T-B is a single rigid, independently rotating rocker in the D2 model.
 // Placeholder outer envelope only: T bearing and axial offsets are unverified.
 module rocker() difference() {
@@ -144,6 +169,20 @@ module rocker() difference() {
 }
 module long_link() linkpart(A,P);
 module short_link() linkpart(B,C);
+SHORT_LINK_PAIR_OFFSET_MM=SERVO_CRANK_T_MM/2+PAIR_AXIAL_CLEARANCE_MM+SHORT_LINK_T_MM/2;
+OUTER_LINK_PLANE_OFFSET_MM=SHORT_LINK_PAIR_OFFSET_MM;
+module rocker_pair() {
+ translate([0,0,-OUTER_LINK_PLANE_OFFSET_MM]) rocker();
+ translate([0,0, OUTER_LINK_PLANE_OFFSET_MM]) rocker();
+}
+module long_link_pair() {
+ translate([0,0,-OUTER_LINK_PLANE_OFFSET_MM]) long_link();
+ translate([0,0, OUTER_LINK_PLANE_OFFSET_MM]) long_link();
+}
+module short_link_pair() {
+ translate([0,0,-OUTER_LINK_PLANE_OFFSET_MM]) short_link();
+ translate([0,0, OUTER_LINK_PLANE_OFFSET_MM]) short_link();
+}
 module foot() cube([24,18,plate_t],center=true);
 if(PART=="preview") {
  if(show_servo_case_envelopes) {
@@ -153,6 +192,8 @@ if(PART=="preview") {
  // Axial stacks, actual bearings, stops and remaining mechanisms are absent.
  color("silver") { thigh(); bar(K,FOOT,plate_w); }
  color("yellow") servo_crank();
+ color("limegreen") short_link_pair();
+ color("orange") { rocker_pair(); long_link_pair(); knee_crank_pair(); }
  color("limegreen") for(p=[T,S,K,P,A,B,C]) translate([p[0],p[1],0]) cylinder(d=5,h=plate_t+1,center=true);
  // Both actuator axes are shoulder-fixed: T drives thigh, S drives the D2 knee linkage.
  color("blue") for(p=[T,S]) translate([p[0],p[1],0]) cylinder(d=10,h=plate_t+2,center=true);
@@ -166,7 +207,11 @@ else if(PART=="thigh") thigh();
 else if(PART=="servo_crank") servo_crank();
 else if(PART=="shin") shin();
 else if(PART=="knee_crank") knee_crank();
+else if(PART=="knee_crank_pair") knee_crank_pair();
 else if(PART=="rocker") rocker();
+else if(PART=="rocker_pair") rocker_pair();
 else if(PART=="long_link") long_link();
+else if(PART=="long_link_pair") long_link_pair();
 else if(PART=="short_link") short_link();
+else if(PART=="short_link_pair") short_link_pair();
 else if(PART=="foot") foot();
