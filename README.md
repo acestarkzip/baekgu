@@ -12,6 +12,18 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 
 [한국어](#한국어) · [English](#english) · [빠른 길찾기](#빠른-길찾기) · [원본 Yertle과의 차이 / Yertle vs BAEKGU](docs/YERTLE_VS_BAEKGU.md) · [Research evidence](docs/EXPERIMENTS.md) · [Long-term roadmap](docs/QUAD-SWARM.md) · [Verification gates](docs/VERIFICATION.md) · [Ubuntu setup](docs/UBUNTU.md)
 
+## 빠른 길찾기
+
+| 분야 / Topic | 바로가기 / Links |
+|---|---|
+| 현재 진행과 검증 / Status and evidence | [실험 기록](docs/EXPERIMENTS.md) · [테스트 목록](dev/tests/README.md) · [검증대장](docs/VERIFICATION.md) · [요구사항](docs/REQUIREMENTS.md) |
+| 실물 백구와 하드웨어 / Physical BAEKGU | [하드웨어 안내](dev/hardware/README.md) · [D2 다리 설계](dev/hardware/d2/README.md) · [배포·휴대폰 조종](dev/hardware/deploy/README.md) · [STS 버스](dev/hardware/sts_bus/README.md) |
+| MuJoCo 시뮬레이션 | [모델과 실행 안내](dev/mujoco/README.md) · [저속 걸음 실험](dev/tests/low-speed-gait/README.md) |
+| Isaac Lab 시뮬레이션·학습 | [Isaac Lab 안내](isaac_lab/README.md) · [C018 보행 기록](dev/tests/gait-c018/README.md) |
+| Yertle 원본 자료 / Inherited Yertle | [원본 안내](README.yertle.md) · [CAD](design/README.md) · [펌웨어·UI](software/README.md) · [PyBullet 학습](learning/README.md) · [ROS 2](ros2/README.md) |
+| 로봇 모델 / Robot models | [URDF와 시뮬레이션 모델](simulation/README.md) |
+| 개발 환경과 다음 단계 / Setup and roadmap | [재현 순서](docs/REPRODUCIBILITY.md) · [개발 장비](docs/DEVELOPMENT_MACHINES.md) · [작업 흐름](docs/WORKFLOW.md) · [Ubuntu 시작](docs/UBUNTU.md) · [장기 로드맵](docs/QUAD-SWARM.md) |
+
 ## 한국어
 
 ### 1차 개발 목표
@@ -75,18 +87,6 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 ![C018 트롯 보행, 물리 수정 후 Isaac Lab 화면: 시뮬레이션 중간 결과](dev/tests/gait-c018/media/8_simfix_walk.jpg)
 
 원본 Yertle 모델의 시뮬레이션 자료로 [Isaac Lab 시뮬레이션 GIF](isaac_lab/media/yertle_isaac_walk.gif)와 [PyBullet 데모 영상](media/yertle_demo.mp4)이 있습니다. 학습 곡선은 [Isaac Lab 보상 곡선](isaac_lab/media/isaac_reward_curve.png)과 [PyBullet 보상 곡선](learning/media/reward_curve.png)에서 확인할 수 있습니다.
-
-## 빠른 길찾기
-
-| 분야 / Topic | 바로가기 / Links |
-|---|---|
-| 현재 진행과 검증 / Status and evidence | [실험 기록](docs/EXPERIMENTS.md) · [테스트 목록](dev/tests/README.md) · [검증대장](docs/VERIFICATION.md) · [요구사항](docs/REQUIREMENTS.md) |
-| 실물 백구와 하드웨어 / Physical BAEKGU | [하드웨어 안내](dev/hardware/README.md) · [D2 다리 설계](dev/hardware/d2/README.md) · [배포·휴대폰 조종](dev/hardware/deploy/README.md) · [STS 버스](dev/hardware/sts_bus/README.md) |
-| MuJoCo 시뮬레이션 | [모델과 실행 안내](dev/mujoco/README.md) · [저속 걸음 실험](dev/tests/low-speed-gait/README.md) |
-| Isaac Lab 시뮬레이션·학습 | [Isaac Lab 안내](isaac_lab/README.md) · [C018 보행 기록](dev/tests/gait-c018/README.md) |
-| Yertle 원본 자료 / Inherited Yertle | [원본 안내](README.yertle.md) · [CAD](design/README.md) · [펌웨어·UI](software/README.md) · [PyBullet 학습](learning/README.md) · [ROS 2](ros2/README.md) |
-| 로봇 모델 / Robot models | [URDF와 시뮬레이션 모델](simulation/README.md) |
-| 개발 환경과 다음 단계 / Setup and roadmap | [재현 순서](docs/REPRODUCIBILITY.md) · [개발 장비](docs/DEVELOPMENT_MACHINES.md) · [작업 흐름](docs/WORKFLOW.md) · [Ubuntu 시작](docs/UBUNTU.md) · [장기 로드맵](docs/QUAD-SWARM.md) |
 
 ## English
 
