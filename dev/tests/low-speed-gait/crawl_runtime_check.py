@@ -56,7 +56,7 @@ def servo_angles(q):
     return u
 
 
-def drive(m, d, sp, cap=None, on=True):
+def drive(m, d, sp, cap=None, on=True, strength=1.0):
     """One 1 ms step of the 12 servos towards the servo angles sp: sets the joint torques, returns the servo torques.
     on=False: torque OFF, only the servo damping is left."""
     q, qd = d.qpos[7:], d.qvel[6:]
@@ -66,7 +66,7 @@ def drive(m, d, sp, cap=None, on=True):
     a, b = A[i, j], B[i, j]
     u, us = servo_angles(q), qd.copy()
     us[N] = a * qd[T] + b * qd[N]
-    lim = base.STALL * np.maximum(1 - np.abs(us) / base.VMAX, 0.15)
+    lim = base.STALL * strength * np.maximum(1 - np.abs(us) / base.VMAX, 0.15)
     if cap is not None:
         lim = np.minimum(lim, cap * base.STALL)
     tau = np.clip(base.KP * (sp - u) * on - base.KD * us, -lim, lim)
