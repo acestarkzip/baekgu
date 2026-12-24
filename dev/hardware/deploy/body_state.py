@@ -80,13 +80,15 @@ class JamWatch:
     def __init__(self, joints, limits=None):
         self.joints, self.L = list(joints), limits or CareLimits()
         self.hist = {j: deque() for j in self.joints}      # (time, angle) while far from the target and pushing
+        self.cap_pct = 100.0                               # torque limit of the servos (register 48) in percent
 
     def update(self, q, target, load, now):
         """q, target: joint order given to __init__; load: {joint: percent or None}. Returns the stuck joints."""
         L, out = self.L, []
+        push = min(L.jam_load_pct, 0.8 * self.cap_pct)     # with soft legs a stuck joint never reaches the usual load
         for j, a, b in zip(self.joints, q, target):
             h, f = self.hist[j], load.get(j)
-            if not (_number(a) and _number(b) and _number(f)) or abs(a - b) < L.jam_err_rad or abs(f) < L.jam_load_pct:
+            if not (_number(a) and _number(b) and _number(f)) or abs(a - b) < L.jam_err_rad or abs(f) < push:
                 h.clear()
                 continue
             h.append((now, a))
@@ -114,8 +116,13 @@ class BodyState:
     def clear_jam(self):
         """Person-only, together with Supervisor.reset(), after looking at the leg. Heat is not cleared here: that REST
         ends by itself once the servos have cooled below resume_temp_c."""
-        self.jammed = None
+        cap, self.jammed = self.jam.cap_pct, None
         self.jam = JamWatch(self.joints, self.L)
+        self.jam.cap_pct = cap
+
+    def soft(self, cap_pct):
+        """Tell the jam rule that the torque limit of the servos changed (100 = none)."""
+        self.jam.cap_pct = float(cap_pct)
 
     def update(self, telemetry, now, q=None, target=None):
         """telemetry: {servo id: dict(temp=, volt=, load_pct=, ...) or None}, now: when it was READ."""
