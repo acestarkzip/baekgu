@@ -101,11 +101,26 @@ STL은 이미 놓을 방향으로 돌려 두었다. 전부 1개씩.
 | 걸림턱 응력, 스톨 2.94 N·m (손 계산, 충격·층 접착·피로 제외) | 없음 | 허벅지 기둥 7.9, 허브의 이 14.8, 엉덩이 5.1, 무릎 5.0 MPa |
 | 크랭크 응력 | 7.7 MPa | 7.7 MPa (변경 없음) |
 
+### 전체 몸통 확인 (2026-12-25, CAD 계산, `check_whole_body.py`)
+
+1. **무엇을**: 이 다리를 원본 뒷다리 자리에 놓아 보고, 서보 4개를 넣은 몸통에 전장이 들어갈 자리를 쟀다. 뒤 어깨 상자는 앞 상자를 앞뒤로 뒤집은 것으로 가정했다.
+2. **문제**: 원본 배터리(49 × 150 × 29 mm)와 원본 전장 판은 엉덩이 서보 자리와 겹친다. 01번은 뒷다리에 그대로 쓸 수 없다.
+3. **원인 (확인, CAD)**: 엉덩이 서보 자리 사이 폭이 47.9 mm로 배터리보다 1.1 mm 좁다. 앞다리는 엉덩이 서보가 다리 뒤에, 뒷다리는 다리 앞에 있어 혼과 베어링 자리가 서로 바뀐다.
+4. **개선 (제안, 아직 설계 안 함)**: 뒷다리용 01을 따로 만들고 02~12는 같이 쓴다. 몸통 옆 덮개는 크랭크와 어깨 틀이 지나갈 만큼 파낸다. 크랭크는 엉덩이 -0.25, 허벅지 0.70, 무릎 -0.30 rad가 겹치면 옆 보와 뒤 어깨판에도 닿으므로 같이 고쳐야 한다. 전장은 작은 배터리와 폭을 줄인 판으로 바꾼다.
+5. **전후**: 아래 물건은 치수만 넣은 상자이며 서로, 그리고 틀·덮개·서보 4개와 겹침 0. 커넥터, 배선, 고정구, 방열은 포함하지 않는다.
+
+| 물건 | 넣은 크기 (mm) | 자리 |
+|---|---|---|
+| 배터리 3S 2200 mAh ([예: 106 × 35 × 23, 167 g](https://hobbyking.com/en_us/turnigy-2200mah-3s-40c-lipo-pack-w-xt60.html), 제품 미정) | 107 × 36 × 24 | 판 아래 |
+| 서보 보드 2장 ([42 × 33](https://www.waveshare.com/product/modules/bus-servo-adapter-a.htm)) | 42 × 33 × 24 | 배터리 뒤 |
+| Raspberry Pi 5 (85 × 56) | 85 × 56 × 35 | 판 위 가운데 |
+| 전원 변환기 / 퓨즈·스위치 (크기 가정) | 각 40 × 25 × 20 | 앞 / 뒤 서보 사이 |
+
 ## 아직 모르는 것
 
 - 실물 맞춤, 강도, 마찰은 모두 NOT_RUN. 위 결과는 CAD 계산이다.
 - C018 출력축이 옆으로 받는 힘의 한계는 공개 자료가 없다. 링크 면이 혼에서 약 17.6 mm 떨어져 있어 스톨이면 혼에 약 2 N·m의 굽힘이 걸린다.
-- 이번 출력은 앞 어깨 상자까지다. 옆 보(원본에 엉덩이 서보 자리를 파고 볼트 구멍 2개 추가, `body.py`의 `side_beam`)와 위·아래 덮개, 전장 판은 몸통을 만들 때 출력한다. 라즈베리파이와 배터리 자리는 서보 자리와 다시 맞춰야 한다.
+- 이번 출력은 앞 어깨 상자까지다. 옆 보(원본에 엉덩이 서보 자리를 파고 볼트 구멍 2개 추가, `body.py`의 `side_beam`)와 위·아래 덮개, 전장 판은 몸통을 만들 때 출력한다. 원본 전장 판은 쓸 수 없다.
 - 오른쪽 앞다리 자리는 대칭으로 뚫어 두었지만 오른쪽 다리는 아직 설계하지 않았다.
 - 간격 검사는 볼트 머리 일부, 배선, 출력 오차, 휨을 포함하지 않는다.
 
@@ -117,7 +132,7 @@ export STS3215_STEP=/path/to/STS3215_03a.step   # TheRobotStudio/SO-ARM100 141ae
 cd hardware/d2/leg_lf/cad
 python3 extract_yertle.py && python3 build.py
 python3 check_clearance.py work; python3 check_clearance.py wide
-python3 check_static.py; python3 check_crank_strength.py; python3 check_body.py; python3 check_stops.py
+python3 check_static.py; python3 check_crank_strength.py; python3 check_body.py; python3 check_stops.py; python3 check_whole_body.py
 ```
 
 `check_static.py`의 서보 ↔ 어깨 틀 165 mm³와 엉덩이 서보 ↔ 14번 230 mm³는 참조 STEP에 달린 뒤쪽 보조 혼이다. 이 설계에서는 끼우지 않으며, 빼고 계산하면 0이다. STEP 파일(약 20 MB)은 `build.py`가 만들고 저장소에는 올리지 않는다.
