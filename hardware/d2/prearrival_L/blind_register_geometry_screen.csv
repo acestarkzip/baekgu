@@ -1,0 +1,5 @@
+part,per_side_fit_clearance_mm,blind_register_depth_mm,thin_web_at_pocket_wall_mm,remaining_floor_thickness_mm,floor_layers_at_0p2mm_nominal,register_floor_volume_restored_mm3,channel_volume_restored_vs_through_channels_mm3,total_added_material_vs_through_plus_channels_mm3,strength_conclusion
+S-C_crank,0.200,2.800,0.600,12.200,61.00,846.653,46.712,893.365,GEOMETRIC_BACKING_ONLY; thin web remains in the shallow pocket zone; coupon/FEA required
+thigh,0.200,2.800,0.600,6.200,31.00,430.266,28.027,458.294,GEOMETRIC_BACKING_ONLY; thin web remains in the shallow pocket zone; coupon/FEA required
+S-C_crank,0.300,2.800,0.400,12.200,61.00,883.064,46.712,929.776,GEOMETRIC_BACKING_ONLY; thin web remains in the shallow pocket zone; coupon/FEA required
+thigh,0.300,2.800,0.400,6.200,31.00,448.770,28.027,476.798,GEOMETRIC_BACKING_ONLY; thin web remains in the shallow pocket zone; coupon/FEA required

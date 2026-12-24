@@ -1,0 +1,144 @@
+{
+  "status": "EXPLORATORY_PROXIES_NOT_FOR_PRINT",
+  "length_unit": "mm",
+  "angles_unit": "rad for joints, degrees for case placement",
+  "axes": "U rear, V up, Z joint axis; T and S remain fixed on shoulder",
+  "source": "prearrival_G/parametric_d2_single_leg.scad and step_d/candidates.json D2; body and axial placement unmeasured; revised nominal Z gaps 2.5 mm, still no pin, shaft or bearing geometry",
+  "fit": {
+    "horn_fit_clearance_mm": 0.2,
+    "body_pocket_clearance_mm": 0.0,
+    "fit_results_confirmed": false
+  },
+  "case": {
+    "length_mm": 45.4,
+    "in_plane_height_mm": 35.5,
+    "axial_width_mm": 24.6,
+    "axis_from_near_end_mm": 10.2,
+    "t_angle_deg": 45.0,
+    "s_angle_deg": 225.0,
+    "z_min_mm": -24.6,
+    "z_max_mm": 0.0
+  },
+  "carrier": {
+    "wall_mm": 3.0,
+    "bridge_width_mm": 12.0,
+    "z_min_mm": -24.6,
+    "z_max_mm": 0.0
+  },
+  "capsule_widths_mm": {
+    "thigh": 18.0,
+    "shin": 18.0,
+    "servo_crank": 18.0,
+    "knee_crank": 12.0,
+    "rocker": 12.0,
+    "long_link": 12.0,
+    "short_link": 12.0
+  },
+  "z_intervals_mm": {
+    "thigh": [
+      3.0,
+      8.0
+    ],
+    "servo_crank": [
+      3.0,
+      8.0
+    ],
+    "rocker": [
+      10.5,
+      15.5
+    ],
+    "long_link": [
+      18.0,
+      23.0
+    ],
+    "short_link": [
+      18.0,
+      23.0
+    ],
+    "knee_crank": [
+      25.5,
+      30.5
+    ],
+    "shin": [
+      33.0,
+      38.0
+    ]
+  },
+  "thigh_centirad": [
+    -5,
+    0,
+    5,
+    10,
+    15,
+    20,
+    25,
+    30,
+    35,
+    40,
+    45,
+    50,
+    55,
+    60,
+    65,
+    70
+  ],
+  "knee_centirad": [
+    -120,
+    -115,
+    -110,
+    -105,
+    -100,
+    -95,
+    -90,
+    -85,
+    -80,
+    -75,
+    -70,
+    -65,
+    -60,
+    -55,
+    -50,
+    -45,
+    -40,
+    -35,
+    -30
+  ],
+  "investigate_clearance_below_mm": 2.0,
+  "excluded_pairs": [
+    [
+      "carrier",
+      "thigh_servo"
+    ],
+    [
+      "carrier",
+      "knee_servo"
+    ]
+  ],
+  "exclusions_reason": "carrier pocket intentionally contacts the servo envelope; screws, tabs and retention are unmodelled",
+  "omitted": [
+    "servo horns and shafts",
+    "servo cable and connector",
+    "mounting ears and screws",
+    "pin and bearing stacks",
+    "Yertle shoulder and chassis",
+    "stops",
+    "connector fasteners",
+    "print tolerance and part deformation",
+    "true loaded foot-pad shape"
+  ],
+  "policy2_observed_range": {
+    "thigh_rad": [
+      -0.01,
+      0.59
+    ],
+    "knee_rad": [
+      -1.16,
+      -0.33
+    ],
+    "percentile": "1-99",
+    "env_count": 64,
+    "command_count": 6,
+    "source": "user-reported policy #2 simulation; raw logs not provided"
+  },
+  "design_range_note": "Expanded user-requested rectangular design sweep; full Cartesian product at 0.05 rad step."
+}

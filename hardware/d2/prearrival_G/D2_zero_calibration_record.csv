@@ -1,0 +1,4 @@
+leg,axis,owner_link,servo_role,servo_id_or_serial,protocol,baud,position_mode,counts_per_rev,stance_q_rad,reference_count,physical_sign,verified_min_rad,verified_max_rad,imu_model,imu_to_base_xyz_m,imu_to_base_rpy_rad,gyro_bias_xyz,calibration_revision,status,notes
+LF,shoulder,base_link,abduction,,,,,,,0.0,,,,,,,,,,PENDING,
+LF,thigh,lf_shoulder,hip_pitch,,,,,,0.35,,,,,,,,,,,PENDING,
+LF,knee,lf_shoulder,D2_remote_knee_at_S,,,,,,-0.52,,,,,,,,,,,PENDING,
