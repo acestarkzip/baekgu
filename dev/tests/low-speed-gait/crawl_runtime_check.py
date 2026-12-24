@@ -56,6 +56,27 @@ def servo_angles(q):
     return u
 
 
+def drive(m, d, sp, cap=None, on=True):
+    """One 1 ms step of the 12 servos towards the servo angles sp: sets the joint torques, returns the servo torques.
+    on=False: torque OFF, only the servo damping is left."""
+    q, qd = d.qpos[7:], d.qvel[6:]
+    i = np.clip(np.rint((q[T] - LINK.th[0]) / (LINK.th[1] - LINK.th[0])).astype(int), 0, len(LINK.th) - 1)
+    j = np.clip(np.rint((q[N] - LINK.kn[0]) / (LINK.kn[1] - LINK.kn[0])).astype(int), 0, len(LINK.kn) - 1)
+    _, _, A, B = base.load_d2()
+    a, b = A[i, j], B[i, j]
+    u, us = servo_angles(q), qd.copy()
+    us[N] = a * qd[T] + b * qd[N]
+    lim = base.STALL * np.maximum(1 - np.abs(us) / base.VMAX, 0.15)
+    if cap is not None:
+        lim = np.minimum(lim, cap * base.STALL)
+    tau = np.clip(base.KP * (sp - u) * on - base.KD * us, -lim, lim)
+    d.ctrl[:] = tau
+    d.ctrl[T] = tau[T] + a * tau[N]
+    d.ctrl[N] = b * tau[N]
+    m.wrap_prm[0::2], m.wrap_prm[1::2] = a, b
+    return tau
+
+
 def simulate(script, seconds, seed, accel=ACCEL, delay=DELAY, inertia=INERTIA, slow=0.0, cap=None,
              body=False, heat=None, jam=None):
     """script(t) -> (command, phone alive, STOP pressed). Returns a dict; 'fell' is None if it stayed upright.
@@ -109,24 +130,10 @@ def simulate(script, seconds, seed, accel=ACCEL, delay=DELAY, inertia=INERTIA, s
             goal = REF + (np.array([counts[j] for j in JOINTS]) - 2048) / K + zero
         queue.append(goal)
         sp, spv = base.profile(sp, spv, queue.pop(0), acc, 0.001)
-        q, qd = d.qpos[7:], d.qvel[6:]
-        i = np.clip(np.rint((q[T] - LINK.th[0]) / (LINK.th[1] - LINK.th[0])).astype(int), 0, len(LINK.th) - 1)
-        j = np.clip(np.rint((q[N] - LINK.kn[0]) / (LINK.kn[1] - LINK.kn[0])).astype(int), 0, len(LINK.kn) - 1)
-        _, _, A, B = base.load_d2()
-        a, b = A[i, j], B[i, j]
-        u, us = servo_angles(q), qd.copy()
-        us[N] = a * qd[T] + b * qd[N]
-        lim = base.STALL * np.maximum(1 - np.abs(us) / base.VMAX, 0.15)
-        if cap is not None:
-            lim = np.minimum(lim, cap * base.STALL)
-        tau = np.clip(base.KP * (sp - u) - base.KD * us, -lim, lim)
+        tau = drive(m, d, sp, cap)
         load = tau / base.STALL * 100
         if jam and t >= jam:
             m.dof_damping[jam_dof] = 200.0
-        d.ctrl[:] = tau
-        d.ctrl[T] = tau[T] + a * tau[N]
-        d.ctrl[N] = b * tau[N]
-        m.wrap_prm[0::2], m.wrap_prm[1::2] = a, b
         sq += tau ** 2
         n += 1
         mujoco.mj_step(m, d)
