@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""BAEKGU in mjlab (Isaac Lab's manager style on MuJoCo Warp): learn to walk on flat ground, straight in MuJoCo.
+
+    uv pip install mjlab                       # 1.6.0 used here; its own environment, not Isaac Lab's
+    python3 mjlab_task.py train Baekgu-Velocity-Flat          # NVIDIA GPU, 4096 robots
+    python3 mjlab_task.py play  Baekgu-Velocity-Flat --checkpoint-file <model_*.pt>
+    python3 mjlab_task.py check                # one minute on a CPU: builds the task, stands, learns two steps
+
+Compared with the Isaac Lab policy #6: no teacher and student, no reference trot. The policy sees only what the robot
+can measure (IMU, joint angles and speeds, its last action, the command) and finds its own gait, so the export and the
+robot code (robot/deploy) do NOT accept it yet.
+In the training: C018 torque limit, target delay 40-60 ms, rotor inertia, gains, floor friction and zero error at random.
+Not in the training: knee linkage, torque-speed curve, acceleration limit. Judge a result with those before any hardware.
+Masses are the placeholders of baekgu.xml (2.3 kg in total).
+"""
+import math
+import sys
+from pathlib import Path
+
+import mujoco
+from mjlab.actuator import BuiltinPositionActuatorCfg
+from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
+from mjlab.envs.mdp import dr
+from mjlab.managers.event_manager import EventTermCfg
+from mjlab.managers.reward_manager import RewardTermCfg
+from mjlab.managers.scene_entity_config import SceneEntityCfg
+from mjlab.managers.termination_manager import TerminationTermCfg
+from mjlab.envs import mdp as envs_mdp
+from mjlab.rl import RslRlModelCfg, RslRlOnPolicyRunnerCfg, RslRlPpoAlgorithmCfg
+from mjlab.sensor import ContactMatch, ContactSensorCfg, ObjRef, RingPatternCfg
+from mjlab.tasks.registry import register_mjlab_task
+from mjlab.tasks.velocity import mdp
+from mjlab.tasks.velocity.rl import VelocityOnPolicyRunner
+from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
+from mjlab.utils.spec_config import CollisionCfg
+
+TASK = "Baekgu-Velocity-Flat"
+XML = Path(__file__).resolve().parent / "baekgu/baekgu.xml"
+LEGS = ("lf", "rf", "lb", "rb")
+FEET = tuple(f"{leg}_foot" for leg in LEGS)
+STEP = 0.0025                                      # physics step (s); 8 of them = the 50 Hz of the robot
+
+
+def robot_spec():
+    """baekgu.xml without what the training brings itself: actuators, sensors, keyframe, linkage tendons."""
+    s = mujoco.MjSpec.from_file(str(XML))
+    for thing in [*s.actuators, *s.keys, *s.sensors, *s.tendons]:
+        s.delete(thing)
+    site, imu = mujoco.mjtObj.mjOBJ_SITE, "imu"
+    s.add_sensor(name="imu_ang_vel", type=mujoco.mjtSensor.mjSENS_GYRO, objtype=site, objname=imu)
+    s.add_sensor(name="imu_lin_vel", type=mujoco.mjtSensor.mjSENS_VELOCIMETER, objtype=site, objname=imu)
+    s.add_sensor(name="root_angmom", type=mujoco.mjtSensor.mjSENS_SUBTREEANGMOM, objtype=mujoco.mjtObj.mjOBJ_BODY, objname="base_link")
+    return s
+
+
+def robot():
+    return EntityCfg(
+        spec_fn=robot_spec,
+        init_state=EntityCfg.InitialStateCfg(pos=(0, 0, 0.257), joint_vel={".*": 0.0}, joint_pos={
+            ".*_shoulder": 0.0, ".*_thigh": 0.35, ".*_shin": -0.52}),
+        collisions=(CollisionCfg(geom_names_expr=(".*_foot", "base"), contype=0, conaffinity=1, condim=3, priority=1),),
+        articulation=EntityArticulationInfoCfg(soft_joint_pos_limit_factor=1.0, actuators=(BuiltinPositionActuatorCfg(
+            target_names_expr=(".*_shoulder", ".*_thigh", ".*_shin"), stiffness=25.0, damping=0.5, effort_limit=2.94,
+            armature=0.018, delay_min_lag=round(0.04 / STEP), delay_max_lag=round(0.06 / STEP), delay_hold_prob=1.0),)))
+
+
+def env_cfg(play=False):
+    c = make_velocity_env_cfg()
+    c.scene.num_envs = 4096
+    c.scene.entities = {"robot": robot()}
+    c.scene.terrain.terrain_type, c.scene.terrain.terrain_generator = "plane", None
+    c.decimation, c.sim.mujoco.timestep = 8, STEP
+    c.sim.mujoco.cone, c.sim.mujoco.impratio = "elliptic", 10
+    c.sim.njmax, c.sim.nconmax = 200, None
+    c.viewer.body_name, c.viewer.distance = "base_link", 1.0
+
+    # flat floor: no terrain scan
+    c.scene.sensors = tuple(s for s in c.scene.sensors if s.name != "terrain_scan")
+    for s in c.scene.sensors:
+        s.frame = tuple(ObjRef(type="site", name=f, entity="robot") for f in FEET)           # foot_height_scan
+        s.pattern = RingPatternCfg.single_ring(radius=0.01, num_samples=4)
+        s.debug_vis = False
+    c.scene.sensors += tuple(ContactSensorCfg(
+        name=name, primary=ContactMatch(mode="geom", pattern=geoms, entity="robot"),
+        secondary=ContactMatch(mode="body", pattern="terrain"), fields=("found", "force"), reduce="netforce", num_slots=1,
+        track_air_time=name == "feet_ground_contact") for name, geoms in (("feet_ground_contact", FEET), ("body_ground_contact", ("base",))))
+    for group in ("actor", "critic"):
+        c.observations[group].terms.pop("height_scan")
+    c.observations["actor"].terms.pop("base_lin_vel")                                        # the robot cannot measure it
+
+    c.actions["joint_pos"].scale = 0.25
+    twist = c.commands["twist"]
+    twist.ranges.lin_vel_x, twist.ranges.lin_vel_y, twist.ranges.ang_vel_z = (-0.2, 0.3), (-0.15, 0.15), (-0.8, 0.8)
+    twist.heading_command, twist.ranges.heading, twist.rel_heading_envs = False, None, 0.0
+    twist.rel_standing_envs = 0.2
+    c.curriculum = {}
+
+    # rewards: the go1 set of mjlab, scaled to a robot that is 25 cm high and walks 0.3 m/s
+    r = c.rewards
+    r["track_linear_velocity"].params["std"], r["track_angular_velocity"].params["std"] = 0.12, 0.35
+    r["upright"].params["asset_cfg"].body_names = r["body_ang_vel"].params["asset_cfg"].body_names = ("base_link",)
+    r["pose"].params.update(running_threshold=9.0, std_standing={".*": 0.05}, std_walking={
+        ".*_shoulder": 0.12, ".*_thigh": 0.25, ".*_shin": 0.35}, std_running={".*": 0.35})
+    for name in ("foot_clearance", "foot_slip"):
+        r[name].params["asset_cfg"].site_names = FEET
+    r["foot_clearance"].params["target_height"] = r["foot_swing_height"].params["target_height"] = 0.03
+    r["air_time"].weight = 0.5
+    r["air_time"].params.update(threshold_min=0.1, threshold_max=0.4, command_threshold=0.05)
+    r["torque"] = RewardTermCfg(func=envs_mdp.joint_torques_l2, weight=-0.02)                # rated torque is 0.98 N.m
+
+    e = c.events
+    e["foot_friction"].params["asset_cfg"].geom_names = FEET
+    e["base_com"].params.update(asset_cfg=SceneEntityCfg("robot", body_names=("base_link",)),
+                                ranges={0: (-0.015, 0.015), 1: (-0.01, 0.01), 2: (-0.015, 0.015)})
+    e["encoder_bias"].params["bias_range"] = (-0.03, 0.03)
+    e["push_robot"].interval_range_s = (4.0, 8.0)
+    e["push_robot"].params["velocity_range"] = {"x": (-0.2, 0.2), "y": (-0.2, 0.2), "yaw": (-0.4, 0.4)}
+    e["rotor_inertia"] = EventTermCfg(mode="startup", func=dr.joint_armature, params=dict(
+        asset_cfg=SceneEntityCfg("robot", joint_names=(".*",)), operation="abs", ranges=(0.005, 0.028)))
+    e["gains"] = EventTermCfg(mode="startup", func=dr.pd_gains, params=dict(
+        asset_cfg=SceneEntityCfg("robot"), operation="scale", kp_range=(0.8, 1.2), kd_range=(0.8, 1.2)))
+    e["strength"] = EventTermCfg(mode="startup", func=dr.effort_limits, params=dict(
+        asset_cfg=SceneEntityCfg("robot"), operation="scale", effort_limit_range=(0.8, 1.2)))
+
+    c.terminations.pop("out_of_terrain_bounds")
+    c.terminations["fell_over"].params["limit_angle"] = math.radians(45)
+    c.terminations["body_down"] = TerminationTermCfg(func=mdp.illegal_contact, params=dict(sensor_name="body_ground_contact"))
+    if play:
+        c.episode_length_s = 1e9
+        c.observations["actor"].enable_corruption = False
+        e.pop("push_robot")
+    return c
+
+
+def rl_cfg():
+    def net(**k):
+        return RslRlModelCfg(hidden_dims=(256, 128, 64), activation="elu", obs_normalization=True, **k)
+    return RslRlOnPolicyRunnerCfg(
+        actor=net(distribution_cfg=dict(class_name="GaussianDistribution", init_std=1.0, std_type="scalar")), critic=net(),
+        algorithm=RslRlPpoAlgorithmCfg(entropy_coef=0.01, learning_rate=1e-3, schedule="adaptive", desired_kl=0.01),
+        experiment_name="baekgu_velocity_flat", save_interval=100, num_steps_per_env=24, max_iterations=2000,
+        logger="tensorboard", upload_model=False)                                             # nothing leaves the computer
+
+
+register_mjlab_task(TASK, env_cfg(), env_cfg(play=True), rl_cfg(), VelocityOnPolicyRunner)
+
+
+def check():
+    """Does the task build, does the robot stand on zero actions, does the learning loop run? Says nothing about walking."""
+    import tempfile
+    from dataclasses import asdict
+
+    import torch
+    from mjlab.envs import ManagerBasedRlEnv
+    from mjlab.rl import RslRlVecEnvWrapper
+    c = env_cfg(play=True)
+    c.scene.num_envs = 8
+    c.commands["twist"].rel_standing_envs = 1.0
+    env = ManagerBasedRlEnv(cfg=c, device="cpu")
+    env.reset()
+    falls = 0
+    for _ in range(150):                                                                      # 3 s
+        _, _, fell, _, _ = env.step(torch.zeros(8, 12))
+        falls += int(fell.sum())
+    height = env.scene["robot"].data.root_link_pos_w[:, 2]
+    print(f"standing 3 s, 8 robots: falls {falls}, height {height.min():.3f}..{height.max():.3f} m")
+    env.close()
+    c, a = env_cfg(), rl_cfg()
+    c.scene.num_envs = 8
+    with tempfile.TemporaryDirectory() as log:
+        env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=c, device="cpu"))
+        print("policy input:", env.unwrapped.observation_manager.active_terms["actor"])
+        VelocityOnPolicyRunner(env, asdict(a), log, "cpu").learn(num_learning_iterations=2)
+        env.close()
+    assert falls == 0 and height.min() > 0.22, "does not stand"
+    print("CHECK_OK (the task runs; nothing learned yet)")
+
+
+if __name__ == "__main__":
+    mode = sys.argv.pop(1) if len(sys.argv) > 1 else ""
+    if mode == "check":
+        check()
+    elif mode in ("train", "play"):
+        from importlib import import_module
+        import_module(f"mjlab.scripts.{mode}").main()
+    else:
+        sys.exit(__doc__)

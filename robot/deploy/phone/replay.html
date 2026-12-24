@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>백구: 멈춘 이유</title>
+<style>
+  :root { color-scheme: dark; --bg: #111; --card: #191919; --ink: #efefef; --ink2: #a8a8a8; --grid: #2e2e2e; --now: #338ced; --goal: #e76624; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 900px; padding: 14px; background: var(--bg); color: var(--ink); font: 16px system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; } #why { margin: 0 0 12px; font-size: 16px; } #sub { color: var(--ink2); font-size: 14px; margin: 0 0 12px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  select, button { min-height: 44px; padding: 6px 12px; border: 1px solid #444; border-radius: 10px; background: #1b1b1b; color: var(--ink); font: inherit; font-size: 15px; }
+  #plot { background: var(--card); border-radius: 12px; touch-action: pan-y; } svg { display: block; width: 100%; height: auto; }
+  #tip { min-height: 1.6em; font-size: 14px; color: var(--ink2); font-variant-numeric: tabular-nums; margin: 8px 2px; }
+  table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; width: 100%; } th, td { text-align: right; padding: 3px 8px; border-bottom: 1px solid var(--grid); }
+  summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h1>멈춘 이유</h1>
+  <p id="why">불러오는 중</p>
+  <p id="sub"></p>
+  <div class="row"><select id="joint" aria-label="관절 고르기"></select><button id="save">그림으로 저장</button></div>
+  <div id="plot"></div>
+  <div id="tip">그래프를 짚으면 그 순간의 값이 나와요.</div>
+  <details><summary>표로 보기 (1초 간격)</summary><table><thead><tr><th>시간 (초)</th><th>실제 각도 (°)</th><th>목표 각도 (°)</th><th>힘 (%)</th><th>온도 (°C)</th></tr></thead><tbody></tbody></table></details>
+<script>
+const $ = id => document.getElementById(id), key = new URLSearchParams(location.search).get("k") || "";
+const LEG = { lf: "왼쪽 앞", rf: "오른쪽 앞", lb: "왼쪽 뒤", rb: "오른쪽 뒤" }, PART = { shoulder: "어깨", thigh: "허벅지", shin: "무릎" };
+const ko = j => { const [a, b] = j.split("_"); return `${LEG[a]} ${PART[b]}`; };
+const W = innerWidth < 600 ? 430 : 860, L = 40, R = 66, TOP = 60, H = 150, GAP = 46,      // a phone draws fewer units, so the text stays readable
+      deg = v => v === null ? null : v * 180 / Math.PI;
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+let data = null, x0 = -30, x1 = 0;
+const X = t => L + (t - x0) / (x1 - x0) * (W - L - R);
+function nice(lo, hi) {                                    // clean tick step, 3 to 5 ticks
+  const raw = Math.max(hi - lo, 1e-6) / 3, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(m => m * p >= raw) * p, out = [];
+  for (let v = Math.floor(lo / step) * step; v < hi + step * 0.999; v += step) out.push(+v.toFixed(6));
+  return out;
+}
+const range = (series, least) => { const v = series.flat().filter(x => x !== null); let lo = v.length ? Math.min(...v) : 0, hi = v.length ? Math.max(...v) : 1;
+  if (hi - lo < least) { const m = (hi + lo) / 2; lo = m - least / 2; hi = m + least / 2; } return [lo, hi]; };
+function panel(k, title, unit, series, least, limits, floor) {
+  const y0 = TOP + k * (H + GAP), T = data.t;
+  let [lo, hi] = range(series.map(s => s.v).concat([limits.map(l => l.v)]), least);
+  if (floor !== undefined) lo = floor;
+  const ticks = nice(lo, hi), a = ticks[0], b = ticks[ticks.length - 1], Y = v => y0 + H - (v - a) / (b - a) * H;
+  let s = `<text x="${L}" y="${y0 - 12}" fill="#efefef" font-size="15" font-weight="600">${title} (${unit})</text>`;
+  if (series.length > 1) series.forEach((q, i) => { const x = W - R - 150 + i * 80;
+    s += `<line x1="${x}" x2="${x + 18}" y1="${y0 - 17}" y2="${y0 - 17}" stroke="${q.c}" stroke-width="3"/><text x="${x + 24}" y="${y0 - 12}" fill="#a8a8a8" font-size="13">${q.n}</text>`; });
+  for (const v of ticks) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2e2e2e"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" fill="#a8a8a8" font-size="12">${v}</text>`;
+  for (const l of limits) s += `<line x1="${L}" x2="${W - R}" y1="${Y(l.v)}" y2="${Y(l.v)}" stroke="#a8a8a8" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W - R + 6}" y="${Y(l.v) + 4}" fill="#a8a8a8" font-size="12">${l.n} ${l.v}</text>`;
+  for (const q of series) { let d = "", pen = false;
+    q.v.forEach((v, i) => { if (v === null) { pen = false; return; } d += `${pen ? "L" : "M"}${X(T[i]).toFixed(1)} ${Y(v).toFixed(1)}`; pen = true; });
+    s += `<path d="${d}" fill="none" stroke="${q.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`; }
+  return s;
+}
+function draw() {
+  const j = $("joint").value, c = data.joints[j], h = TOP + 3 * H + 2 * GAP + 34, bottom = h - 34;
+  x0 = Math.min(data.t[0], -5); x1 = Math.max(data.t[data.t.length - 1], 0.5);
+  let s = `<rect width="${W}" height="${h}" fill="#191919"/><text x="${L}" y="20" fill="#efefef" font-size="16" font-weight="700">${ko(j)}<tspan fill="#a8a8a8" font-size="13" font-weight="400">${W > 600 ? "  멈춘 이유: " + esc(data.why) : ""}${data.sim ? "  (시뮬레이션)" : ""}</tspan></text>`;
+  s += panel(0, "각도", "°", [{ v: c.target.map(deg), c: "#e76624", n: "목표" }, { v: c.q.map(deg), c: "#338ced", n: "실제" }], 6, []);
+  s += panel(1, "힘을 쓰는 정도", "%", [{ v: c.load.map(v => v === null ? null : Math.abs(v)), c: "#338ced" }], 50, [], 0);
+  s += panel(2, "온도", "°C", [{ v: c.temp, c: "#338ced" }], 10, data.rest_temp && Math.max(...c.temp) > data.slow_temp - 5 ? [{ v: data.rest_temp, n: "쉬기" }, { v: data.slow_temp, n: "천천히" }] : []);
+  const step = x1 - x0 > 15 ? 5 : 1;
+  for (let t = Math.ceil(x0 / step) * step; t <= x1; t += step) if (t) s += `<text x="${X(t)}" y="${bottom + 20}" text-anchor="middle" fill="#a8a8a8" font-size="12">${t}초</text>`;
+  s += `<line x1="${X(0)}" x2="${X(0)}" y1="${TOP - 6}" y2="${bottom}" stroke="#efefef" stroke-width="1.5"/><text x="${X(0)}" y="${bottom + 20}" text-anchor="middle" fill="#efefef" font-size="13" font-weight="700">멈춤</text>`;
+  s += `<line id="cross" y1="${TOP}" y2="${bottom}" stroke="#a8a8a8" visibility="hidden"/>`;
+  $("plot").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${h}" font-family="system-ui, sans-serif" role="img" aria-label="${ko(j)}의 멈추기 전 각도, 힘, 온도">${s}</svg>`;
+  const f = (v, n) => v === null ? "없음" : v.toFixed(n);
+  let rows = "", next = -Infinity;
+  data.t.forEach((t, i) => { if (t >= next) { next = Math.floor(t) + 1;
+    rows += `<tr><td>${t.toFixed(1)}</td><td>${f(deg(c.q[i]), 1)}</td><td>${f(deg(c.target[i]), 1)}</td><td>${f(c.load[i] === null ? null : Math.abs(c.load[i]), 0)}</td><td>${f(c.temp[i], 0)}</td></tr>`; } });
+  document.querySelector("tbody").innerHTML = rows;
+}
+function point(e) {
+  if (!data) return;
+  const r = $("plot").getBoundingClientRect(), t = x0 + ((e.clientX - r.left) / r.width * W - L) / (W - L - R) * (x1 - x0);
+  let i = 0; data.t.forEach((v, k) => { if (Math.abs(v - t) < Math.abs(data.t[i] - t)) i = k; });
+  const c = data.joints[$("joint").value], x = X(data.t[i]), l = $("cross"), f = (v, n) => v === null ? "없음" : v.toFixed(n);
+  l.setAttribute("x1", x); l.setAttribute("x2", x); l.setAttribute("visibility", "visible");
+  $("tip").textContent = `${data.t[i].toFixed(1)}초 · 실제 ${f(deg(c.q[i]), 1)}° · 목표 ${f(deg(c.target[i]), 1)}° · 힘 ${f(c.load[i] === null ? null : Math.abs(c.load[i]), 0)} % · ${f(c.temp[i], 0)}°C`;
+}
+$("plot").addEventListener("pointermove", point); $("plot").addEventListener("pointerdown", point);
+$("joint").addEventListener("change", draw);
+$("save").addEventListener("click", () => {
+  const svg = $("plot").firstChild, box = svg.viewBox.baseVal, img = new Image();
+  const copy = svg.cloneNode(true); copy.setAttribute("width", box.width); copy.setAttribute("height", box.height); copy.querySelector("#cross").remove();
+  img.onload = () => { const c = document.createElement("canvas"); c.width = box.width * 2; c.height = box.height * 2; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const a = document.createElement("a"); a.download = `baekgu_stop_${$("joint").value}.png`; a.href = c.toDataURL("image/png"); a.click(); };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+});
+fetch("replay.json?k=" + encodeURIComponent(key), { cache: "no-store" }).then(r => r.json()).then(d => {
+  if (!d) { $("why").textContent = "아직 멈춘 기록이 없어요."; return; }
+  data = d;
+  $("why").textContent = d.why || "이유가 기록되지 않았어요.";
+  $("sub").textContent = (d.sim ? "시뮬레이션이에요. 온도는 가짜 값이에요. " : "") + (d.named ? `원인이 된 관절: ${ko(d.joint)}.` : `목표에서 가장 많이 벗어난 관절: ${ko(d.joint)}.`) + " 힘은 서보가 알려 주는 값이고 정밀한 힘 센서는 아니에요.";
+  $("joint").innerHTML = Object.keys(d.joints).map(j => `<option value="${j}">${ko(j)}</option>`).join(""); $("joint").value = d.joint;
+  draw();
+}).catch(() => { $("why").textContent = "기록을 불러오지 못했어요."; });
+</script>
+</body>
+</html>

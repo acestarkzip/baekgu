@@ -1,0 +1,18 @@
+<!-- BAEKGU on a flat floor. Written by build_model.py. Open it:  python3 -m mujoco.viewer --mjcf=scene.xml -->
+<mujoco model="baekgu scene">
+  <include file="baekgu.xml"/>
+
+  <statistic center="0 0 .15" extent=".6"/>
+  <visual><headlight ambient=".45 .45 .45" diffuse=".5 .5 .5"/></visual>
+
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1=".75 .82 .9" rgb2=".35 .42 .5" width="64" height="384"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1=".55 .6 .62" rgb2=".48 .53 .55" width="256" height="256"/>
+    <material name="grid" texture="grid" texrepeat="100 100"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 1.5" dir="0 0 -1" type="directional"/>
+    <geom name="floor" type="plane" size="20 20 .1" material="grid" friction="0.8 0.005 0.0001"/>
+  </worldbody>
+</mujoco>
