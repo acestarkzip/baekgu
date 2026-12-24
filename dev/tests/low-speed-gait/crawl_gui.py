@@ -177,6 +177,8 @@ def main():
                     sim.key(keys.get())
                 with view.lock():
                     sim.tick()
+                    # the viewer also uses J (joint arrows) and H (convex hulls) as its own switches: keep both off
+                    view.opt.flags[[mujoco.mjtVisFlag.mjVIS_JOINT, mujoco.mjtVisFlag.mjVIS_CONVEXHULL]] = 0
                 clock[0] = sim.t
                 view.sync()
                 due = max(due + 0.02, time.monotonic() - 0.1)           # a slow computer runs late, it does not jump
