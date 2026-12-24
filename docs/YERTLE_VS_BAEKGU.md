@@ -13,7 +13,7 @@
 | 항목 | 원본 Yertle | 백구 | 바꾼 이유 | 상태 |
 |---|---|---|---|---|
 | 서보 | SPT5435LV, PWM, 35 kg·cm (판매처 표기) | STS3215-C018, 12 V 버스 서보, 30 kg·cm (공칭) | 국내 구매 가능, 상태를 읽을 수 있음 | 실물 (12개, 부하 없이) |
-| 관절 각도 확인 | 없음. [펌웨어](../yertle/software/ESP32/firmware/yertle_lib.cpp)는 자세 센서 값만 보내고, [실행 코드](../yertle/learning/deploy.py)는 마지막 **명령값**을 실제 각도로 여김 | 12개의 **실제 각도**를 읽음 (한 바퀴 4096칸, 약 0.09°) | 걸림과 추종 오차를 알 수 있음 | 실물 |
+| 관절 각도 확인 | 없음. [펌웨어](../software/ESP32/firmware/yertle_lib.cpp)는 자세 센서 값만 보내고, [실행 코드](../learning/deploy.py)는 마지막 **명령값**을 실제 각도로 여김 | 12개의 **실제 각도**를 읽음 (한 바퀴 4096칸, 약 0.09°) | 걸림과 추종 오차를 알 수 있음 | 실물 |
 | 온도, 부하, 전류 | 서보에서 읽을 수 없음 | 서보마다 읽음 | 과열 전에 쉬고, 걸린 다리를 알아챔 | 읽기는 실물, 활용은 시뮬 |
 | 신호 배선 | 서보마다 신호선 1개를 PCA9685 보드에 연결 | 서보끼리 줄줄이 연결, 앞 6개와 뒤 6개의 두 줄 | 배선 감소, 한 번에 읽고 쓰기 | 실물 (6개 읽기+쓰기 약 2.1 ms) |
 | 영점 | 보정값을 펌웨어 코드에 적음 | 가운데 위치를 서보 안에 저장, 다리 영점은 지그로 기록 | 전원을 꺼도 유지, 서보마다 따로 관리 | 가운데는 실물, 지그는 미실시 |
@@ -30,12 +30,12 @@
 | 강점 | Yertle에서 어려웠던 이유 | 백구에서 쓰는 방법 | 상태 |
 |---|---|---|---|
 | **① 실제 각도를 안다** | 명령대로 갔는지 알 수 없음 | 명령과 실제가 다르면 알아채고, 실측값을 시뮬레이션에 넣음 | 실물 12개 응답 측정, 시뮬 반영 |
-| **② 온도를 안다** | 과열을 알려 주지 않음 | 45 °C부터 천천히, 55 °C면 앉아서 쉬고, 42 °C 아래로 식어야 다시 출발 | 시뮬 ([body_state.py](../robot/deploy/body_state.py)) |
+| **② 온도를 안다** | 과열을 알려 주지 않음 | 45 °C부터 천천히, 55 °C면 앉아서 쉬고, 42 °C 아래로 식어야 다시 출발 | 시뮬 ([body_state.py](../dev/hardware/deploy/body_state.py)) |
 | **③ 힘 쓰는 정도를 안다** | 다리가 걸려도 모름 | 힘은 쓰는데 움직이지 않으면 걸림으로 보고 앉음 | 시뮬 |
-| **④ 기록이 남는다** | 기록할 값이 없음 | 12개의 각도, 온도, 전압, 부하, 전류를 CSV로 저장하고 휴대폰에 표시 | 도구 완성, 실물 미실시 ([body_screen.py](../robot/deploy/body_screen.py)) |
+| **④ 기록이 남는다** | 기록할 값이 없음 | 12개의 각도, 온도, 전압, 부하, 전류를 CSV로 저장하고 휴대폰에 표시 | 도구 완성, 실물 미실시 ([body_screen.py](../dev/hardware/deploy/body_screen.py)) |
 | **⑤ 힘을 빼고 각도를 읽는다** | 힘을 빼면 각도도 모름 | 손으로 자세를 잡아 주면 기억해 따라 함 ("앉아", "손") | 계획 (다리 조립 후) |
 
-이 강점으로 만든 기능 세 가지 (모두 시뮬, 2026-12-24, [기록](../robot/deploy/README.md)):
+이 강점으로 만든 기능 세 가지 (모두 시뮬, 2026-12-24, [기록](../dev/hardware/deploy/README.md)):
 
 - **출발 전 점검** (①): 다리를 하나씩 들고 움직여 느린 서보와 바뀐 연결을 찾고, 문제가 있으면 걷지 않는다. 혼과 나사의 헐거움은 찾지 못한다.
 - **멈춘 이유 보기** (①②③④): 멈추기 전 30초의 각도, 힘, 온도를 그래프로 본다.
@@ -49,7 +49,7 @@
 |---|---|---|
 | 속도 | 최고 약 5.0 rad/s (실측). 원본은 시뮬레이션 설정값이 10 rad/s이고 실측은 없음 | 빠른 걸음 대신 안정된 저속 걸음부터 |
 | 최대 힘 | 표기값 30 대 35 kg·cm로 조금 낮음 | 링크 길이 변경, 총무게 약 2.2 kg 이하 |
-| 가속 | 설정(41, 85)이 빠지면 크게 느려짐 | 출발 전 12개를 다시 읽어 확인 ([prepare](../robot/sts_bus/README.md)) |
+| 가속 | 설정(41, 85)이 빠지면 크게 느려짐 | 출발 전 12개를 다시 읽어 확인 ([prepare](../dev/hardware/sts_bus/README.md)) |
 | 읽은 값 | 온도와 전압이 가끔 순간적으로 틀림 | 1초 동안의 중앙값으로 판단 |
 | 부하 값 | 서보가 모터를 미는 정도(%)이고 **정밀한 힘 센서가 아님** | 살살 만지는 것까지 느끼는지는 시험해 봐야 함 |
 | 통신 | USB가 빠지면 토크 OFF를 보낼 수 없음 | 서보 전원을 끊는 비상정지 회로 필요 (미정) |
@@ -66,4 +66,4 @@
 
 4번과 5번은 첫 보행을 늦추지 않는 범위에서만 한다 ([AGENTS.md](../AGENTS.md)).
 
-출처: C018 공칭값과 읽을 수 있는 항목은 [Waveshare](https://docs.waveshare.com/ST3215_Servo)와 [STS3215 데이터시트 번역본](https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf) (7.4 V 모델용), 원본 부품은 [Yertle BOM](../yertle/design/README.md), 실측은 [servo-arrival](../experiments/servo-arrival/README.md), 링크 부하는 [gait-c018](../experiments/gait-c018/README.md).
+출처: C018 공칭값과 읽을 수 있는 항목은 [Waveshare](https://docs.waveshare.com/ST3215_Servo)와 [STS3215 데이터시트 번역본](https://core-electronics.com.au/attachments/uploads/sts3215-smart-servo-datasheet-translated.pdf) (7.4 V 모델용), 원본 부품은 [Yertle BOM](../design/README.md), 실측은 [servo-arrival](../dev/tests/servo-arrival/README.md), 링크 부하는 [gait-c018](../dev/tests/gait-c018/README.md).

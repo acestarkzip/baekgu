@@ -1,0 +1,155 @@
+<!-- BAEKGU for MuJoCo. Written by build_model.py, which also says where the numbers come from.
+     Open it:  python3 -m mujoco.viewer, then drag this file into the window
+     Units: m, kg, s, rad, N.m. x forward, y left, z up. -->
+<mujoco model="baekgu">
+  <compiler angle="radian" meshdir="meshes" autolimits="true"/>
+  <!-- small steps and an elliptic cone keep the light legs under a heavy body stable and the feet from creeping -->
+  <option timestep="0.001" integrator="implicitfast" cone="elliptic" impratio="50" noslip_iterations="4"/>
+
+  <default>
+    <!-- one STS3215-C018 servo per joint: position servo with a torque limit; armature = rotor inertia seen at the joint -->
+    <joint armature="0.018"/>
+    <position kp="25" kv="0.5" forcerange="-2.94 2.94" inheritrange="1"/>
+    <default class="shoulder"><joint axis="1 0 0" range="-0.7854 0.7854"/></default>
+    <default class="thigh"><joint axis="0 1 0" range="-0.07 0.72"/></default>
+    <default class="shin"><joint axis="0 1 0" range="-1.22 -0.28"/></default>
+    <default class="visual"><geom type="mesh" contype="0" conaffinity="0" group="2" density="0"/></default>
+    <default class="foot"><geom type="cylinder" size="0.013 0.011" quat="1 1 0 0" friction="0.8 0.005 0.0001" solref="0.005 1" rgba=".9 .4 .2 1"/></default>
+  </default>
+
+  <asset>
+    <material name="white" rgba=".95 .95 .95 1"/>
+    <material name="dark" rgba=".28 .28 .28 1"/>
+    <mesh name="femur" file="femur.stl" inertia="shell"/>
+    <mesh name="frame" file="frame.stl" inertia="shell"/>
+    <mesh name="lb_shoulder" file="lb_shoulder.stl" inertia="shell"/>
+    <mesh name="lf_shoulder" file="lf_shoulder.stl" inertia="shell"/>
+    <mesh name="rb_shoulder" file="rb_shoulder.stl" inertia="shell"/>
+    <mesh name="rf_shoulder" file="rf_shoulder.stl" inertia="shell"/>
+    <mesh name="shell" file="shell.stl" inertia="shell"/>
+    <mesh name="tibia" file="tibia.stl" inertia="shell"/>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1=".75 .82 .9" rgb2=".35 .42 .5" width="64" height="384"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1=".55 .6 .62" rgb2=".48 .53 .55" width="256" height="256"/>
+    <material name="grid" texture="grid" texrepeat="100 100"/>
+  </asset>
+
+  <statistic center="0 0 .15" extent=".6"/>
+  <visual><headlight ambient=".45 .45 .45" diffuse=".5 .5 .5"/></visual>
+
+  <worldbody>
+    <geom name="floor" type="plane" size="20 20 .1" material="grid" friction="0.8 0.005 0.0001"/>
+    <body name="base_link" pos="0 0 0.2564">
+      <freejoint name="base"/>
+      <inertial pos="0 0 0" mass="2.0" diaginertia=".01 .01 .01"/>
+      <geom class="visual" mesh="frame" material="dark" pos="0 0 0.0" quat="0.000296327 0 0 1"/>
+      <geom class="visual" mesh="shell" material="white" pos="0 0 0" quat="0.000296327 0 0 1"/>
+      <geom name="base" type="box" size=".14 .05 .035" group="3"/>
+      <site name="imu"/>
+      <light pos="0 0 1.5" dir="0 0 -1" type="directional" mode="trackcom"/>
+      <camera name="follow" pos="0.75 -0.75 0.35" xyaxes=".707 .707 0 -.22 .22 .95" mode="trackcom"/>
+      <body name="lf_shoulder" pos="0.09 0.037 0">
+        <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+        <joint name="lf_shoulder" class="shoulder"/>
+        <geom class="visual" mesh="lf_shoulder" material="white" pos="0 0 0" quat="8.78096e-08 0.000296327 0.000296327 -1"/>
+        <body name="lf_thigh" pos="0.025 0.027 0">
+          <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+          <joint name="lf_thigh" class="thigh"/>
+          <geom class="visual" mesh="femur" material="dark" pos="0 0 0" quat="0.499998 0.5 0.500002 0.5"/>
+          <body name="lf_shin" pos="0 0 -0.13">
+            <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+            <joint name="lf_shin" class="shin"/>
+            <geom class="visual" mesh="tibia" material="white" pos="0 0.008 0" quat="0.674379 0.212631 -0.212631 -0.674381"/>
+            <geom name="lf_foot" class="foot" pos="0 0.006 -0.121"/>
+            <site name="lf_foot" pos="0 0 -0.134"/>
+          </body>
+        </body>
+      </body>
+      <body name="rf_shoulder" pos="0.09 -0.04 0">
+        <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+        <joint name="rf_shoulder" class="shoulder"/>
+        <geom class="visual" mesh="rf_shoulder" material="white" pos="0 0 0" quat="0.000296327 0 0 1"/>
+        <body name="rf_thigh" pos="0.025 -0.027 0">
+          <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+          <joint name="rf_thigh" class="thigh"/>
+          <geom class="visual" mesh="femur" material="dark" pos="0 0 0" quat="0.499852 0.500149 -0.499851 -0.500147"/>
+          <body name="rf_shin" pos="0 0 -0.13">
+            <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+            <joint name="rf_shin" class="shin"/>
+            <geom class="visual" mesh="tibia" material="white" pos="0 -0.0045 0" quat="0.674379 0.212631 -0.212631 -0.674381"/>
+            <geom name="rf_foot" class="foot" pos="0 -0.006 -0.121"/>
+            <site name="rf_foot" pos="0 0 -0.134"/>
+          </body>
+        </body>
+      </body>
+      <body name="lb_shoulder" pos="-0.081 0.038 0">
+        <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+        <joint name="lb_shoulder" class="shoulder"/>
+        <geom class="visual" mesh="lb_shoulder" material="white" pos="0 0 0" quat="8.78096e-08 0.000296327 0.000296327 -1"/>
+        <body name="lb_thigh" pos="-0.043 0.027 0">
+          <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+          <joint name="lb_thigh" class="thigh"/>
+          <geom class="visual" mesh="femur" material="dark" pos="0 0 0" quat="0.499998 0.5 0.500002 0.5"/>
+          <body name="lb_shin" pos="0 0 -0.13">
+            <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+            <joint name="lb_shin" class="shin"/>
+            <geom class="visual" mesh="tibia" material="white" pos="0 0.008 0" quat="0.674379 0.212631 -0.212631 -0.674381"/>
+            <geom name="lb_foot" class="foot" pos="0 0.006 -0.121"/>
+            <site name="lb_foot" pos="0 0 -0.134"/>
+          </body>
+        </body>
+      </body>
+      <body name="rb_shoulder" pos="-0.081 -0.04 0">
+        <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+        <joint name="rb_shoulder" class="shoulder"/>
+        <geom class="visual" mesh="rb_shoulder" material="white" pos="0 0 0" quat="8.78096e-08 0.000296327 0.000296327 -1"/>
+        <body name="rb_thigh" pos="-0.043 -0.027 0">
+          <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+          <joint name="rb_thigh" class="thigh"/>
+          <geom class="visual" mesh="femur" material="dark" pos="0 0 0" quat="0.499852 0.500149 -0.499851 -0.500147"/>
+          <body name="rb_shin" pos="0 0 -0.13">
+            <inertial pos="0 0 0" mass="0.025" diaginertia="5e-5 5e-5 5e-5"/>
+            <joint name="rb_shin" class="shin"/>
+            <geom class="visual" mesh="tibia" material="white" pos="0 -0.0045 0" quat="0.674379 0.212631 -0.212631 -0.674381"/>
+            <geom name="rb_foot" class="foot" pos="0 -0.006 -0.121"/>
+            <site name="rb_foot" pos="0 0 -0.134"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- The knee servo sits next to the thigh servo and drives the knee through the D2 linkage: its angle depends on BOTH
+       joints. These tendons stand for the knee servo shafts. They do nothing here (armature 0); policy_walk.py in servo mode
+       uses them to put the rotor inertia of the knee servo where it is on the robot. -->
+  <tendon>
+    <fixed name="lf_knee_servo"><joint joint="lf_thigh" coef="0.7"/><joint joint="lf_shin" coef="1"/></fixed>
+    <fixed name="rf_knee_servo"><joint joint="rf_thigh" coef="0.7"/><joint joint="rf_shin" coef="1"/></fixed>
+    <fixed name="lb_knee_servo"><joint joint="lb_thigh" coef="0.7"/><joint joint="lb_shin" coef="1"/></fixed>
+    <fixed name="rb_knee_servo"><joint joint="rb_thigh" coef="0.7"/><joint joint="rb_shin" coef="1"/></fixed>
+  </tendon>
+
+  <actuator>
+    <position name="lf_shoulder" joint="lf_shoulder"/>
+    <position name="lf_thigh" joint="lf_thigh"/>
+    <position name="lf_shin" joint="lf_shin"/>
+    <position name="rf_shoulder" joint="rf_shoulder"/>
+    <position name="rf_thigh" joint="rf_thigh"/>
+    <position name="rf_shin" joint="rf_shin"/>
+    <position name="lb_shoulder" joint="lb_shoulder"/>
+    <position name="lb_thigh" joint="lb_thigh"/>
+    <position name="lb_shin" joint="lb_shin"/>
+    <position name="rb_shoulder" joint="rb_shoulder"/>
+    <position name="rb_thigh" joint="rb_thigh"/>
+    <position name="rb_shin" joint="rb_shin"/>
+  </actuator>
+
+  <sensor>
+    <gyro name="gyro" site="imu"/>
+    <accelerometer name="accelerometer" site="imu"/>
+    <framequat name="orientation" objtype="site" objname="imu"/>
+  </sensor>
+
+  <keyframe>
+    <key name="stand" qpos="0 0 0.2564 1 0 0 0  0 0.35 -0.52 0 0.35 -0.52 0 0.35 -0.52 0 0.35 -0.52" ctrl="0 0.35 -0.52 0 0.35 -0.52 0 0.35 -0.52 0 0.35 -0.52"/>
+  </keyframe>
+</mujoco>

@@ -1,6 +1,6 @@
 # BAEKGU 기술 요구사항 / Technical requirements
 
-상태: 설계 목표, 구현 승인 아님. 상속 디렉터리 simulation/, isaac_lab/, yertle/(design, software, learning, ros2, paper, media)는 백구에 맞게 개선할 수 있다 (변경 이유 기록, 회귀검증, 원 저작자 표기와 라이선스 유지). Ace의 Yertle fork 저장소는 수정하지 않는다. 시험 기록은 experiments/, 실물용 도구는 robot/, 설계 자료는 hardware/에 둔다. 모든 요구사항은 [VERIFICATION](VERIFICATION.md)과 연결.
+상태: 설계 목표, 구현 승인 아님. 상속 디렉터리 design/, simulation/, software/, learning/, isaac_lab/, ros2/, paper/, media/는 백구에 맞게 개선할 수 있다 (변경 이유 기록, 회귀검증, 원 저작자 표기와 라이선스 유지). Ace의 Yertle fork 저장소는 수정하지 않는다. 시험 기록·도구·설계 자료는 dev/에 둔다. 모든 요구사항은 [VERIFICATION](VERIFICATION.md)과 연결.
 
 ## 현재 구현 및 위험
 
@@ -8,14 +8,14 @@
 
 | 구성 | 원본에서 확인한 파일 | 2026-12-17 상태 | 2026-12-23 상태 (근거) |
 |---|---|---|---|
-| CAD/STL/URDF | yertle/design/CAD, yertle/design/STL, simulation/yertle.urdf + meshes | 원형 존재; 물리 검증 미실시 | 무릎 뒤 방향 URDF(백구/황구/흑구 색) 사용. 원형 부품은 C018에 안 맞아 다리 재설계 중(GPT, PR 31 초안). 첫 출력은 혼·몸체 맞춤 시험편 ([print_I](../hardware/d2/print_I/README.md)). 실물 조립 NOT_RUN |
-| CPU RL | yertle/learning/yertle_env.py, train.py, smoke_test.py, deploy.py | 상속 코드; 로컬 실행 미검증 | PyBullet 정적 서기 시험만 사용 ([servo-c018](../experiments/servo-c018/README.md)). 학습은 GPU 쪽으로 진행, CPU RL 경로는 사용 안 함 |
-| GPU RL | isaac_lab/train.py, play.py, yertle_cfg.py, flat/rough_env_cfg.py | 상속 코드; USD/체크포인트 생성 필요 | USD 생성, 솔버 반복 16/2로 물리 수정, C018 서보 모델 반영 학습 다수. 시뮬레이션에서 보행 (넘어짐·추종·서보 부하 기록: [gait-c018](../experiments/gait-c018/README.md)) |
-| 정책 증류 | isaac_lab/distill.py, distill_env_cfg.py | 상속 코드; base_lin_vel 제거 필요 | 관측 그룹 버그 수정(PR 37) 후 몸통 속도 없는 47입력 학생 사용. 실물 후보는 회전자 관성을 넣은 재학습 #6 학생 (시뮬레이션, [현재 결과 표](../experiments/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)) |
-| ROS 2 | yertle/ros2/yertle_rl, demo_ros2_loop.py, isaac_lab/ros2_bridge.py | 상속 코드; 인터페이스 불일치 | 변경 없음. 1호기 기본 보행 경로에서는 사용하지 않음 (후속 과제) |
-| 펌웨어 | yertle/software/ESP32/firmware, PCA9685, IMU, UDP/serial | 상속 코드; 실물 안전/빌드 미검증 | 상속 펌웨어는 PWM(PCA9685)용이라 STS 버스 서보에 그대로 못 씀. 현재 서보는 PC에서 [sts_bus](../robot/sts_bus/README.md) 도구로 직접 제어(ID 설정·통신·무부하 소동작). ESP32 펌웨어 NOT_RUN |
-| Sim2Real | yertle/learning/deploy.py | 상속 코드; 상태 추정/zero-fill, 실측 검증 필요 | 새 경로 [deploy](../robot/deploy/): 정책 내보내기, numpy 실행기, 관절↔서보 변환, 안전 감시기, 휴대폰 페이지. 시뮬레이터와 일치 검사 PARITY_OK. 실물 구동 NOT_RUN |
-| KR BOM, LeRobot, BC, swarm, 관제 | [장기 로드맵](QUAD-SWARM.md#아직-코드가-없는-영역) | 신규 개발; 미구현 | KR BOM 구매 완료 ([hardware README](../hardware/README.md), 누계 675,600원). LeRobot, BC, swarm, 관제는 후속 과제로 미구현 |
+| CAD/STL/URDF | design/CAD, design/STL, simulation/yertle.urdf + meshes | 원형 존재; 물리 검증 미실시 | 무릎 뒤 방향 URDF(백구/황구/흑구 색) 사용. 원형 부품은 C018에 안 맞아 다리 재설계 중(GPT, PR 31 초안). 첫 출력은 혼·몸체 맞춤 시험편 ([print_I](../dev/hardware/d2/print_I/README.md)). 실물 조립 NOT_RUN |
+| CPU RL | learning/yertle_env.py, train.py, smoke_test.py, deploy.py | 상속 코드; 로컬 실행 미검증 | PyBullet 정적 서기 시험만 사용 ([servo-c018](../dev/tests/servo-c018/README.md)). 학습은 GPU 쪽으로 진행, CPU RL 경로는 사용 안 함 |
+| GPU RL | isaac_lab/train.py, play.py, yertle_cfg.py, flat/rough_env_cfg.py | 상속 코드; USD/체크포인트 생성 필요 | USD 생성, 솔버 반복 16/2로 물리 수정, C018 서보 모델 반영 학습 다수. 시뮬레이션에서 보행 (넘어짐·추종·서보 부하 기록: [gait-c018](../dev/tests/gait-c018/README.md)) |
+| 정책 증류 | isaac_lab/distill.py, distill_env_cfg.py | 상속 코드; base_lin_vel 제거 필요 | 관측 그룹 버그 수정(PR 37) 후 몸통 속도 없는 47입력 학생 사용. 실물 후보는 회전자 관성을 넣은 재학습 #6 학생 (시뮬레이션, [현재 결과 표](../dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)) |
+| ROS 2 | ros2/yertle_rl, demo_ros2_loop.py, isaac_lab/ros2_bridge.py | 상속 코드; 인터페이스 불일치 | 변경 없음. 1호기 기본 보행 경로에서는 사용하지 않음 (후속 과제) |
+| 펌웨어 | software/ESP32/firmware, PCA9685, IMU, UDP/serial | 상속 코드; 실물 안전/빌드 미검증 | 상속 펌웨어는 PWM(PCA9685)용이라 STS 버스 서보에 그대로 못 씀. 현재 서보는 PC에서 [sts_bus](../dev/hardware/sts_bus/README.md) 도구로 직접 제어(ID 설정·통신·무부하 소동작). ESP32 펌웨어 NOT_RUN |
+| Sim2Real | learning/deploy.py | 상속 코드; 상태 추정/zero-fill, 실측 검증 필요 | 새 경로 [deploy](../dev/hardware/deploy/): 정책 내보내기, numpy 실행기, 관절↔서보 변환, 안전 감시기, 휴대폰 페이지. 시뮬레이터와 일치 검사 PARITY_OK. 실물 구동 NOT_RUN |
+| KR BOM, LeRobot, BC, swarm, 관제 | dev/ 하위 계획 문서 | 신규 개발; 미구현 | KR BOM 구매 완료 ([hardware README](../dev/hardware/README.md), 누계 675,600원). LeRobot, BC, swarm, 관제는 후속 과제로 미구현 |
 
 원본 문서의 실험 결과는 upstream 결과이며 BAEKGU PASS가 아니다. Go2 연습 학습 역시 Yertle 정책 검증으로 대체할 수 없다.
 

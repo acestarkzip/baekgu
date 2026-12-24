@@ -5,7 +5,7 @@
 A second, GPU-accelerated locomotion pipeline for Yertle built on **NVIDIA Isaac
 Lab** (Isaac Sim 5.1 + PhysX). It trains a velocity-tracking walking policy with
 thousands of parallel environments on an RTX GPU, complementing the CPU
-[PyBullet pipeline](../yertle/learning/README.md).
+[PyBullet pipeline](../learning/README.md).
 
 ```
 isaac_lab/
@@ -84,7 +84,7 @@ an imitation loss of about 1e-3.
 
 `ros2_bridge.py` publishes `/joint_states` and `/clock` and subscribes to
 `/joint_command`, exposing the GPU simulation to any ROS 2 stack. Validated
-bidirectionally; see [ros2/README.md](../yertle/ros2/README.md) for the demo and the
+bidirectionally; see [ros2/README.md](../ros2/README.md) for the demo and the
 Windows setup notes.
 
 ## Notes

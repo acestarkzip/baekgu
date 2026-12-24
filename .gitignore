@@ -23,7 +23,7 @@ ENV/
 .vscode/c_cpp_properties.json
 
 # ---- RL training outputs ----
-yertle/learning/runs/
+learning/runs/
 isaac_lab/runs/
 
 # ---- Exported policies / checkpoints (publish only with approval) ----
@@ -43,17 +43,17 @@ sts_char_logs/
 wifi_config.h
 
 # ---- colcon build logs ----
-yertle/ros2/log/
+ros2/log/
 
 # ---- LaTeX build artifacts (keep the .tex and the built .pdf) ----
-yertle/paper/*.aux
-yertle/paper/*.bbl
-yertle/paper/*.bcf
-yertle/paper/*.blg
-yertle/paper/*.log
-yertle/paper/*.out
-yertle/paper/*.run.xml
-yertle/paper/*.synctex.gz
+paper/*.aux
+paper/*.bbl
+paper/*.bcf
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.run.xml
+paper/*.synctex.gz
 
 # ---- Generated robot model (regenerate with convert_urdf; config.yaml holds a
 #      local absolute path) ----
