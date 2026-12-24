@@ -37,6 +37,10 @@ from supervisor import STOP, Supervisor  # noqa: E402
 
 HOT, JAM = JOINTS.index("rb_shin"), JOINTS.index("rb_thigh")
 ROOM_C = 35.0
+# Same as "stops" and FRICTION in dev/hardware/deploy/sit_sim_check.py. The stops are the provisional angles of PR 31 (rad):
+# they are NOT designed or built yet. Friction of an unpowered servo: published STS3215 12 V fit (Rhoban BAM), not measured here.
+STOPS = {1: (-0.07, 0.72), 2: (-1.22, -0.28)}           # joint number in the leg: thigh, knee
+FRICTION = 0.2                                          # N.m
 
 
 def quat(r, p, y):
@@ -76,7 +80,7 @@ def looks(xml):
 
 
 class Sim:
-    def __init__(self, src):
+    def __init__(self, src, stops=True):
         import mujoco
         self.mj, self.src = mujoco, src
         plain = mujoco.MjModel.from_xml_string
@@ -87,6 +91,10 @@ class Sim:
             mujoco.MjModel.from_xml_string = plain
         self.d = mujoco.MjData(self.m)
         self.damping = self.m.dof_damping.copy()
+        if stops:
+            for leg in LEGS:
+                for k, limits in STOPS.items():
+                    self.m.jnt_range[self.m.joint(f"{leg}{k}").id] = limits
         self.sup, self.body, self.gait = Supervisor(range(1, 13), crawl_limits(), joint_names=JOINTS), BodyState(JOINTS), CrawlController()
         self.temp, self.heating, self.t, self.said = ROOM_C, False, 0.0, None
         self.stand()
@@ -95,12 +103,20 @@ class Sim:
         q0 = np.array([STANCE[a] for a in AXES] * 4)
         self.mj.mj_resetData(self.m, self.d)
         self.m.dof_damping[:] = self.damping
+        self.rest_friction(0.0)
         self.d.qpos[7:], self.d.qpos[2] = q0, 0.256
         self.mj.mj_forward(self.m, self.d)
         self.gait.start_from(q0)
         self.sp, self.spv = crc.servo_angles(q0), np.zeros(12)
         self.queue = [self.sp.copy()] * (round(crc.DELAY * 1000) + 1)
         self.goal, self.target, self.tau, self.on = self.sp.copy(), q0.tolist(), np.zeros(12), True
+
+    def rest_friction(self, value):
+        """Gear friction of the servos, only used with torque OFF: it keeps the shoulders from sliding apart."""
+        for leg in LEGS:
+            for k in (0, 1):
+                self.m.dof_frictionloss[self.m.joint(f"{leg}{k}").dofadr[0]] = value
+        self.m.tendon_frictionloss[:] = value                                 # the knee servo acts through the linkage
 
     def key(self, k):
         if k == "H":
@@ -140,6 +156,8 @@ class Sim:
             self.said = (state, why)
             print(f"{self.t:6.1f}s  {state:5s} {why or ''}", flush=True)
         if state == STOP:
+            if self.on:
+                self.rest_friction(FRICTION)
             self.on = False
         else:
             safe, _ = clamp_targets(dict(zip(JOINTS, self.sup.sit_target or self.gait.step(use))))
@@ -158,18 +176,21 @@ class Sim:
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--port", type=int, default=8080)
+    p.add_argument("--no-stops", action="store_true", help="legs without mechanical stops: the robot collapses after torque OFF")
     a = p.parse_args()
     import mujoco.viewer
     clock = [0.0]                                       # the phone packets are timed on the simulation clock
     src = CommandSource(clock=lambda: clock[0])
-    sim, keys = Sim(src), queue.Queue()
+    sim, keys = Sim(src, stops=not a.no_stops), queue.Queue()
     httpd, token = serve(src, a.port)
     try:
         with mujoco.viewer.launch_passive(sim.m, sim.d, key_callback=lambda k: keys.put(chr(k)) if k < 128 else None,
                                           show_left_ui=False, show_right_ui=False) as view:
             print(f"\n이 컴퓨터에서 열기: http://127.0.0.1:{a.port}/?k={token}\n휴대폰에서 열기 (같은 Wi-Fi): http://{lan_ip()}:{a.port}/?k={token}"
                   f"\n몸 상태만 보기 (두 번째 창): http://127.0.0.1:{a.port}/?k={token}&watch=1"
-                  "\n\n시뮬레이션 창을 클릭하고: H 무릎 가열/식히기, J 허벅지 굳히기, R 다시 시작. 온도는 가짜 값이에요.\n", flush=True)
+                  "\n\n시뮬레이션 창을 클릭하고: H 무릎 가열/식히기, J 허벅지 굳히기, R 다시 시작. 온도는 가짜 값이에요.\n"
+                  + ("다리 스토퍼 없음: 토크 OFF 뒤 주저앉아요.\n" if a.no_stops else
+                     "다리 스토퍼가 있다고 가정해요 (실물에는 아직 없음). 없을 때를 보려면 --no-stops\n"), flush=True)
             with view.lock():
                 view.cam.type, view.cam.trackbodyid = mujoco.mjtCamera.mjCAMERA_TRACKING, 1
                 view.cam.distance, view.cam.azimuth, view.cam.elevation = 0.95, 140, -18
