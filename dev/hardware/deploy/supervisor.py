@@ -10,7 +10,7 @@ Called once per 20 ms control step, BEFORE targets are written to the servos. Fo
   STOP   latched: the caller turns torque OFF on both buses and stops writing;
          only reset() by a person clears it
 SIT rules (the servos still answer and hold): temperature, voltage outside 10.5-12.8 V for 0.5 s,
-sustained load, a STOP press on the phone, a servo that lost its settings (config_fault, e.g. register 41 back at 0
+sustained load, a STOP press on the phone, a `rest` reason (body_state.py: a servo is hot or a joint is stuck), a servo that lost its settings (config_fault, e.g. register 41 back at 0
 after a brownout: that leg would follow far too slowly), and a phone link gone for phone_lost_sit_s after it had
 worked: standing on for ever only heats the servos and drains the battery. SIT needs joint_names; without them these
 rules STOP, except the phone link, which then only stands.
@@ -22,7 +22,8 @@ once because comparisons with NaN are always false and would hide every other ru
 The crouch stays inside the leg working range, which only lowers the hips from about 25 to 22 cm:
 the belly does not reach the ground. This is not an emergency stop circuit.
 Command limits: clamped to the first-demo ranges (inside what the policy was evaluated on)
-and rate limited, so a phone glitch cannot step the command.
+and rate limited, so a phone glitch cannot step the command. `slow` (0..1, body_state.py) scales the clamped
+command; it can only make the robot slower.
 """
 from __future__ import annotations
 
@@ -115,11 +116,11 @@ class Supervisor:
         # abs(): a time from the future means a wrong clock, and would never look stale
         return t is not None and abs(now - t) <= self.L.cmd_timeout_s and finite(cmd, 3) is not None
 
-    def _limit(self, want):
+    def _limit(self, want, slow=1.0):
         L = self.L
         out = []
         for k, (lo, hi) in enumerate((L.vx, L.vy, L.wz)):
-            target = min(hi, max(lo, float(want[k])))
+            target = min(hi, max(lo, float(want[k]))) * slow
             step = L.accel[k] * L.dt
             out.append(self.cmd[k] + max(-step, min(step, target - self.cmd[k])))
         self.cmd = out
@@ -143,12 +144,14 @@ class Supervisor:
         return None
 
     def step(self, *, now, sensor_time, roll, pitch, telemetry, q, target, phone_cmd, phone_time,
-             phone_stop=False, phone_cut=False, loop_dt=None, config_fault=None):
+             phone_stop=False, phone_cut=False, loop_dt=None, config_fault=None,
+             slow=1.0, rest=None):
         """Returns (state, command for the policy, reason). q/target: same-order joint angles, target = what
         was last written to the servos.
         sensor_time: when the OLDEST of the q, roll/pitch and telemetry readings was taken, on the
         same clock as now. Pass the real read time, never the time of this call.
-        config_fault: reason text if a servo no longer reads back its settings (sts_bus start_problems), else None."""
+        config_fault: reason text if a servo no longer reads back its settings (sts_bus start_problems), else None.
+        slow, rest: body_state.Care.slow and .rest. A slow that is not a number counts as 0 (stand)."""
         if self.stopped:
             return STOP, [0.0, 0.0, 0.0], self.stopped
         L = self.L
@@ -177,6 +180,8 @@ class Supervisor:
                 hard = f"제어 루프 지연 {self.overruns}회 연속 ({loop_dt * 1000:.0f} ms)"
         if not hard and config_fault:
             soft = soft or f"서보 설정이 바뀜: {config_fault}"
+        if not hard and rest:
+            soft = soft or str(rest)
         lost = self._phone_ok_t is not None and math.isfinite(now) and now - self._phone_ok_t >= L.phone_lost_sit_s
         if lost and self.crouch is not None and not self._phone_ok(now, phone_cmd, phone_time):
             soft = soft or f"휴대폰 신호가 {L.phone_lost_sit_s:.0f}초 넘게 없음"
@@ -199,4 +204,5 @@ class Supervisor:
         if want is None:
             return STAND, self._limit([0.0, 0.0, 0.0]), "휴대폰 명령 값이 잘못됨: 제자리 서기"
         self._phone_ok_t = phone_time
-        return RUN, self._limit(want), None
+        slow = finite([slow], 1)
+        return RUN, self._limit(want, min(1.0, max(0.0, slow[0])) if slow else 0.0), None

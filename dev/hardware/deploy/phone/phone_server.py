@@ -6,7 +6,8 @@ Serves a one-page phone controller on the local network and keeps the latest com
   POST /cmd?k=<token>   {"vx","vy","wz","stop","cut","seq"} sent by the page every 50 ms while open
                         (seq = sender clock in ms, so older packets are dropped; a STOP is never dropped)
                         answers {"ok","stop","cut"}: what is latched here, so the page can stop resending
-  GET  /state?k=<token> robot state for the page (supervisor state, reason, command in use)
+  GET  /state?k=<token> robot state for the page (supervisor state, reason, command in use, and "body" once
+                        set_body() was called: body_state.BodyState.snapshot(), what the 12 servos report)
 The walking loop reads CommandSource.latest() -> (cmd, received_time, stop) and passes it to
 supervisor.Supervisor.step(), which clamps, rate limits, stands on a stale link and latches STOP.
 A random token in the URL keeps other devices on the network out (not encryption: LAN only).
@@ -37,6 +38,7 @@ class CommandSource:
         self.cut = False                         # second STOP press: torque off now (supervisor phone_cut)
         self.wait_neutral = False                # after clear_stop: hold zero until the joystick is released
         self.state = {"state": "STAND", "reason": "", "cmd": [0, 0, 0]}
+        self.body = self.view = None             # view: "live" or "demo" = body screen only, nothing can be driven
 
     def update(self, msg):
         cut = bool(msg.get("cut", False))
@@ -76,6 +78,10 @@ class CommandSource:
         with self._lock:
             self.state = {"state": state, "reason": reason or "", "cmd": [round(c, 3) for c in cmd]}
 
+    def set_body(self, snapshot, view=None):
+        with self._lock:
+            self.body, self.view = snapshot, view
+
 
 def make_handler(src: CommandSource, token: str):
     class H(BaseHTTPRequestHandler):
@@ -108,7 +114,7 @@ def make_handler(src: CommandSource, token: str):
                 return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             if path == "/state":
                 with src._lock:
-                    body = json.dumps(src.state).encode()
+                    body = json.dumps(dict(src.state, body=src.body, view=src.view)).encode()
                 return self._send(200, body, "application/json")
             self.send_error(404)
 

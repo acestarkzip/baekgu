@@ -10,13 +10,17 @@
 
 A quadruped robotics research project by SSS Robotics, based on the open-source [Yertle](https://github.com/Jerome-Graves/yertle) platform. Inherited Yertle files are improved here for BAEKGU as needed (attribution and MIT license kept); BAEKGU test records, tools and design data live under `dev/`.
 
-[한국어](#한국어) · [English](#english) · [Research evidence](docs/EXPERIMENTS.md) · [Long-term roadmap](docs/QUAD-SWARM.md) · [Verification gates](docs/VERIFICATION.md) · [Ubuntu setup](docs/UBUNTU.md)
+[한국어](#한국어) · [English](#english) · [원본 Yertle과의 차이 / Yertle vs BAEKGU](docs/YERTLE_VS_BAEKGU.md) · [Research evidence](docs/EXPERIMENTS.md) · [Long-term roadmap](docs/QUAD-SWARM.md) · [Verification gates](docs/VERIFICATION.md) · [Ubuntu setup](docs/UBUNTU.md)
 
 ## 한국어
 
 ### 1차 개발 목표
 
 백구 1호기를 실물로 제작하여 휴대폰 앱으로 안전하게 조작하고, 기립·전진·후진·좌우 회전·정지를 검증하는 것이 현재 최우선 목표입니다.
+
+### 원본 Yertle과 무엇이 다른가
+
+백구는 **자기 몸을 느끼는 로봇개**를 목표로 합니다. 원본의 PWM 서보는 명령을 받기만 하지만, 백구의 STS3215-C018 스마트서보는 실제 각도, 온도, 부하, 전압을 알려 줍니다. 이 값으로 몸 상태를 휴대폰에 보여 주고, 뜨거워지면 천천히 걷거나 앉아서 쉽니다 (지금은 시뮬레이션과 오프라인 시험까지). 약해진 점과 아직 증명되지 않은 점까지 [비교 문서](docs/YERTLE_VS_BAEKGU.md)에 정리했습니다.
 
 ### 로드맵
 
@@ -88,6 +92,10 @@ BAEKGU is a quadruped robotics research project by SSS Robotics based on Yertle.
 ### First milestone
 
 Build one physical BAEKGU robot and verify safe phone-based teleoperation, standing, walking, turning and stopping. The white shell is the reference appearance; yellow HWANGGU and black HEUKGU are planned extensions.
+
+### What is different from Yertle
+
+BAEKGU aims to be a robot dog that **feels its own body**. Yertle's PWM servos only receive commands; the STS3215-C018 smart servos also report their real angle, temperature, load and voltage. BAEKGU shows this on the phone and slows down or sits to rest when a servo gets hot (simulation and offline tests so far). The [comparison page](docs/YERTLE_VS_BAEKGU.md) (Korean, English summary) also lists what got worse and what is not proven yet.
 
 ### Roadmap
 

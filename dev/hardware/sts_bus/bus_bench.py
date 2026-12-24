@@ -33,7 +33,7 @@ except ImportError:
     COMM_SUCCESS = 0
 
 TORQUE_ENABLE, ACCEL, GOAL_POS, GOAL_SPEED, TORQUE_LIMIT = 40, 41, 42, 46, 48
-PRESENT_POS, PRESENT_VOLT, PRESENT_TEMP, PRESENT_CURRENT = 56, 62, 63, 69
+PRESENT_POS, PRESENT_LOAD, PRESENT_VOLT, PRESENT_TEMP, PRESENT_CURRENT = 56, 60, 62, 63, 69
 BLOCK = PRESENT_CURRENT + 2 - PRESENT_POS          # 56..70, same block as sts_char.py
 STEPS = 4096
 DEG = STEPS / 360.0
@@ -90,8 +90,6 @@ class Bus:
         if not self.port.openPort() or not self.port.setBaudRate(baud):
             sys.exit(f"포트를 열 수 없어요: {port}")
         self.gsr = GroupSyncRead(self.port, self.ph, PRESENT_POS, BLOCK)
-        for i in ids:
-            self.gsr.addParam(i)
         self.gsw = GroupSyncWrite(self.port, self.ph, GOAL_POS, 2)
 
     def w1(self, i, a, v):
@@ -114,18 +112,24 @@ class Bus:
             return None
         return data if res == COMM_SUCCESS and data and len(data) >= BLOCK else None
 
-    def sync_read(self):
-        """{id: dict} for the servos that answered."""
+    def sync_read(self, ids=None):
+        """{id: dict} for the servos that answered in THIS call. The SDK stops at the first servo that does not answer
+        and keeps the previous data of the ones after it, which would then look fresh: start from empty every time."""
+        ids = self.ids if ids is None else ids
+        self.gsr.clearParam()
+        for i in ids:
+            self.gsr.addParam(i)
         try:
             self.gsr.txRxPacket()
         except (IndexError, TypeError, ValueError):
             return {}
         out = {}
-        for i in self.ids:
+        for i in ids:
             if not self.gsr.isAvailable(i, PRESENT_POS, BLOCK):
                 continue
             g = lambda a, n=2: self.gsr.getData(i, a, n)  # noqa: E731
             out[i] = dict(pos=g(PRESENT_POS), volt=g(PRESENT_VOLT, 1) / 10.0, temp=g(PRESENT_TEMP, 1),
+                          load_pct=signed(g(PRESENT_LOAD), 10) / 10.0,
                           current_a=signed(g(PRESENT_CURRENT), 15) * 0.0065)
         return out
 

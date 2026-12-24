@@ -6,7 +6,11 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 
 ## 2026-12-24 daily summary
 
-Overnight simulation on the Ubuntu laptop (finished 23:04 KST 12-23, backup made); morning re-evaluation.
+Overnight simulation on the Ubuntu laptop (finished 23:04 KST 12-23, backup made); morning re-evaluation. First features that use what the smart servos report.
+
+- **Body screen and self-protection (offline and browser tests and CPU simulation only, hardware NOT_RUN)**: temperature, voltage and load of the 12 C018 servos on the phone and in a CSV (`body_screen.py`, read only, with `--demo`). Walks slower from 45 °C, sits to rest at 55 °C, notices a jammed joint (`body_state.py`). In simulation 0 false stops in 60 normal walks; stuck joints noticed 1 → 14 of 20. Thresholds are preliminary until the load and thermal tests. Also connected to the Isaac Lab phone teleop (`sim_teleop.py`; offline tests only, Isaac NOT_RUN). Evidence: [deploy](dev/hardware/deploy/README.md), [low-speed-gait](dev/tests/low-speed-gait/README.md).
+- **Old readings no longer look fresh**: when one servo does not answer, the SDK's group read returns the previous values of the servos after it. `sync_read()` in `bus_bench.py` now starts from empty every time (fake-SDK test, hardware NOT_RUN).
+- **Yertle vs BAEKGU page**: [YERTLE_VS_BAEKGU](docs/YERTLE_VS_BAEKGU.md): what changed, five strengths of the C018, what got worse, order of work.
 
 - **Retrain #8 with randomized rotor inertia failed (simulation)**: armature U(0.003, 0.035) per env plus joint-target clipping in training. Under the same realistic evaluation it falls more than #6 at every inertia (0.018 / 40 rad/s²: 55 vs 12; 0.009: 11 vs 5; 0.028: 341 vs 70) and loads servos more (115–144% vs 75–101%). Two settings changed together, so the cause is not separated; the teacher was not evaluated. #6 stays the candidate; measuring the real C018 inertia after the legs are built is the next lever. Evidence: [gait-c018](dev/tests/gait-c018/README.md).
 
