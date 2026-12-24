@@ -8,6 +8,7 @@
 
 우분투 노트북 밤 시뮬레이션 (12-23 23:04 KST 종료, 백업 완료)과 아침 재평가. 스마트서보의 강점을 쓰는 첫 기능.
 
+- **왼쪽 앞다리 첫 출력용 설계 v0.1 (CAD 계산만, 실물 NOT_RUN)**: 원본 조립 STEP에서 링크 면 위치를 찾아 그대로 유지하고 C018과 D2 링크에 맞춤. 크랭크 계산 응력 7.7 MPa (이전 18.3), 걷는 범위 304자세 겹침 0. 원본 몸통에는 아직 안 맞음. 근거: [leg_v0_1](hardware/d2/leg_v0_1/README.md).
 - **출력 시험편 도착, 맞춤 시험 (실물, 손으로)**: Bambu A1 / PLA+ 시험편에서 톱니 혼은 한쪽 여유 0.10 mm에 매우 빡빡(단차 남음), 0.20 mm에 잘 들어가고 뒤집으면 빠짐. 0.30은 얇은 벽 4곳이 모두 끊어짐 (0.4 mm = 노즐 한 줄). 여유가 거의 0인 SO-ARM100 Gauge_0에는 C018 몸체가 억지로만 들어가고 안 빠짐. 0.20에서 혼은 아주 살짝 흔들리고 뒤집으면 빠질 때도 있음, 나사 구멍 4개 정렬 맞음. 게이지에서 서보를 뺄 때 도색이 긁힘 (계단 모서리가 가장 심함). 제안 (미확정, 중간값이라 직접 끼워 보지 않음): 혼 자리 0.15 mm, 서보 틀 25.0 × 35.3 mm + 모서리 여유, 두 번째 시험편으로 확인. 근거: [print_I](hardware/d2/print_I/README.md).
 - **저장소 폴더 정리**: 실물용 코드 `robot/`, 부품·다리 설계 `hardware/`, 시험 기록 `experiments/`, MuJoCo `mujoco_sim/`, 원본 Yertle 자료 `yertle/`로 나눔. `dev/`와 README만 있던 폴더 7개를 없애고 계획은 장기 로드맵에 모음. MuJoCo 모델을 로봇(`baekgu.xml`)과 배경(`scene.xml`)으로 나눔. 이유: 같은 이름의 폴더가 맨 위와 `dev/`에 두 번 있었고 첫 화면에서 MuJoCo를 찾을 수 없었음. `isaac_lab/`과 `simulation/`은 학습 스크립트와 학습 결과가 그 경로를 써서 그대로 둠. 걸음·안전·서보 계산은 바꾸지 않음. 이전 항목에 글로 적힌 `dev/...` 경로는 당시 경로다.
 - **MuJoCo ROS 2·SLAM·Nav2 시뮬레이션 (RoboStack Jazzy, Linux CPU, 실물 NOT_RUN)**: MuJoCo 백구에 `/scan`, 다리 주행거리 기반 `/odom`, `/imu/data`, `/joint_states`, `/clock`, tf를 연결하고 slam_toolbox·Nav2·collision_monitor 설정과 자동 주행 시험을 추가. 인수인계에 기록된 네박자 걸음(0.1 m/s) seed 0~2에서 9/9 목표 도착, SLAM 위치 오차 0.1~3.7 cm, 벽과 몸통 사이 5~6 cm에서 정지, `/stop`·`/resume` 통과, 넘어짐 0. 정책 #6은 NOT_RUN이며 라이다·IMU 가정값은 미선정. [실험 기록](experiments/ros2-nav/README.md).
