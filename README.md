@@ -1,3 +1,7 @@
+<div align="center">
+  <img src="docs/media/baekgu-jindo-logo-sss-mark.png" alt="BAEKGU — Korean Jindo robot dog with SSS Robotics S emblem" width="900">
+</div>
+
 # BAEKGU (백구) — SSS Robotics
 
 > **현재 단계:** 시뮬레이션에서 보행 확인, 실물 1호기 제작 준비 중. 이 페이지의 로봇 이미지와 영상은 모두 시뮬레이션입니다.
