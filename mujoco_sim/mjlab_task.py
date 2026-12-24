@@ -2,26 +2,32 @@
 """BAEKGU in mjlab (Isaac Lab's manager style on MuJoCo Warp): learn to walk on flat ground, straight in MuJoCo.
 
     uv pip install mjlab                       # 1.6.0 used here; its own environment, not Isaac Lab's
-    python3 mjlab_task.py train Baekgu-Velocity-Flat          # NVIDIA GPU, 4096 robots
-    python3 mjlab_task.py play  Baekgu-Velocity-Flat --checkpoint-file <model_*.pt>
-    python3 mjlab_task.py check                # one minute on a CPU: builds the task, stands, learns two steps
+    python3 mjlab_task.py train Baekgu-Velocity-Trot          # NVIDIA GPU, 4096 robots
+    python3 mjlab_task.py play  Baekgu-Velocity-Trot --checkpoint-file <model_*.pt>
+    python3 mjlab_task.py check                # two minutes on a CPU: builds both tasks, stands, learns two steps
 
-Compared with the Isaac Lab policy #6: no teacher and student, no reference trot. The policy sees only what the robot
-can measure (IMU, joint angles and speeds, its last action, the command) and finds its own gait, so the export and the
-robot code (robot/deploy) do NOT accept it yet.
+Two tasks with the same robot, rewards and randomization, both without the teacher and student of policy #6. The policy
+sees only what the robot can measure (IMU, joint angles and speeds, its last action, the command):
+    Baekgu-Velocity-Flat   finds its own gait. First training: stays up, but shuffles at half the speed (README).
+    Baekgu-Velocity-Trot   adds the trot reference and clock of policy #6; the policy corrects it by at most 0.25 rad.
+mjlab_export.py turns the .onnx of either into the folder that policy_walk.py and robot/deploy read.
 In the training: C018 torque limit, target delay 40-60 ms, rotor inertia, gains, floor friction and zero error at random.
 Not in the training: knee linkage, torque-speed curve, acceleration limit. Judge a result with those before any hardware.
 Masses are the placeholders of baekgu.xml (2.3 kg in total).
 """
 import math
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 import mujoco
+import torch
 from mjlab.actuator import BuiltinPositionActuatorCfg
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.envs.mdp import dr
+from mjlab.envs.mdp.actions import JointPositionAction, JointPositionActionCfg
 from mjlab.managers.event_manager import EventTermCfg
+from mjlab.managers.observation_manager import ObservationTermCfg
 from mjlab.managers.reward_manager import RewardTermCfg
 from mjlab.managers.scene_entity_config import SceneEntityCfg
 from mjlab.managers.termination_manager import TerminationTermCfg
@@ -33,8 +39,10 @@ from mjlab.tasks.velocity import mdp
 from mjlab.tasks.velocity.rl import VelocityOnPolicyRunner
 from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.spec_config import CollisionCfg
+from policy_walk import LIMITS, REFERENCE
 
-TASK = "Baekgu-Velocity-Flat"
+FREE, TROT = "Baekgu-Velocity-Flat", "Baekgu-Velocity-Trot"
+REF = REFERENCE["trot"]                            # the same trot as policy #6: 0.5 s, knee lift 0.4 rad
 XML = Path(__file__).resolve().parent / "baekgu/baekgu.xml"
 LEGS = ("lf", "rf", "lb", "rb")
 FEET = tuple(f"{leg}_foot" for leg in LEGS)
@@ -64,7 +72,43 @@ def robot():
             armature=0.018, delay_min_lag=round(0.04 / STEP), delay_max_lag=round(0.06 / STEP), delay_hold_prob=1.0),)))
 
 
-def env_cfg(play=False):
+def phase(env):
+    return (env.episode_length_buf * env.step_dt / REF["period"]) % 1.0
+
+
+def gait_phase(env):
+    p = 2 * math.pi * phase(env)
+    return torch.stack([torch.sin(p), torch.cos(p)], dim=-1)
+
+
+class TrotAction(JointPositionAction):
+    """target = pose + 0.25 * clamp(raw, +-1) + trot reference. The same sums as StudentPolicy.targets in robot/deploy."""
+
+    def __init__(self, cfg, env):
+        super().__init__(cfg, env)
+        self.thigh, self.shin = ([self.target_names.index(f"{leg}_{part}") for leg in REF["legs"]] for part in ("thigh", "shin"))
+        self.half = torch.tensor([0.0, 0.0, 0.5, 0.5], device=self.device)
+
+    def process_actions(self, actions):
+        super().process_actions(actions.clamp(-REFERENCE["raw_limit"], REFERENCE["raw_limit"]))
+        cmd = self._env.command_manager.get_command("twist")
+        moving = (cmd[:, :2].norm(dim=1) + cmd[:, 2].abs() > REF["stand_cmd"]).float().unsqueeze(1)
+        s = (phase(self._env).unsqueeze(1) + self.half) % 1.0
+        stance, u = s < 0.5, (s % 0.5) / 0.5
+        swing = (REF["thigh_swing"] * cmd[:, 0:1] / 0.30).clamp(-REF["max_amp"], REF["max_amp"])
+        target = self._processed_actions.clone()
+        target[:, self.thigh] += moving * swing * torch.where(stance, 2 * u - 1, 1 - 2 * u)
+        target[:, self.shin] -= moving * REF["shin_lift"] * torch.where(stance, 0.0, torch.sin(math.pi * u))
+        self._processed_actions = target.clamp(self._clip[..., 0], self._clip[..., 1])
+
+
+@dataclass(kw_only=True)
+class TrotActionCfg(JointPositionActionCfg):
+    def build(self, env):
+        return TrotAction(self, env)
+
+
+def env_cfg(play=False, trot=False):
     c = make_velocity_env_cfg()
     c.scene.num_envs = 4096
     c.scene.entities = {"robot": robot()}
@@ -89,6 +133,10 @@ def env_cfg(play=False):
     c.observations["actor"].terms.pop("base_lin_vel")                                        # the robot cannot measure it
 
     c.actions["joint_pos"].scale = 0.25
+    if trot:
+        c.actions["joint_pos"] = TrotActionCfg(entity_name="robot", actuator_names=(".*",), scale=REFERENCE["action_scale"], clip=LIMITS)
+        for group in ("actor", "critic"):
+            c.observations[group].terms["gait_phase"] = ObservationTermCfg(func=gait_phase)
     twist = c.commands["twist"]
     twist.ranges.lin_vel_x, twist.ranges.lin_vel_y, twist.ranges.ang_vel_z = (-0.2, 0.3), (-0.15, 0.15), (-0.8, 0.8)
     twist.heading_command, twist.ranges.heading, twist.rel_heading_envs = False, None, 0.0
@@ -132,28 +180,28 @@ def env_cfg(play=False):
     return c
 
 
-def rl_cfg():
+def rl_cfg(name):
     def net(**k):
         return RslRlModelCfg(hidden_dims=(256, 128, 64), activation="elu", obs_normalization=True, **k)
     return RslRlOnPolicyRunnerCfg(
         actor=net(distribution_cfg=dict(class_name="GaussianDistribution", init_std=1.0, std_type="scalar")), critic=net(),
         algorithm=RslRlPpoAlgorithmCfg(entropy_coef=0.01, learning_rate=1e-3, schedule="adaptive", desired_kl=0.01),
-        experiment_name="baekgu_velocity_flat", save_interval=100, num_steps_per_env=24, max_iterations=2000,
+        experiment_name=name.lower().replace("-", "_"), save_interval=100, num_steps_per_env=24, max_iterations=2000,
         logger="tensorboard", upload_model=False)                                             # nothing leaves the computer
 
 
-register_mjlab_task(TASK, env_cfg(), env_cfg(play=True), rl_cfg(), VelocityOnPolicyRunner)
+for task in (FREE, TROT):
+    register_mjlab_task(task, env_cfg(trot=task == TROT), env_cfg(play=True, trot=task == TROT), rl_cfg(task), VelocityOnPolicyRunner)
 
 
-def check():
+def check(task):
     """Does the task build, does the robot stand on zero actions, does the learning loop run? Says nothing about walking."""
     import tempfile
     from dataclasses import asdict
 
-    import torch
     from mjlab.envs import ManagerBasedRlEnv
     from mjlab.rl import RslRlVecEnvWrapper
-    c = env_cfg(play=True)
+    c = env_cfg(play=True, trot=task == TROT)
     c.scene.num_envs = 8
     c.commands["twist"].rel_standing_envs = 1.0
     env = ManagerBasedRlEnv(cfg=c, device="cpu")
@@ -163,9 +211,9 @@ def check():
         _, _, fell, _, _ = env.step(torch.zeros(8, 12))
         falls += int(fell.sum())
     height = env.scene["robot"].data.root_link_pos_w[:, 2]
-    print(f"standing 3 s, 8 robots: falls {falls}, height {height.min():.3f}..{height.max():.3f} m")
+    print(f"{task}: standing 3 s, 8 robots: falls {falls}, height {height.min():.3f}..{height.max():.3f} m")
     env.close()
-    c, a = env_cfg(), rl_cfg()
+    c, a = env_cfg(trot=task == TROT), rl_cfg(task)
     c.scene.num_envs = 8
     with tempfile.TemporaryDirectory() as log:
         env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=c, device="cpu"))
@@ -179,7 +227,8 @@ def check():
 if __name__ == "__main__":
     mode = sys.argv.pop(1) if len(sys.argv) > 1 else ""
     if mode == "check":
-        check()
+        for name in (FREE, TROT):
+            check(name)
     elif mode in ("train", "play"):
         from importlib import import_module
         import_module(f"mjlab.scripts.{mode}").main()

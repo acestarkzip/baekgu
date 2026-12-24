@@ -38,6 +38,7 @@ T, N = crc.T, crc.N                              # thigh and knee columns
 CASES = (("stop", (0, 0, 0)), ("forward", (0.3, 0, 0)), ("backward", (-0.2, 0, 0)), ("left", (0, 0.15, 0)),
          ("right", (0, -0.15, 0)), ("turn", (0, 0, 0.8)))
 LOW, HIGH = np.array([WORK_RANGE[a] for a in AXES] * 4).T
+LIMITS = {joint: WORK_RANGE[axis] for joint, axis in zip(JOINTS, AXES * 4)}
 STAND = np.array([STANCE[a] for a in AXES] * 4)
 NOISE = dict(gyro=0.2, gravity=0.05, q=0.01, qd=1.5)              # Isaac Lab velocity task, uniform +-
 CONTROL = 20                                                      # physics steps (1 ms) per policy step
