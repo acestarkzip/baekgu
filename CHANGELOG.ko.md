@@ -9,6 +9,7 @@
 우분투 노트북 밤 시뮬레이션 (12-23 23:04 KST 종료, 백업 완료)과 아침 재평가. 스마트서보의 강점을 쓰는 첫 기능.
 
 - **몸 상태 화면과 스스로 보호하기 (오프라인·브라우저 시험과 CPU 시뮬레이션만, 실물 NOT_RUN)**: C018 12개의 온도·전압·부하를 휴대폰에 표시하고 CSV로 저장 (`body_screen.py`, 읽기 전용, `--demo` 있음). 45 °C부터 천천히, 55 °C면 앉아서 쉼, 걸린 관절 감지 (`body_state.py`). 시뮬레이션 정상 걸음 60번에서 잘못 멈춤 0, 굳은 관절 알아챔 1 → 14 / 20. 기준값은 부하·발열 시험 전 예비값. Isaac Lab 휴대폰 조종(`sim_teleop.py`)에도 연결 (오프라인 시험만, Isaac NOT_RUN). 근거: [deploy](dev/hardware/deploy/README.md), [low-speed-gait](dev/tests/low-speed-gait/README.md).
+- **시뮬레이션 창을 우분투 노트북에서 실행하고 고침 (시뮬레이션과 브라우저 시험만, 실물 NOT_RUN)**: (a) 조이스틱과 서보 12개를 한 화면에. 보기 전용 창 `&watch=1` 추가: 조종 화면을 두 개 열면 전진 명령이 0.10에서 0\~0.03 m/s로 떨어졌음. (b) 쉬기 뒤 쓰러짐 수정: 모델에 후보 스토퍼와 꺼진 서보 마찰을 넣어 최대 기울기 37° → 1° (24번씩). **실물에는 스토퍼가 아직 없음.** (c) 휴대폰을 눕히면 정지 버튼이 화면 밖이던 문제 수정 (다 보이지 않은 경우 14 → 0). 사진: [low-speed-gait](dev/tests/low-speed-gait/README.md#창으로-직접-보기-crawl_guipy), [deploy](dev/hardware/deploy/README.md).
 - **지난 값이 새 값처럼 보이던 읽기 수정**: 서보 하나가 응답하지 않으면 SDK의 묶음 읽기가 그 뒤 서보들의 이전 값을 그대로 돌려줌. `bus_bench.py`의 `sync_read()`가 매번 비우고 읽음 (가짜 SDK 시험, 실물 NOT_RUN).
 - **원본 Yertle과의 차이 문서**: [YERTLE_VS_BAEKGU](docs/YERTLE_VS_BAEKGU.md). 바뀐 점, C018 강점 다섯 가지, 약해진 점, 작업 순서.
 
