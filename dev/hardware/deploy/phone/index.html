@@ -14,15 +14,16 @@
   #status.RUN { background: #14532d; } #status.STAND { background: #3f3f46; } #status.SIT { background: #92400e; } #status.STOP { background: #7f1d1d; }
   #status.LOST { background: #78350f; }
   #reason { font-size: 13px; color: #ccc; min-height: 1.2em; }
-  #pad { position: relative; align-self: center; width: min(78vw, 340px, 40vh); aspect-ratio: 1; border-radius: 50%;
+  #pad { position: relative; align-self: center; flex-shrink: 0; width: min(78vw, 340px, 40vh, calc(100vh - 385px)); aspect-ratio: 1; border-radius: 50%;
          background: radial-gradient(#2a2a2a, #1a1a1a); border: 2px solid #444; }
   #knob { position: absolute; width: 30%; height: 30%; left: 35%; top: 35%; border-radius: 50%; background: #e5e5e5; }
   .lbl { position: absolute; font-size: 12px; color: #888; }
   #turnrow { display: flex; align-items: center; gap: 10px; }
   #turn { flex: 1; height: 56px; border-radius: 28px; background: #1f1f1f; border: 2px solid #444; position: relative; }
   #tknob { position: absolute; top: 4px; width: 44px; height: 44px; left: calc(50% - 22px); border-radius: 50%; background: #e5e5e5; }
-  #stop { height: 86px; border: 0; border-radius: 16px; background: #dc2626; color: #fff; font-size: 30px; font-weight: 800; }
-  #bodybtn { display: flex; justify-content: space-between; gap: 10px; min-height: 44px; align-items: center; padding: 8px 12px;
+  /* STOP must be on the screen whatever else needs room: it never shrinks and sticks to the bottom edge. */
+  #stop { position: sticky; bottom: 8px; z-index: 1; flex-shrink: 0; height: 86px; border: 0; border-radius: 16px; background: #dc2626; color: #fff; font-size: 30px; font-weight: 800; }
+  #bodybtn { flex-shrink: 0; display: flex; justify-content: space-between; gap: 10px; min-height: 44px; align-items: center; padding: 8px 12px;
              border: 1px solid #444; border-radius: 10px; background: #1b1b1b; color: #eee; font: inherit; font-size: 14px; text-align: left; }
   #bodybtn.SLOW { border-color: #f59e0b; } #bodybtn.REST { border-color: #ef4444; }
   #bodysum { white-space: nowrap; color: #bbb; }
@@ -38,6 +39,24 @@
   #viewnote { padding: 10px 12px; border-radius: 10px; background: #1e3a5f; font-size: 14px; }
   [hidden] { display: none !important; }
   #vals { font: 14px ui-monospace, monospace; color: #aaa; text-align: center; }
+  /* Wide window: joystick left, servos right, STOP across the bottom. Phones keep one column. */
+  body.wide { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto auto auto; column-gap: 16px; row-gap: 10px;
+              grid-template-areas: "status bodybtn" "reason body" "pad body" "turn body" "vals body" "stop stop"; }
+  .wide #status { grid-area: status; } .wide #reason { grid-area: reason; } .wide #bodybtn { grid-area: bodybtn; } .wide #body { grid-area: body; }
+  .wide #pad { grid-area: pad; justify-self: center; width: min(42vw, 420px, calc(100vh - 320px)); }
+  .wide #turnrow { grid-area: turn; } .wide #vals { grid-area: vals; } .wide #stop { grid-area: stop; }
+  .wide #legs { max-height: none; }
+  /* Phone on its side: joystick (or servos) left, everything else right. */
+  body.side { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 14px; row-gap: 6px;
+              padding: 8px 14px; grid-template-areas: "main status" "main reason" "main bodybtn" "main turn" "main stop"; }
+  .side #status { grid-area: status; padding: 6px 12px; } .side #bodybtn { grid-area: bodybtn; padding: 4px 12px; min-height: 36px; font-size: 13px; }
+  .side #bodynote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.2; }
+  .side #reason { grid-area: reason; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .side #pad { grid-area: main; width: min(46vw, calc(100vh - 16px)); } .side #vals { display: none; }
+  .side #turnrow { grid-area: turn; } .side #turn { height: 48px; } .side #tknob { top: 0; }
+  .side #stop { grid-area: stop; align-self: end; height: 100%; min-height: 56px; max-height: 110px; }
+  .side #body { grid-area: main; width: 54vw; gap: 4px; } .side #legs { gap: 6px; } .side #key { display: none; }
+  .side .leg { padding: 4px 10px; } .side .leg h3 { font-size: 12px; } .side .j { font-size: 12px; }
 </style>
 </head>
 <body>
@@ -61,14 +80,17 @@
 // Phone-side limits match the first-demo ranges; the robot supervisor enforces them again.
 const VX = 0.3, VXB = 0.2, VY = 0.15, WZ = 0.8;
 const key = new URLSearchParams(location.search).get("k") || "";
-let bodyOpen = false, view = null;
+// &watch=1: a second window that only shows the body screen of the same robot. It sends no command at all: an open
+// controller page sends zeros while nobody touches it, and those would mix with the joystick of the other window.
+const watch = new URLSearchParams(location.search).has("watch");
+let bodyOpen = false, view = null, lastBody = null, shown = null;
 let vx = 0, vy = 0, wz = 0, stop = false, cut = false, latched = false, lastOk = 0, lastAck = 0;
 
 function drag(el, onMove, onEnd) {
   let id = null;
   const rel = e => { const r = el.getBoundingClientRect();
     return [(e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1]; };
-  el.addEventListener("pointerdown", e => { if (bodyOpen || view) return; id = e.pointerId; el.setPointerCapture(id); onMove(...rel(e)); });
+  el.addEventListener("pointerdown", e => { if (bodyOpen || view || watch) return; id = e.pointerId; el.setPointerCapture(id); onMove(...rel(e)); });
   el.addEventListener("pointermove", e => { if (e.pointerId === id && !bodyOpen) onMove(...rel(e)); });
   const end = e => { if (e.pointerId === id) { id = null; onEnd(); } };
   el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
@@ -94,26 +116,34 @@ for (const [leg, name] of [["lf", "왼쪽 앞"], ["rf", "오른쪽 앞"], ["lb",
   $("legs").append(card);
   PARTS.forEach(([p], k) => { cells[`${leg}_${p}`] = card.querySelectorAll(".j")[k]; });
 }
+const big = matchMedia("(min-width: 700px) and (min-height: 480px)");
+const low = matchMedia("(orientation: landscape) and (max-height: 479px)");
+let wide = false;                               // joystick and servos side by side
 function layout() {
-  $("body").hidden = !(bodyOpen || view);
-  $("pad").hidden = $("turnrow").hidden = $("vals").hidden = bodyOpen || !!view;
-  $("stop").hidden = $("status").hidden = $("reason").hidden = !!view;
+  wide = big.matches && !!lastBody && !view && !watch;
+  if (wide) bodyOpen = false;
+  document.body.classList.toggle("wide", wide);
+  document.body.classList.toggle("side", low.matches && !view && !watch);
+  $("body").hidden = !(bodyOpen || view || watch || wide);
+  $("pad").hidden = $("turnrow").hidden = $("vals").hidden = bodyOpen || watch || !!view;
+  $("stop").hidden = watch || !!view;
+  $("status").hidden = $("reason").hidden = !!view;
 }
 $("bodybtn").addEventListener("click", () => {
-  if (view) return;
+  if (view || watch || wide) return;
   bodyOpen = !bodyOpen; vx = vy = wz = 0;
   knob.style.left = knob.style.top = "35%"; tknob.style.left = "calc(50% - 22px)";
   layout(); });
 function showBody(b, v, lost) {
-  if (v !== view) { view = v; layout(); }
+  if (v !== view || !b !== !shown) { view = v; shown = b; layout(); }
   $("key").textContent = (b && b.sim ? "시뮬레이션이에요. 온도는 가짜 값이에요. " : "") + KEY;
   $("bodybtn").hidden = !b;
   if (!b) { if (bodyOpen) { bodyOpen = false; layout(); } return; }
   $("bodybtn").className = b.level;
   $("bodynote").textContent = lost ? "연결 끊김: 마지막으로 받은 값이에요" : "몸 상태: " + b.note;
-  $("bodysum").textContent = `최고 ${b.temp ?? "?"}°C · ${b.volt === null ? "?" : b.volt.toFixed(1)} V` + (view ? "" : bodyOpen ? "  ▴" : "  ▾");
-  $("viewnote").hidden = !view;
-  $("viewnote").textContent = view === "demo" ? "연습용 가짜 값이에요. 실제 서보가 아니에요." : "보기 전용이에요. 이 화면은 서보를 움직이거나 멈추지 않아요.";
+  $("bodysum").textContent = `최고 ${b.temp ?? "?"}°C · ${b.volt === null ? "?" : b.volt.toFixed(1)} V` + (view || watch || wide ? "" : bodyOpen ? "  ▴" : "  ▾");
+  $("viewnote").hidden = !(view || watch);
+  $("viewnote").textContent = watch && !view ? "보기 전용이에요. 조종과 정지는 조종 화면에서 해 주세요." : view === "demo" ? "연습용 가짜 값이에요. 실제 서보가 아니에요." : "보기 전용이에요. 이 화면은 서보를 움직이거나 멈추지 않아요.";
   for (const [name, el] of Object.entries(cells)) {
     const c = b.joints[name], stuck = b.jammed === name;
     el.className = "j " + (stuck ? "stuck" : !c ? "none" : c.t >= b.rest_temp ? "hot" : c.t >= b.slow_temp ? "warm" : "");
@@ -129,9 +159,8 @@ stopBtn.addEventListener("pointerdown", () => {
   if (stop || latched) cut = true;
   stop = true; vx = vy = wz = 0; label(); send(); });
 
-let lastBody = null;
 async function send() {
-  if (view) return;                             // view-only page: no command
+  if (view || watch) return;                    // view-only page: no command
   if (document.hidden) return;                  // page in background: stop sending, robot stands
   const sentStop = stop, sentCut = cut, seq = Date.now();
   try {
@@ -151,7 +180,7 @@ async function send() {
 async function poll() {
   try {
     const s = await (await fetch("state?k=" + encodeURIComponent(key), { cache: "no-store" })).json();
-    const lost = Date.now() - lastOk > 300;
+    const lost = !watch && Date.now() - lastOk > 300;       // a watching page sends nothing, so nothing is answered
     lastBody = s.body; showBody(s.body, s.view, false);
     const st = document.getElementById("status");
     st.className = lost ? "LOST" : s.state;
@@ -160,6 +189,9 @@ async function poll() {
     document.getElementById("reason").textContent = s.reason;
   } catch (e) { document.getElementById("status").className = "LOST"; document.getElementById("state").textContent = "연결 끊김"; showBody(lastBody, view, true); }
 }
+layout();
+big.addEventListener("change", layout);
+low.addEventListener("change", layout);
 setInterval(send, 50);
 setInterval(poll, 250);
 setInterval(() => { document.getElementById("vals").textContent =
