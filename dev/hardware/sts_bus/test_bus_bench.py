@@ -46,20 +46,26 @@ def block(i):
     d = [0] * 15
     p = int(round(s["pos"])) % 4096
     d[0], d[1] = p & 255, p >> 8
+    d[4], d[5] = 200 & 255, (200 | 1 << 10) >> 8          # load -20.0 %
     d[6], d[7] = s["volt"], 30
     d[13], d[14] = 50, 0
     return d
 
 
 class GroupSyncRead:
-    def __init__(self, port, ph, start, n): self.ids, self.data = [], {}
-    def addParam(self, i): self.ids.append(i)
+    """Same behaviour as feetech-servo-sdk 1.0.0: stops at the first silent servo, old data of the rest stays."""
+    def __init__(self, port, ph, start, n): self.data_dict = {}
+    def clearParam(self): self.data_dict.clear()
+    def addParam(self, i): self.data_dict[i] = []
     def txRxPacket(self):
-        self.data = {i: block(i) for i in self.ids}
+        for i in self.data_dict:
+            self.data_dict[i] = [] if S[i].get("silent") else block(i)
+            if not self.data_dict[i]:
+                return 1
         return 0
-    def isAvailable(self, i, a, n): return i in self.data
+    def isAvailable(self, i, a, n): return len(self.data_dict.get(i, [])) >= n
     def getData(self, i, a, n):
-        d = self.data[i]
+        d = self.data_dict[i]
         o = a - 56
         return d[o] if n == 1 else d[o] | (d[o + 1] << 8)
 
@@ -116,6 +122,12 @@ assert all(S[i]["torque"] == 0 and 41 not in S[i]["regs"] for i in (7, 8, 9))
 reset(volt=130)
 assert run(["multi", "--port", "x", "--ids", "1,2", "--file", str(TROT), "--out", out]) == 1
 assert S[1]["torque"] == 0 and S[2]["torque"] == 0
+# a silent servo: the ones after it must not come back with old values
+reset()
+bus = bus_bench.Bus("x", 1_000_000, [1, 2, 3, 4])
+assert set(bus.sync_read()) == {1, 2, 3, 4} and bus.sync_read()[1]["load_pct"] == -20.0
+S[2]["silent"] = True
+assert set(bus.sync_read()) == {1}
 # bad ids
 assert run(["timing", "--port", "x", "--ids", "1,1"]) not in (0, None)
 print("bus_bench tests: OK")

@@ -36,4 +36,4 @@ Legs are the exception since 2026-12-21: the original leg parts do not fit the S
 
 Follow [G04/G05](../../docs/VERIFICATION.md) and [R04–R06](../../docs/REQUIREMENTS.md). Research begins now in parallel with simulation. The 2026-12-21 servo set was bought in one order because the distributor does not sell samples; that purchase does not pass G04a/G04b, and fit and power approval are still open. For anything else, buy only individually approved samples after verified fit/electrical ratings; bulk printing, full procurement and powered tests require separate gates. Second complete robot requires first robot validation and separate budget approval. Actual servo feedback availability and actuator measurements must inform the training observation and model. No head files or custom exterior development.
 
-- [deploy/](deploy/README.md): 네박자 걸음 실행기, 학생 정책 내보내기, numpy 실행기, 관절↔서보 카운트 변환(D2 링크). 하드웨어 명령 없음.
+- [deploy/](deploy/README.md): 네박자 걸음 실행기, 몸 상태 화면과 자기 보호(`body_state.py`), 학생 정책 내보내기, numpy 실행기, 관절↔서보 카운트 변환(D2 링크). 하드웨어 명령 없음.

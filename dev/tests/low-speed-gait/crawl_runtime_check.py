@@ -9,6 +9,8 @@
       lost      phone link lost while walking: stand, then sit after 10 s
       slow      some servos stay at the factory acceleration (a lost write of register 41)
       cap       torque limit register at 40 % and 50 %
+      body      body_state.py in the loop: false stops, a servo that heats up, a joint that jams (with and without it).
+                Servo load is |torque| / stall torque here; what the real load register shows under a leg is NOT measured
 
 Differences to low_speed_gait_check.py: the knee servo drives the knee through the D2 linkage table, and everything that
 belongs to the servo acts on the SERVO side: encoder counts, acceleration and speed profile, PD, torque-speed curve and
@@ -26,6 +28,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "hardware/deploy")]
 import low_speed_gait_check as base  # noqa: E402
+from body_state import BodyState  # noqa: E402
 from crawl_gait import JOINTS, LEGS, CrawlController, crawl_limits  # noqa: E402
 from servo_map import AXES, STANCE, Cal, K, Linkage, ServoMap, clamp_targets  # noqa: E402
 from supervisor import SIT, STOP, Supervisor  # noqa: E402
@@ -53,8 +56,10 @@ def servo_angles(q):
     return u
 
 
-def simulate(script, seconds, seed, accel=ACCEL, delay=DELAY, inertia=INERTIA, slow=0.0, cap=None):
-    """script(t) -> (command, phone alive, STOP pressed). Returns a dict; 'fell' is None if it stayed upright."""
+def simulate(script, seconds, seed, accel=ACCEL, delay=DELAY, inertia=INERTIA, slow=0.0, cap=None,
+             body=False, heat=None, jam=None):
+    """script(t) -> (command, phone alive, STOP pressed). Returns a dict; 'fell' is None if it stayed upright.
+    body: use body_state.py. heat: (joint, start s, C per s). jam: the time after which one random leg joint is stuck."""
     import mujoco
     rng = np.random.default_rng(seed)
     m = model(inertia, rng.uniform(0.5, 0.9))
@@ -67,6 +72,10 @@ def simulate(script, seconds, seed, accel=ACCEL, delay=DELAY, inertia=INERTIA, s
     telemetry = {i: dict(temp=35, volt=12.0, load_pct=20.0) for i in range(1, 13)}
     q0 = np.array([STANCE[a] for a in AXES] * 4)
     gait.start_from(q0)
+    feel, care, load = BodyState(JOINTS) if body else None, None, np.zeros(12)
+    jam_dof = 6 + int(rng.choice(np.r_[T, N])) if jam else None
+    if jam:
+        jam += rng.uniform(0, 1.8)                                        # any moment of the gait
     d.qpos[7:], d.qpos[2] = q0, 0.256
     goal = servo_angles(q0) + zero
     sp, spv, queue = goal.copy(), np.zeros(12), [goal] * (int(round(delay * 1000)) + 1)
@@ -77,13 +86,17 @@ def simulate(script, seconds, seed, accel=ACCEL, delay=DELAY, inertia=INERTIA, s
         roll, pitch = math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)), math.asin(np.clip(2 * (w * y - z * x), -1, 1))
         tilt_max = max(tilt_max, abs(roll), abs(pitch))
         if d.qpos[2] < 0.12 or max(abs(roll), abs(pitch)) > 0.6:
-            return dict(fell=t, states=states)
+            return dict(fell=t, states=states, jam=jam)
         if k % 20 == 0:
             cmd, alive, stop = script(t)
             alive_t = t if alive else alive_t
+            if feel:
+                hot = {JOINTS.index(heat[0]) + 1: 35 + max(0.0, t - heat[1]) * heat[2]} if heat else {}
+                telemetry = {i: dict(temp=hot.get(i, 35), volt=12.0, load_pct=load[i - 1]) for i in range(1, 13)}
+                care = feel.update(telemetry, t, q=d.qpos[7:].tolist(), target=target)
             state, use, why = sup.step(now=t, sensor_time=t, roll=roll, pitch=pitch, telemetry=telemetry,
                                        q=d.qpos[7:].tolist(), target=target, phone_cmd=cmd, phone_time=alive_t,
-                                       phone_stop=stop)
+                                       phone_stop=stop, **(dict(slow=care.slow, rest=care.rest) if care else {}))
             if not states or states[-1][1] != state:
                 states.append((round(t, 2), state, why))
             if state == STOP:
@@ -107,6 +120,9 @@ def simulate(script, seconds, seed, accel=ACCEL, delay=DELAY, inertia=INERTIA, s
         if cap is not None:
             lim = np.minimum(lim, cap * base.STALL)
         tau = np.clip(base.KP * (sp - u) - base.KD * us, -lim, lim)
+        load = tau / base.STALL * 100
+        if jam and t >= jam:
+            m.dof_damping[jam_dof] = 200.0
         d.ctrl[:] = tau
         d.ctrl[T] = tau[T] + a * tau[N]
         d.ctrl[N] = b * tau[N]
@@ -114,7 +130,7 @@ def simulate(script, seconds, seed, accel=ACCEL, delay=DELAY, inertia=INERTIA, s
         sq += tau ** 2
         n += 1
         mujoco.mj_step(m, d)
-    return dict(fell=None, states=states, cut=cut, load=math.sqrt(sq.max() / n) / base.RATED * 100,
+    return dict(fell=None, states=states, jam=jam, cut=cut, load=math.sqrt(sq.max() / n) / base.RATED * 100,
                 tilt=math.degrees(tilt_max), x=d.qpos[0], end=round(t, 2))
 
 
@@ -161,6 +177,12 @@ CASES = {
     "cap": [(f"demo, torque limit {round(c * 100)} %", demo, dict(cap=c)) for c in (0.5, 0.4)],
 }
 
+LONG = lambda seed: timeline((3, (0.0, 0.0, 0.0)), (30, (0.3, 0, 0)))  # noqa: E731
+CASES["body"] = [("body state on, demo", demo, dict(body=True)), ("body state on, random joystick", joystick, dict(body=True)),
+                 ("body state on, torque limit 40 %", demo, dict(body=True, cap=0.4)),
+                 ("one knee heats 1 C/s", LONG, dict(body=True, heat=("rb_shin", 5.0, 1.0))),
+                 ("joint jams, body state off", walk, dict(jam=5.0)), ("joint jams, body state on", walk, dict(jam=5.0, body=True))]
+
 
 def job(a):
     case, k, seed = a
@@ -186,6 +208,12 @@ def main():
                     line += (f"; largest tilt {max(x['tilt'] for x in ok):.0f} deg, servo RMS up to {max(x['load'] for x in ok):.0f} % "
                              f"of rated, targets cut by up to {max(x['cut'] for x in ok):.3f} rad")
                 print(line, flush=True)
+                why = [next((s for s in x["states"] if s[1] in (SIT, STOP)), None) for x in out[key]]
+                if key[0] == "body" and not out[key][0]["jam"]:
+                    print("   first stop reasons:", sorted({w[2] for w in why if w}), "at", f"{min(w[0] for w in why if w):.1f} s or later")
+                if out[key][0]["jam"]:
+                    late = sorted(w[0] - x["jam"] for w, x in zip(why, out[key]) if w and w[2] != "휴대폰 정지 버튼")
+                    print(f"   noticed {len(late)}/{runs}" + (f", median {np.median(late):.2f} s, slowest {late[-1]:.2f} s after the jam" if late else ""))
                 if key[0] == "lost":
                     s = ok[0]["states"] if ok else []
                     print("   first run:", " -> ".join(f"{b} at {a} s" for a, b, _ in s))
