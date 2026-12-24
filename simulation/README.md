@@ -35,7 +35,7 @@ python IsaacLab/scripts/tools/convert_urdf.py simulation/yertle.urdf simulation/
 <br>
 
 There is a pyBullet simulation in the python control software, and the RL
-pipelines ([learning/](../learning/README.md),
+pipelines ([learning/](../yertle/learning/README.md),
 [isaac_lab/](../isaac_lab/README.md)) build their training environments from
 this same model.
 <br><br>
