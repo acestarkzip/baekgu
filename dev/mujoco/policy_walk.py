@@ -38,6 +38,7 @@ T, N = crc.T, crc.N                              # thigh and knee columns
 CASES = (("stop", (0, 0, 0)), ("forward", (0.3, 0, 0)), ("backward", (-0.2, 0, 0)), ("left", (0, 0.15, 0)),
          ("right", (0, -0.15, 0)), ("turn", (0, 0, 0.8)))
 LOW, HIGH = np.array([WORK_RANGE[a] for a in AXES] * 4).T
+STAND = np.array([STANCE[a] for a in AXES] * 4)
 NOISE = dict(gyro=0.2, gravity=0.05, q=0.01, qd=1.5)              # Isaac Lab velocity task, uniform +-
 CONTROL = 20                                                      # physics steps (1 ms) per policy step
 REFERENCE = dict(                                                 # what the policy adds to: pose + trot clock
@@ -63,12 +64,12 @@ def load_policy(folder):
 class Robot:
     """One simulated BAEKGU with its 12 servos. step(command) advances 20 ms."""
 
-    def __init__(self, policy, servo="isaac", seed=0, armature=0.018, accel=40.0, random=True, kp=25.0, kv=0.5):
+    def __init__(self, policy, servo="isaac", seed=0, armature=0.018, accel=40.0, random=True, kp=25.0, kv=0.5, hold=False):
         import mujoco
         self.mj, self.policy, self.servo, self.rng, self.accel = mujoco, load_policy(policy), servo, np.random.default_rng(seed), accel
         self.m = m = mujoco.MjModel.from_xml_path(str(HERE / "baekgu.xml"))
         self.d = mujoco.MjData(m)
-        self.random = random
+        self.random, self.hold = random, hold
         self.obs_from = [JOINTS.index(j) for j in self.policy.obs_names]      # policy joint order <- model order
         self.act_to = [self.policy.act_names.index(j) for j in JOINTS]
         knee = m.jnt_dofadr[[m.joint(j).id for j in JOINTS if j.endswith("shin")]]
@@ -104,7 +105,7 @@ class Robot:
         self.sent = [self.d.qpos[7:].copy()] * (self.lag + 1)
         self.sp, self.spv = self.angles(self.d.qpos[7:]), np.zeros(12)
         self.policy.reset()
-        self.t, self.target = 0.0, q0
+        self.t, self.target, self.still = 0.0, q0, 0.0
 
     def angles(self, q):
         return crc.servo_angles(q) if self.servo == "servo" else np.array(q, float)
@@ -126,7 +127,13 @@ class Robot:
         """Returns the servo-side torques (20, 12) of this 20 ms, or None if the robot fell (it is then stood up again)."""
         gyro, gravity, q, qd = self.feel()
         tgt, _ = self.policy.step(gyro, gravity, cmd, q[self.obs_from], qd[self.obs_from], self.t)
-        self.target = np.clip(tgt[self.act_to], LOW, HIGH)        # the robot clips here too (servo_map.clamp_targets)
+        tgt = tgt[self.act_to]
+        if self.hold:
+            # the trot clock is an input of the policy and never stops, so #6 keeps shuffling at 2 Hz when told to stand;
+            # with no command, slide to the plain standing pose in 0.4 s (and back to the policy in 0.1 s)
+            self.still = np.clip(self.still + (-0.2 if self.policy.moving(cmd) else 0.05), 0, 1)
+            tgt = (1 - self.still) * tgt + self.still * STAND
+        self.target = np.clip(tgt, LOW, HIGH)        # the robot clips here too (servo_map.clamp_targets)
         self.sent = [self.target + self.zero] + self.sent[:self.lag]
         goal = self.angles(self.sent[self.lag])
         load = np.empty((CONTROL, 12))
@@ -234,7 +241,7 @@ def gui(a):
     from supervisor import STOP, Supervisor
     clock = [0.0]                                                 # the phone packets are timed on the simulation clock
     src = CommandSource(clock=lambda: clock[0])
-    r = Robot(a.policy, a.servo.split(",")[0], 0, a.armature, a.accel, random=False, kp=a.kp, kv=a.kv)
+    r = Robot(a.policy, a.servo.split(",")[0], 0, a.armature, a.accel, random=False, kp=a.kp, kv=a.kv, hold=not a.raw_stand)
     sup, stop_t = Supervisor([], joint_names=JOINTS), None
     httpd, token = serve(src, a.port)
     try:
@@ -284,6 +291,7 @@ def main():
     p.add_argument("--armature", type=float, default=0.018, help="rotor inertia, kg m^2 (not measured)")
     p.add_argument("--kp", type=float, default=25.0, help="servo stiffness, N.m/rad; sysid_servo.py says which pairs of kp and inertia fit")
     p.add_argument("--kv", type=float, default=0.5, help="servo damping, N.m.s/rad")
+    p.add_argument("--raw_stand", action="store_true", help="window: leave standing to the policy (#6 then steps in place)")
     p.add_argument("--accel", type=float, default=40.0, help="servo acceleration limit, rad/s^2")
     p.add_argument("--robots", type=int, default=16)
     p.add_argument("--seconds", type=float, default=10.0)
