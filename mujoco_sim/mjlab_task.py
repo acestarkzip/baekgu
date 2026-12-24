@@ -8,7 +8,7 @@
 
 Two tasks with the same robot, rewards and randomization, both without the teacher and student of policy #6. The policy
 sees only what the robot can measure (IMU, joint angles and speeds, its last action, the command):
-    Baekgu-Velocity-Flat   finds its own gait. First training: stays up, but shuffles at half the speed (README).
+    Baekgu-Velocity-Flat   finds its own gait.
     Baekgu-Velocity-Trot   adds the trot reference and clock of policy #6; the policy corrects it by at most 0.25 rad.
 mjlab_export.py turns the .onnx of either into the folder that policy_walk.py and robot/deploy read.
 In the training: C018 torque limit, target delay 40-60 ms, rotor inertia, gains, floor friction and zero error at random.
@@ -69,7 +69,8 @@ def robot():
         collisions=(CollisionCfg(geom_names_expr=(".*_foot", "base"), contype=0, conaffinity=1, condim=3, priority=1),),
         articulation=EntityArticulationInfoCfg(soft_joint_pos_limit_factor=1.0, actuators=(BuiltinPositionActuatorCfg(
             target_names_expr=(".*_shoulder", ".*_thigh", ".*_shin"), stiffness=25.0, damping=0.5, effort_limit=2.94,
-            armature=0.018, delay_min_lag=round(0.04 / STEP), delay_max_lag=round(0.06 / STEP), delay_hold_prob=1.0),)))
+            armature=0.018, delay_min_lag=round(0.04 / STEP), delay_max_lag=round(0.06 / STEP),
+            delay_update_period=10**9, delay_per_env_phase=False),)))              # one delay per robot and episode; hold_prob=1 means NO delay up to mjlab 1.6.2
 
 
 def phase(env):
@@ -194,6 +195,16 @@ for task in (FREE, TROT):
     register_mjlab_task(task, env_cfg(trot=task == TROT), env_cfg(play=True, trot=task == TROT), rl_cfg(task), VelocityOnPolicyRunner)
 
 
+def measured_delay(env):
+    """Send a target that counts physics steps and see how old the one is that reaches the servos: (least, most) seconds."""
+    robot, sent = env.scene["robot"], 60
+    for k in range(sent):
+        robot.set_joint_position_target(torch.full((env.num_envs, 12), k * 1e-3, device=env.device))
+        env.scene.write_data_to_sim()
+    age = (sent - 1 - robot.data.data.ctrl * 1e3) * STEP
+    return age.min().item(), age.max().item()
+
+
 def check(task):
     """Does the task build, does the robot stand on zero actions, does the learning loop run? Says nothing about walking."""
     import tempfile
@@ -205,6 +216,10 @@ def check(task):
     c.scene.num_envs = 8
     c.commands["twist"].rel_standing_envs = 1.0
     env = ManagerBasedRlEnv(cfg=c, device="cpu")
+    env.reset()
+    delay = measured_delay(env)
+    print(f"{task}: servo target delay {delay[0] * 1000:.0f}-{delay[1] * 1000:.0f} ms (wanted 40-60)")
+    assert 0.04 - 1e-6 <= delay[0] <= delay[1] <= 0.06 + 1e-6, "the servo delay is not simulated"
     env.reset()
     falls = 0
     for _ in range(150):                                                                      # 3 s
