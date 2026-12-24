@@ -116,6 +116,12 @@ python3 body_screen.py --front <앞 보드 포트> --rear <뒤 보드 포트>   
 
 걷기 루프에서는 `care = body.update(...)`를 감시기 앞에서 부르고 `slow=care.slow, rest=care.rest`를 넘긴다. `body.ready`가 거짓이면 토크를 켜지 않는다. 걸림으로 앉은 뒤에는 사람이 다리를 확인하고 `Supervisor.reset()`과 `body.clear_jam()`을 함께 부른다. 뜨거워서 쉬는 상태는 손으로 풀 수 없고, 42 °C 아래로 식으면 풀린다.
 
+**Isaac Sim 창에서 보기** (2026-12-24, 오프라인 시험만, Isaac NOT_RUN): [phone/sim_teleop.py](phone/sim_teleop.py)에 같은 몸 상태 코드를 연결했다. 실행한 터미널에 `h` + Enter를 치면 오른쪽 뒤 무릎이 1초에 1 °C씩 가열되고, `j` + Enter를 치면 오른쪽 뒤 허벅지가 굳는다. 온도는 가짜 값이고([phone/sim_body.py](phone/sim_body.py)), 부하는 관절 토크 / 2.94 N·m다 (링크 건너 서보 쪽 값이 아님). 앉아서 STOP이 된 뒤 자동으로 다시 시작하는 것은 시뮬레이션뿐이다. 정지 버튼도 이제 실물처럼 앉은 뒤 멈춘다. `--armature`는 그 실행에만 적용되고 저장소 파일을 바꾸지 않는다. 확인한 것: [test_sim_body.py](phone/test_sim_body.py) 3개, 그리고 Isaac을 가짜 모듈로 바꿔 돌린 전체 루프에서 가열 → 천천히 → 앉기 → 식은 뒤 재시작, 굳힘 → 앉기 → 재시작. 정책 #6이 걸으면서 잘못 멈추지 않는지는 모른다.
+
+```
+$LAB/isaaclab.sh -p dev/hardware/deploy/phone/sim_teleop.py --armature 0.018 --checkpoint <정책 #6>/model_299.pt
+```
+
 ### 휴대폰 정지 버튼 수정 (2026-12-23, 오프라인·브라우저 시험만)
 
 1. 무엇을: [phone_server.py](phone/phone_server.py)와 [index.html](phone/index.html)의 정지 버튼. PR #91의 휴대폰 부분을 SIT(PR #92)에 맞춰 옮김. #91의 전압 규칙은 옮기지 않음 (현재 규칙은 위 SIT 절).
