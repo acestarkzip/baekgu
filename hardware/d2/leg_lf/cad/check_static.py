@@ -1,4 +1,4 @@
-"""6) Overlap volume between every pair of parts/hardware in the stance pose (includes parts that move together)."""
+"""3b) Overlap volume between every pair of parts/hardware in the stance pose (includes parts that move together)."""
 # ruff: noqa: F403,F405
 from lib import *
 from paths import WORK

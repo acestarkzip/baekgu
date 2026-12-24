@@ -1,5 +1,5 @@
 # ruff: noqa: F401,F403,F405,F811
-"""BAEKGU LF leg v0.1 parametric CAD (CadQuery). mm. X = lateral (+ = left/outboard, original Yertle CAD X),
+"""BAEKGU LF leg v0.2 parametric CAD (CadQuery). mm. X = lateral (+ = left/outboard, original Yertle CAD X),
 Y = rear (U), Z = up (V); origin on thigh axis T. Original Yertle link plane X=70.9 is kept."""
 import math, numpy as np, cadquery as cq
 from shapely.geometry import Polygon, Point, LineString, box
@@ -73,6 +73,12 @@ def carrier():
         w=w.cut(ext(win,XP-1,XB+1))
         for x,y in((4.2,10.2),(4.2,-10.2),(-20.3,10.2),(-20.3,-10.2)):
             w=w.cut(cyl(f(x,y),1.15,XP-1,XB+1)).cut(cyl(f(x,y),2.4,XP-1,XP+1.8))
+    # thigh hard stops: two posts reach over to the tooth on the hub
+    for sg in(1,-1):
+        c0=THIGH_MID+sg*THIGH_HALF                       # tooth direction at this stop; the post face is parallel to the tooth side
+        d=np.array([math.cos(c0),math.sin(c0)]); n=np.array([-d[1],d[0]])*sg
+        post=Polygon([d*12.6+n*TOOTH/2,d*22+n*TOOTH/2,d*22+n*(TOOTH/2+POST),d*12.6+n*(TOOTH/2+POST)]).intersection(box(-60,-40,20.4,60)).difference(disk(T,12.4))
+        w=w.union(ext(post,44.0,59.2))
     # roll joint: rear C018 horn seat (axis Y through X=34,Z=0), front bearing pin screw (original position)
     yz=lambda y:cq.Workplane('XZ',origin=(34,y,0))   # extrude() goes to -Y
     w=w.cut(yz(21.5).circle(19.95/2+HORN_G).extrude(2.4)).cut(yz(21.5).circle(4.0).extrude(5.4))
@@ -80,11 +86,18 @@ def carrier():
         w=w.cut(yz(21.5).center(px,pz).circle(HOLE/2).extrude(30)).cut(yz(21.4-2.3-3.0).center(px,pz).circle(3.2).extrude(30))
         w=w.cut(yz(0).center(px,pz).circle(3.2).extrude(60))
     w=w.cut(yz(-28).circle(1.45).extrude(20))
+    w=w.cut(cq.Workplane('XY').box(100,5,60,centered=False).translate((0,20.8,-30)))   # 0.8 clear of the hip servo case
     return w,pk
 # --- thigh hub (horn adapter) and femur ----------------------------------
+STOP_LO,STOP_HI=-.10,.75       # thigh hard stops (rad); working range -.05...70
+THIGH_HALF=(STOP_HI-STOP_LO)/2; TOOTH=8.0; POST=13.0
+THIGH_MID=math.radians(-4.0)   # tooth direction at mid range
 FA=ANG(K)  # thigh direction in stance
 def hub():
     h=cyl(T,11.6,HUB0,61.2).union(cyl(T,9.925,61.0,HUB1))
+    a=THIGH_MID+.35-(STOP_LO+STOP_HI)/2              # tooth direction in stance
+    d=np.array([math.cos(a),math.sin(a)]); n=np.array([-d[1],d[0]])*TOOTH/2
+    h=h.union(ext(Polygon([d*8-n*1.6,d*12.3-n,d*20.3-n,d*20.3+n,d*12.3+n,d*8+n*1.6]),HUB0+1.3,59.2))
     h=h.cut(cyl(T,11.7,60.7,61.2).cut(cyl(T,11.0,60.7,61.2)))
     h=h.cut(cyl(T,19.95/2+HORN_G,HUB0-1,HORN_OUT)).cut(cyl(T,4.0,HUB0-1,HORN_OUT+3))
     for p in pcd4(T,math.degrees(FA)+45): h=h.cut(cyl(p,HOLE/2,HUB0-1,HUB1+1))
@@ -151,11 +164,12 @@ def crank():
     for p in pcd4(S,math.degrees(ANG(C-S))): w=w.cut(cyl(p,HOLE/2,CR0-1,90)).cut(cyl(p,3.2,CR0+5.5,90))
     w=w.cut(cyl(C,1.6,CR0-1,90)).cut(hexa(C,5.8,CR0-1,59.0,math.degrees(ANG(C-S))))
     return w
+KNEE_LO,KNEE_HI=-1.215,-.32     # slot ends; the femur meets them at about -1.23 and -.265 rad (checked); working range -1.20..-.30
 # --- tibia (original halves, only the P ear moved for D2) ---------------------
 def to_stance(w):
     w=w.rotate((0,0,0),(1,0,0),math.degrees(.35-M.TH0))
     return w.rotate((0,K[0],K[1]),(1,K[0],K[1]),math.degrees(-.52-M.KN0))
-def tibia():
+def tibia(lo=None,hi=None):
     """returned in stance pose; list of (name, wp)"""
     Ko=np.array(M.K); u=np.array(M.P)/np.linalg.norm(M.P); Pn=Ko+rotp(u*D2[3],D2[6])
     n=np.array([-u[1],u[0]])
@@ -163,11 +177,14 @@ def tibia():
     # room for the lower end of the femur, swept over knee -0.24..-1.35 rad (seen from the tibia)
     fd=-Ko/np.linalg.norm(Ko); sl=[]
     fdir=lambda k: rotp(fd,-(k-M.KN0))
-    ks=np.arange(-1.35,-.235,.03)
+    ks=np.linspace(lo or KNEE_LO,hi or KNEE_HI,34)   # the ends of this slot are the knee hard stops
     for k in ks:
         d=fdir(k); m=np.array([-d[1],d[0]])
-        sl.append(Polygon([Ko-d*4.0+m*7.2,Ko-d*4.0-m*7.2,Ko+m*8.1,Ko+d*60+m*9.9,Ko+d*60-m*9.9,Ko-m*8.1]).convex_hull.buffer(.8))
+        sl.append(Polygon([Ko-d*4.0+m*7.2,Ko-d*4.0-m*7.2,Ko+m*8.1,Ko+d*60+m*9.9,Ko+d*60-m*9.9,Ko-m*8.1]).convex_hull.buffer(.3))
     slot=unary_union(sl)
+    # folded-knee stop: a web between the halves in front of the femur
+    d=fdir(ks[0]); m=np.array([-d[1],d[0]])
+    stop=Polygon([Ko+m*7,Ko+d*10+m*7,Ko+d*20+m*7.5,Ko+d*20+m*13,Ko+d*11+m*17,Ko+m*17-d*8,Ko+m*9-d*9]).buffer(-1.5).buffer(1.5)
     out=[]
     big=[s for s in O(220).Solids()]
     for nm,x0,x1,bs in(('inner',60.2,64.9,(62.5,65.4)),('outer',79.6,84.3,(76.4,82.0))):
@@ -178,6 +195,7 @@ def tibia():
         w=w.union(ear)
         w=w.cut(cyl(Pn,1.6 if nm=='inner' else HOLE/2,50,100))
         if nm=='inner': w=w.cut(hexa(Pn,5.8,x0-1,x0+2.6,math.degrees(ANG(Pn-Ko))))
+        w=w.union(ext(stop,*((x0,72.26) if nm=='inner' else (72.26,x1)))).cut(cyl(Ko,9.9,65.3,79.2)).cut(cyl(Ko,6.65,50,100))
         w=w.cut(ext(slot,65.3,79.2))
         out.append(to_stance(w))
     # original foot tread: a separate thin solid across both halves (not in the original STL list)
