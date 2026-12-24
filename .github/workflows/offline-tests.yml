@@ -18,11 +18,11 @@ jobs:
       - run: pip install numpy ruff mujoco
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Lint (undefined names, unused imports)
-        run: ruff check dev/mujoco dev/hardware/deploy dev/hardware/sts_bus dev/tests/low-speed-gait dev/tests/gait-c018/servo_model.py dev/tests/gait-c018/test_servo_profile.py
+        run: ruff check mujoco_sim robot/deploy robot/sts_bus experiments/low-speed-gait experiments/gait-c018/servo_model.py experiments/gait-c018/test_servo_profile.py
       - name: Run every test_*.py in its own folder
         run: |
           fail=0
-          for t in $(git ls-files 'dev/**/test_*.py'); do
+          for t in $(git ls-files '*/test_*.py'); do
             echo "::group::$t"
             (cd "$(dirname "$t")" && python "$(basename "$t")") || { echo "::error file=$t::failed"; fail=1; }
             echo "::endgroup::"
