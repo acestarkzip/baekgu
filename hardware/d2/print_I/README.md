@@ -81,6 +81,17 @@
 | [03](media/fit_2026-12-24_03_gauge_side_wide_face.jpg), [04](media/fit_2026-12-24_04_gauge_end_view.jpg) | 넓은 면 방향 시도 |
 | [05](media/fit_2026-12-24_05_gauge_servo_in.jpg), [08](media/fit_2026-12-24_08_gauge_servo_back.jpg), [09](media/fit_2026-12-24_09_gauge_servo_front.jpg), [10](media/fit_2026-12-24_10_gauge_servo_side.jpg) | 짧은 면 방향으로 억지로 넣은 상태 |
 
+### Gauge_0 다시 끼우기 (2026-12-25, Ace 실물, 손으로)
+
+- 결과: 여전히 꽉 밀어야 들어감. 뺀 뒤 도색 자국은 세 군데: 숫자 0 쪽 계단 모서리 2곳(가장 진함), 반대쪽 턱 2곳, 긴 옆벽 중간의 점 자국. 넓은 홈 바닥은 거의 깨끗함 (사진 판독).
+- 원인: (확인, CAD) 게이지 옆면 폭 24.7 mm, 서보 STEP 폭 24.8 mm로 여유가 없음. (추정) 출력 구멍이 설계보다 작게 나온 것도 더해짐.
+- 반영: 다리 서보 자리를 면 0.30 mm, 모서리 0.6 mm 여유로 고침 ([leg_lf v0.3](../leg_lf/README.md)). 이 과정에서 v0.2 모서리 겹침 0.34 mm를 찾음.
+
+| 사진 | 내용 |
+|---|---|
+| [11](media/fit_2026-12-25_11_gauge_refit.jpg) | 다시 끼운 상태 |
+| [12](media/fit_2026-12-25_12_gauge_marks_steps.jpg), [13](media/fit_2026-12-25_13_gauge_marks_ledges.jpg) | 벗겨진 자국: 계단 모서리와 옆벽 / 반대쪽 턱 |
+
 ## 출력 완료 사진과 얇은 벽 갈라짐 (2026-12-23 16:00, 업체 사진, 맞춤 NOT_RUN)
 
 1. 무엇을: 업체가 보낸 출력 완료 사진 확인 (배송 전).

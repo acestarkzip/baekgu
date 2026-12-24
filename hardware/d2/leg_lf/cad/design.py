@@ -1,5 +1,5 @@
 # ruff: noqa: F401,F403,F405,F811
-"""BAEKGU LF leg v0.2 parametric CAD (CadQuery). mm. X = lateral (+ = left/outboard, original Yertle CAD X),
+"""BAEKGU LF leg v0.3 parametric CAD (CadQuery). mm. X = lateral (+ = left/outboard, original Yertle CAD X),
 Y = rear (U), Z = up (V); origin on thigh axis T. Original Yertle link plane X=70.9 is kept."""
 import math, numpy as np, cadquery as cq
 from shapely.geometry import Polygon, Point, LineString, box
@@ -12,7 +12,8 @@ import model as M
 
 # ---- fit values (per side) ----
 HORN_G=0.20      # coupon 0.20: goes in easily, 4 screw holes align (hand test 2026-12-24)
-BODY_G=0.25      # servo body pocket, NOT tested; body is held by 4 rear screws, not by the pocket
+BODY_G=0.30      # servo body pocket, NOT tested. Gauge_0 (about 0 per side) had to be forced on and scraped the paint (2026-12-25)
+CORNER_G=0.60    # extra room at the four corners, where the paint came off first; body is held by 4 rear screws, not by the pocket
 BRG_G=0.10       # bearing OD in printed ring (0.10 coupon = tight push)
 HOLE=3.4         # M3 pass hole (same as coupon 0.20)
 # ---- axial stack (X) ----
@@ -25,7 +26,8 @@ OUT0,OUT1=76.4,81.7           # outer rocker cheek
 HUB0=52.4; HUB1=65.95
 T_DIR,S_DIR=136.,269.
 st=pose(.35,-.52); T,S,A,B,C,P,K=[st[k] for k in 'TSABCPK']
-prof=[(-22.7,-10.4),(-20.7,-12.4),(19.7,-12.4),(22.7,-9.4),(22.7,9.4),(19.7,12.4),(-20.7,12.4),(-22.7,10.4)]
+_r2=[(2-2*math.sin(a),2-2*math.cos(a)) for a in np.linspace(0,math.pi/2,9)]        # the end away from the shaft has R2 corners, not chamfers
+prof=([(-22.7+x,-12.4+y) for y,x in _r2]+[(19.7,-12.4),(22.7,-9.4),(22.7,9.4),(19.7,12.4)]+[(-22.7+x,12.4-y) for x,y in _r2])
 
 def ext(poly,x0,x1):
     """extrude shapely polygon (u,v) from X=x0 to x1"""
@@ -47,6 +49,10 @@ ANG=lambda v:math.atan2(v[1],v[0])
 RANGE=[(t,k) for t in np.arange(-.10,.801,.05) for k in np.arange(-1.25,-.249,.05)]
 # --- servos -------------------------------------------------------------
 SV=cq.importers.importStep(SERVO_STEP).val()
+def pocket_poly():
+    p=Polygon(prof); c=[(-22.1,-11.8),(-22.1,11.8),(21.2,-10.9),(21.2,10.9)]
+    return unary_union([p.buffer(BODY_G,join_style=2)]+[p.buffer(CORNER_G,join_style=2).intersection(Point(*q).buffer(2.4)) for q in c]).buffer(.15).buffer(-.15)
+LEAD=0.5         # wider mouth so that the case does not catch on the edge
 def servo(ax,ang):
     s=SV.translate(cq.Vector(-12.5,0,0))
     s=s.rotate(cq.Vector(0,0,0),cq.Vector(0,0,1),ang+180)
@@ -55,7 +61,7 @@ def servo(ax,ang):
     return s.translate(cq.Vector(Z0,ax[0],ax[1]))
 # --- carrier ------------------------------------------------------------
 def carrier():
-    pin=aff.scale(Polygon(prof),1,1).buffer(BODY_G,join_style=2)
+    pin=pocket_poly()
     pk={n:placed(pin,ax,a) for n,ax,a in(('T',T,T_DIR),('S',S,S_DIR))}
     XB=Z0-15.9; XP=XB-4.0; XW=45.0
     outer=unary_union([p.buffer(3.2,join_style=1) for p in pk.values()]).buffer(4).buffer(-4)
@@ -65,7 +71,7 @@ def carrier():
     rd_=rd_.union(cq.Workplane('XY').box(34-XP,15,25.2,centered=False).translate((XP,6.4,-12.6)))
     rd_=rd_.intersect(cq.Workplane('XY').box(46.8-XP,60,60,centered=False).translate((XP,-30,-30)))
     w=w.union(rd_)
-    for p in pk.values(): w=w.cut(ext(p,XB,XW+20))
+    for p in pk.values(): w=w.cut(ext(p,XB,XW+20)).cut(ext(p.buffer(LEAD),XW-.8,XW+20))
     loc=lambda ax,a:(lambda x,y: tuple(placed(Point(x,y),ax,a).coords[0]))
     for ax,a in((T,T_DIR),(S,S_DIR)):
         f=loc(ax,a)

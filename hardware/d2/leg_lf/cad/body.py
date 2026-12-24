@@ -39,8 +39,8 @@ def outer_shoulder():
         w=w.cut(cylY(x,0,8.0+BRG_G,YF1-3.0,YF1+1)).cut(cylY(x,0,6.15,YF0-1,YF1+1))
     for x,z in TOP_B+BOT_B: w=w.cut(cylY(x,z,HOLE/2,YF0-1,YF1+1)).cut(cylY(x,z,3.1,YF0-1,YF0+2))
     return w
-def hip_pocket(g=BODY_G):
-    return placed(Polygon(prof).buffer(g,join_style=2),(RX,0),-90)
+def hip_pocket():
+    return placed(pocket_poly(),(RX,0),-90)
 LUG_Y,LUG_Z=(63.0,77.0),.75                                         # side-beam bolts (the original screw places are now inside the servo)
 def inner_shoulder():
     o=plate_outline().difference(WINDOW)
@@ -50,7 +50,7 @@ def inner_shoulder():
     c=extY(cup.buffer(-1).buffer(1),YR1-.1,y2)
     c=c.union(bx(35,43.3,y2-.1,81.5,-3.7,13.45))
     w=w.union(both(c))
-    q=extY(p,0,y1)
+    q=extY(p,0,y1).union(extY(p.buffer(LEAD),0,YR0+.8))
     loc=lambda x,y: tuple(placed(Point(x,y),(RX,0),-90).coords[0])
     win=placed(unary_union([box(-18,-9.7,1.5,9.7),box(1.4,-7.4,18.5,7.4)]),(RX,0),-90)
     q=q.union(extY(win.difference(box(34.9,-3.7,60,60)),y1-1,y2+1)).union(cylY(RX,0,10.4,y1-1,y1+.3))   # cable window; solid behind the lug
