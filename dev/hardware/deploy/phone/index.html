@@ -38,6 +38,13 @@
   #viewnote { padding: 10px 12px; border-radius: 10px; background: #1e3a5f; font-size: 14px; }
   [hidden] { display: none !important; }
   #vals { font: 14px ui-monospace, monospace; color: #aaa; text-align: center; }
+  /* Wide window: joystick left, servos right, STOP across the bottom. Phones keep one column. */
+  body.wide { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto auto auto; column-gap: 16px; row-gap: 10px;
+              grid-template-areas: "status bodybtn" "reason body" "pad body" "turn body" "vals body" "stop stop"; }
+  .wide #status { grid-area: status; } .wide #reason { grid-area: reason; } .wide #bodybtn { grid-area: bodybtn; } .wide #body { grid-area: body; }
+  .wide #pad { grid-area: pad; justify-self: center; width: min(42vw, 420px, calc(100vh - 320px)); }
+  .wide #turnrow { grid-area: turn; } .wide #vals { grid-area: vals; } .wide #stop { grid-area: stop; }
+  .wide #legs { max-height: none; }
 </style>
 </head>
 <body>
@@ -61,14 +68,17 @@
 // Phone-side limits match the first-demo ranges; the robot supervisor enforces them again.
 const VX = 0.3, VXB = 0.2, VY = 0.15, WZ = 0.8;
 const key = new URLSearchParams(location.search).get("k") || "";
-let bodyOpen = false, view = null;
+// &watch=1: a second window that only shows the body screen of the same robot. It sends no command at all: an open
+// controller page sends zeros while nobody touches it, and those would mix with the joystick of the other window.
+const watch = new URLSearchParams(location.search).has("watch");
+let bodyOpen = false, view = null, lastBody = null, shown = null;
 let vx = 0, vy = 0, wz = 0, stop = false, cut = false, latched = false, lastOk = 0, lastAck = 0;
 
 function drag(el, onMove, onEnd) {
   let id = null;
   const rel = e => { const r = el.getBoundingClientRect();
     return [(e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1]; };
-  el.addEventListener("pointerdown", e => { if (bodyOpen || view) return; id = e.pointerId; el.setPointerCapture(id); onMove(...rel(e)); });
+  el.addEventListener("pointerdown", e => { if (bodyOpen || view || watch) return; id = e.pointerId; el.setPointerCapture(id); onMove(...rel(e)); });
   el.addEventListener("pointermove", e => { if (e.pointerId === id && !bodyOpen) onMove(...rel(e)); });
   const end = e => { if (e.pointerId === id) { id = null; onEnd(); } };
   el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
@@ -94,26 +104,32 @@ for (const [leg, name] of [["lf", "왼쪽 앞"], ["rf", "오른쪽 앞"], ["lb",
   $("legs").append(card);
   PARTS.forEach(([p], k) => { cells[`${leg}_${p}`] = card.querySelectorAll(".j")[k]; });
 }
+const big = matchMedia("(min-width: 700px) and (min-height: 480px)");
+let wide = false;                               // joystick and servos side by side
 function layout() {
-  $("body").hidden = !(bodyOpen || view);
-  $("pad").hidden = $("turnrow").hidden = $("vals").hidden = bodyOpen || !!view;
-  $("stop").hidden = $("status").hidden = $("reason").hidden = !!view;
+  wide = big.matches && !!lastBody && !view && !watch;
+  if (wide) bodyOpen = false;
+  document.body.classList.toggle("wide", wide);
+  $("body").hidden = !(bodyOpen || view || watch || wide);
+  $("pad").hidden = $("turnrow").hidden = $("vals").hidden = bodyOpen || watch || !!view;
+  $("stop").hidden = watch || !!view;
+  $("status").hidden = $("reason").hidden = !!view;
 }
 $("bodybtn").addEventListener("click", () => {
-  if (view) return;
+  if (view || watch || wide) return;
   bodyOpen = !bodyOpen; vx = vy = wz = 0;
   knob.style.left = knob.style.top = "35%"; tknob.style.left = "calc(50% - 22px)";
   layout(); });
 function showBody(b, v, lost) {
-  if (v !== view) { view = v; layout(); }
+  if (v !== view || !b !== !shown) { view = v; shown = b; layout(); }
   $("key").textContent = (b && b.sim ? "시뮬레이션이에요. 온도는 가짜 값이에요. " : "") + KEY;
   $("bodybtn").hidden = !b;
   if (!b) { if (bodyOpen) { bodyOpen = false; layout(); } return; }
   $("bodybtn").className = b.level;
   $("bodynote").textContent = lost ? "연결 끊김: 마지막으로 받은 값이에요" : "몸 상태: " + b.note;
-  $("bodysum").textContent = `최고 ${b.temp ?? "?"}°C · ${b.volt === null ? "?" : b.volt.toFixed(1)} V` + (view ? "" : bodyOpen ? "  ▴" : "  ▾");
-  $("viewnote").hidden = !view;
-  $("viewnote").textContent = view === "demo" ? "연습용 가짜 값이에요. 실제 서보가 아니에요." : "보기 전용이에요. 이 화면은 서보를 움직이거나 멈추지 않아요.";
+  $("bodysum").textContent = `최고 ${b.temp ?? "?"}°C · ${b.volt === null ? "?" : b.volt.toFixed(1)} V` + (view || watch || wide ? "" : bodyOpen ? "  ▴" : "  ▾");
+  $("viewnote").hidden = !(view || watch);
+  $("viewnote").textContent = watch && !view ? "보기 전용이에요. 조종과 정지는 조종 화면에서 해 주세요." : view === "demo" ? "연습용 가짜 값이에요. 실제 서보가 아니에요." : "보기 전용이에요. 이 화면은 서보를 움직이거나 멈추지 않아요.";
   for (const [name, el] of Object.entries(cells)) {
     const c = b.joints[name], stuck = b.jammed === name;
     el.className = "j " + (stuck ? "stuck" : !c ? "none" : c.t >= b.rest_temp ? "hot" : c.t >= b.slow_temp ? "warm" : "");
@@ -129,9 +145,8 @@ stopBtn.addEventListener("pointerdown", () => {
   if (stop || latched) cut = true;
   stop = true; vx = vy = wz = 0; label(); send(); });
 
-let lastBody = null;
 async function send() {
-  if (view) return;                             // view-only page: no command
+  if (view || watch) return;                    // view-only page: no command
   if (document.hidden) return;                  // page in background: stop sending, robot stands
   const sentStop = stop, sentCut = cut, seq = Date.now();
   try {
@@ -151,7 +166,7 @@ async function send() {
 async function poll() {
   try {
     const s = await (await fetch("state?k=" + encodeURIComponent(key), { cache: "no-store" })).json();
-    const lost = Date.now() - lastOk > 300;
+    const lost = !watch && Date.now() - lastOk > 300;       // a watching page sends nothing, so nothing is answered
     lastBody = s.body; showBody(s.body, s.view, false);
     const st = document.getElementById("status");
     st.className = lost ? "LOST" : s.state;
@@ -160,6 +175,8 @@ async function poll() {
     document.getElementById("reason").textContent = s.reason;
   } catch (e) { document.getElementById("status").className = "LOST"; document.getElementById("state").textContent = "연결 끊김"; showBody(lastBody, view, true); }
 }
+layout();
+big.addEventListener("change", layout);
 setInterval(send, 50);
 setInterval(poll, 250);
 setInterval(() => { document.getElementById("vals").textContent =
