@@ -6,7 +6,8 @@ model of crawl_runtime_check.py in real time. Temperatures are MADE UP: heat one
 
     pip install numpy mujoco
     python3 crawl_gui.py          # macOS: mjpython crawl_gui.py
-Open the printed address in a browser, on this computer or on a phone in the same Wi-Fi.
+Open the printed address in a browser, on this computer or on a phone in the same Wi-Fi. The third address (&watch=1)
+shows the servos of the same simulated robot in a second window, next to the joystick; it sends no command.
 
 Keys in the simulation window (click it first):
     H   heat the right rear knee 1 C per second, press again to let it cool
@@ -167,6 +168,7 @@ def main():
         with mujoco.viewer.launch_passive(sim.m, sim.d, key_callback=lambda k: keys.put(chr(k)) if k < 128 else None,
                                           show_left_ui=False, show_right_ui=False) as view:
             print(f"\n이 컴퓨터에서 열기: http://127.0.0.1:{a.port}/?k={token}\n휴대폰에서 열기 (같은 Wi-Fi): http://{lan_ip()}:{a.port}/?k={token}"
+                  f"\n몸 상태만 보기 (두 번째 창): http://127.0.0.1:{a.port}/?k={token}&watch=1"
                   "\n\n시뮬레이션 창을 클릭하고: H 무릎 가열/식히기, J 허벅지 굳히기, R 다시 시작. 온도는 가짜 값이에요.\n", flush=True)
             with view.lock():
                 view.cam.type, view.cam.trackbodyid = mujoco.mjtCamera.mjCAMERA_TRACKING, 1
