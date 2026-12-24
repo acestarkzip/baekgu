@@ -6,10 +6,10 @@
 
 원본 기준선 9d04e2d2c1da07d5845807bd36b242b1d0eff843: 초기화 이전 122 tree entries, 98 blobs, 22 STL 및 원본 tag v1.0.0/MIT 일치가 기존 기록에 남아 있다. 이번 문서 수정 전 main ed547217d0bffb193897b0ca6a779e78000447b5. 원형 코드/파일 보존은 Git 검증이며 runtime 검증은 아니다. 원본 README의 실험은 upstream evidence. BAEKGU 자체 USD 생성, ROS 실행, 학습, 조립, 보행, 군집, LeRobot은 이 문서 개정에서 시험하지 않았다. Go2 환경 실습도 별개이다.
 
-2026-12-21 서보 후보 평가(STS3215-C018 선택, 시뮬레이션 근거만, 실물 NOT_RUN): [dev/tests/servo-c018](../dev/tests/servo-c018/README.md). 유통사 샘플 판매 불가로 G04a 샘플 단계 없이 일괄 구매 결정; G04a/G04b 상태는 변경하지 않음.
-2026-12-22 구매와 승인 구분: C018 12개, 드라이버 보드 2개, 시험용 12V 5A 어댑터 2개, USB 케이블 2개는 2026-12-21 구매함 ([구매 내역](../dev/hardware/README.md)). 구매는 관문 통과가 아니며, 장착(fit)·전원 안전 검토·승인은 아직 없어 G04a/G04b는 BLOCKED 유지.
-2026-12-21 C018 보행(수정 1~5차, 트롯 1~5단계, PhysX 반복 4/0 원인 확인 후 재학습)과 출력물 사전 점검(시뮬레이션/형상 분석만, 실물 NOT_RUN): [dev/tests/gait-c018](../dev/tests/gait-c018/README.md). 대표 수치는 그 문서의 "현재 결과" 표에만 둔다. 게이트 상태 변경 없음.
-2026-12-22 실물 서보 12개 무부하 점검(ID, 통신, 가운데 맞추기, 지연·속도·가속 측정, 조립 전): [dev/tests/servo-arrival](../dev/tests/servo-arrival/README.md). G05의 준비 자료이며 관문 시험은 아니다. 통신 끊김 정지, 부하, 발열은 NOT_RUN. 게이트 상태 변경 없음.
+2026-12-21 서보 후보 평가(STS3215-C018 선택, 시뮬레이션 근거만, 실물 NOT_RUN): [experiments/servo-c018](../experiments/servo-c018/README.md). 유통사 샘플 판매 불가로 G04a 샘플 단계 없이 일괄 구매 결정; G04a/G04b 상태는 변경하지 않음.
+2026-12-22 구매와 승인 구분: C018 12개, 드라이버 보드 2개, 시험용 12V 5A 어댑터 2개, USB 케이블 2개는 2026-12-21 구매함 ([구매 내역](../hardware/README.md)). 구매는 관문 통과가 아니며, 장착(fit)·전원 안전 검토·승인은 아직 없어 G04a/G04b는 BLOCKED 유지.
+2026-12-21 C018 보행(수정 1~5차, 트롯 1~5단계, PhysX 반복 4/0 원인 확인 후 재학습)과 출력물 사전 점검(시뮬레이션/형상 분석만, 실물 NOT_RUN): [experiments/gait-c018](../experiments/gait-c018/README.md). 대표 수치는 그 문서의 "현재 결과" 표에만 둔다. 게이트 상태 변경 없음.
+2026-12-22 실물 서보 12개 무부하 점검(ID, 통신, 가운데 맞추기, 지연·속도·가속 측정, 조립 전): [experiments/servo-arrival](../experiments/servo-arrival/README.md). G05의 준비 자료이며 관문 시험은 아니다. 통신 끊김 정지, 부하, 발열은 NOT_RUN. 게이트 상태 변경 없음.
 2026-12-23 G03·G06과 현재 평가의 차이 (통과 주장 전에 맞출 것): 학습 seed는 0 하나(기준 3개), 평가 명령은 0.30 / -0.20 / ±0.15 m/s와 0.80 rad/s(기준 초기 예 ±0.1 m/s, ±0.3 rad/s), 추종은 평균만 출력(기준 RMSE), 지연은 40 ms까지 평가(실물 서보만 35~45 ms), 내보내기 일치 검사는 750 스텝(기준 1000 이상). G03·G06 상태 변경 없음.
 2026-12-21 재현성 점검표(G11 준비 목록, 빠진 항목과 다음 조치): [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 

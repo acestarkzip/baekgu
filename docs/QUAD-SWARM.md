@@ -30,6 +30,18 @@ P0 = 안전/재현성/단일 로봇 필수, P1 = 학습 및 군집 연구, P2 = 
 
 Operator joystick/mobile → command arbiter (deadman, freshness, limits) → per-robot cmd_vel → locomotion policy 또는 기본 제어기 → named joint target adapter → simulation OR ESP32 transport. Telemetry: measured/estimated state 구분 → odom/TF, IMU, joint state, diagnostics → rosbag2/experiment records → offline dataset/IL. 학습기는 물리 액추에이터에 직접 명령하지 않는다. 단일 권한자, 독립 하드웨어 정지, 통신 손실 대응이 우선. ROS 2 계약 상세는 [REQUIREMENTS](REQUIREMENTS.md).
 
+## 아직 코드가 없는 영역
+
+예전에는 `dev/` 아래에 README만 있는 폴더로 두었다 (2026-12-24 정리). 구현을 시작할 때 폴더를 만든다.
+
+| 영역 | 계획 | 지금 있는 것 |
+|---|---|---|
+| 로봇 모델 변형 | 백구 전용 URDF/USD와 검증 | [simulation](../simulation/README.md), 생성한 USD는 Git에 없음 |
+| 온보드 펌웨어 | 교정, 관절 제한, 시간 초과, 통신 시험. 승인 전에는 굽지 않음 | [원본 펌웨어](../yertle/software/README.md) (PWM 서보용) |
+| ROS 2 어댑터 | 토픽, launch, namespace, TF, odom, 안전 감시 | [원본 패키지](../yertle/ros2/README.md) |
+| 모방학습 | 시연 데이터와 BC | 없음 |
+| 군집 | leader/follower, 2대 시뮬레이션, 간격 유지, 충돌 회피, 통신 두절 시험, 여러 대 조종 중재 | 없음 |
+
 ## 일정 (목표이며 확정 약속 아님, KST)
 
 2026-12-23 현황: 서보 12개는 계획(2027-01 샘플 구매)보다 먼저 2026-12-21에 샘플 단계 없이 일괄 구매했고, 무부하 점검까지 마쳤다. 다리 설계는 시험편 출력 단계다. 관문 상태는 [검증대장](VERIFICATION.md)이 기준이며 아래 목표 날짜는 바꾸지 않았다.

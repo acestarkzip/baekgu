@@ -4,23 +4,23 @@
 >
 > **Current stage:** walking in simulation; preparing to build the first physical robot. All robot images and videos on this page are simulation.
 
-![휴대폰으로 시뮬레이션 속 백구 조종 / phone teleoperation of simulated BAEKGU](dev/hardware/deploy/phone/media/sim_teleop_2026-12-22.gif)
+![휴대폰으로 시뮬레이션 속 백구 조종 / phone teleoperation of simulated BAEKGU](robot/deploy/phone/media/sim_teleop_2026-12-22.gif)
 
-*휴대폰 조종 시뮬레이션 (Isaac Lab, 2026-12-22, 이전 정책) / Phone teleoperation in simulation (earlier policy) · [기록 / Record](dev/hardware/deploy/README.md)*
+*휴대폰 조종 시뮬레이션 (Isaac Lab, 2026-12-22, 이전 정책) / Phone teleoperation in simulation (earlier policy) · [기록 / Record](robot/deploy/README.md)*
 
-A quadruped robotics research project by SSS Robotics, based on the open-source [Yertle](https://github.com/Jerome-Graves/yertle) platform. Inherited Yertle files are improved here for BAEKGU as needed (attribution and MIT license kept); BAEKGU test records, tools and design data live under `dev/`.
+A quadruped robotics research project by SSS Robotics, based on the open-source [Yertle](https://github.com/Jerome-Graves/yertle) platform. Inherited Yertle files are improved here for BAEKGU as needed (attribution and MIT license kept). What is where: [folders](#폴더-안내--folders).
 
-[한국어](#한국어) · [English](#english) · [빠른 길찾기](#빠른-길찾기) · [원본 Yertle과의 차이 / Yertle vs BAEKGU](docs/YERTLE_VS_BAEKGU.md) · [Research evidence](docs/EXPERIMENTS.md) · [Long-term roadmap](docs/QUAD-SWARM.md) · [Verification gates](docs/VERIFICATION.md) · [Ubuntu setup](docs/UBUNTU.md)
+[한국어](#한국어) · [English](#english) · [빠른 길찾기](#빠른-길찾기) · [폴더 안내](#폴더-안내--folders) · [원본 Yertle과의 차이 / Yertle vs BAEKGU](docs/YERTLE_VS_BAEKGU.md) · [Research evidence](docs/EXPERIMENTS.md) · [Long-term roadmap](docs/QUAD-SWARM.md) · [Verification gates](docs/VERIFICATION.md) · [Ubuntu setup](docs/UBUNTU.md)
 
 ## 빠른 길찾기
 
 | 분야 / Topic | 바로가기 / Links |
 |---|---|
-| 현재 진행과 검증 / Status and evidence | [실험 기록](docs/EXPERIMENTS.md) · [테스트 목록](dev/tests/README.md) · [검증대장](docs/VERIFICATION.md) · [요구사항](docs/REQUIREMENTS.md) |
-| 실물 백구와 하드웨어 / Physical BAEKGU | [하드웨어 안내](dev/hardware/README.md) · [D2 다리 설계](dev/hardware/d2/README.md) · [배포·휴대폰 조종](dev/hardware/deploy/README.md) · [STS 버스](dev/hardware/sts_bus/README.md) |
-| MuJoCo 시뮬레이션 | [모델과 실행 안내](dev/mujoco/README.md) · [저속 걸음 실험](dev/tests/low-speed-gait/README.md) |
-| Isaac Lab 시뮬레이션·학습 | [Isaac Lab 안내](isaac_lab/README.md) · [C018 보행 기록](dev/tests/gait-c018/README.md) |
-| Yertle 원본 자료 / Inherited Yertle | [원본 안내](README.yertle.md) · [CAD](design/README.md) · [펌웨어·UI](software/README.md) · [PyBullet 학습](learning/README.md) · [ROS 2](ros2/README.md) |
+| 현재 진행과 검증 / Status and evidence | [실험 기록](docs/EXPERIMENTS.md) · [테스트 목록](experiments/README.md) · [검증대장](docs/VERIFICATION.md) · [요구사항](docs/REQUIREMENTS.md) |
+| 실물 백구와 하드웨어 / Physical BAEKGU | [하드웨어 안내](hardware/README.md) · [D2 다리 설계](hardware/d2/README.md) · [배포·휴대폰 조종](robot/deploy/README.md) · [STS 버스](robot/sts_bus/README.md) |
+| MuJoCo 시뮬레이션 | [모델과 실행 안내](mujoco_sim/README.md) · [저속 걸음 실험](experiments/low-speed-gait/README.md) |
+| Isaac Lab 시뮬레이션·학습 | [Isaac Lab 안내](isaac_lab/README.md) · [C018 보행 기록](experiments/gait-c018/README.md) |
+| Yertle 원본 자료 / Inherited Yertle | [원본 안내](yertle/README.md) · [CAD](yertle/design/README.md) · [펌웨어·UI](yertle/software/README.md) · [PyBullet 학습](yertle/learning/README.md) · [ROS 2](yertle/ros2/README.md) |
 | 로봇 모델 / Robot models | [URDF와 시뮬레이션 모델](simulation/README.md) |
 | 개발 환경과 다음 단계 / Setup and roadmap | [재현 순서](docs/REPRODUCIBILITY.md) · [개발 장비](docs/DEVELOPMENT_MACHINES.md) · [작업 흐름](docs/WORKFLOW.md) · [Ubuntu 시작](docs/UBUNTU.md) · [장기 로드맵](docs/QUAD-SWARM.md) |
 
@@ -47,7 +47,7 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 - [ ] 다리 1개 조립 후 전체 조립 (실물)
 - [ ] 지지대 기립 후 저속 보행·회전·정지 (실물)
 
-**현재 병목:** 실물 쪽입니다. IMU, 제어 컴퓨터, 배터리·퓨즈·비상 정지를 아직 고르지 않았고, 다리 하중 부품은 출력할 수 없는 초안이며, 서보 부하·발열 시험을 하지 않았습니다. 걸음 후보는 둘입니다. 정책 없이 걷는 [0.1 m/s 네박자 걸음](dev/tests/low-speed-gait/README.md)은 실측 서보 응답을 넣은 단순 시뮬레이션에서 넘어지지 않고, [정책 #6](dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)은 Isaac Lab에서 걷지만 실물과 다른 조건이 남아 있습니다. 둘 다 실물 보행은 NOT_RUN입니다.
+**현재 병목:** 실물 쪽입니다. IMU, 제어 컴퓨터, 배터리·퓨즈·비상 정지를 아직 고르지 않았고, 다리 하중 부품은 출력할 수 없는 초안이며, 서보 부하·발열 시험을 하지 않았습니다. 걸음 후보는 둘입니다. 정책 없이 걷는 [0.1 m/s 네박자 걸음](experiments/low-speed-gait/README.md)은 실측 서보 응답을 넣은 단순 시뮬레이션에서 넘어지지 않고, [정책 #6](experiments/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)은 Isaac Lab에서 걷지만 실물과 다른 조건이 남아 있습니다. 둘 다 실물 보행은 NOT_RUN입니다.
 
 **1차 목표의 범위 밖:** 고속 달리기, 점프, 음성/VLA, 실물 군집 운용. 이후 계획은 [장기 로드맵](docs/QUAD-SWARM.md)에 있습니다.
 
@@ -57,16 +57,16 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 
 | 영역 | 현재 상태 | 확인 가능한 근거 | 해석 및 한계 |
 |---|---|---|---|
-| Yertle 기반 소프트웨어 | 기존 코드·CAD·URDF·펌웨어를 보존 | [원본 안내](README.yertle.md), [출처/권리](NOTICE.md) | 원본 Yertle에서 상속한 자료입니다. |
-| STS3215-C018 보행 | 시뮬레이션에서 네 다리 트롯 보행 확인 (2.3 kg 조건) | [보행 기록: 현재 결과 표](dev/tests/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준) | 추정 토크가 서보 정격을 넘는 문제가 남아 있습니다. 수치는 링크한 표 한 곳에만 둡니다. 실물 시험은 미실시입니다. |
-| 서보 비교·부하 평가 | 시뮬레이션 및 형상 검토 기록 있음 | [C018 평가](dev/tests/servo-c018/README.md) | 토크·전류는 일부 액추에이터 모델에서 추정한 값입니다. 연속 발열, 실측 부하 및 최종 장착 적합성은 확인되지 않았습니다. |
-| 서보 12개와 2버스 도구 | 실물 서보 12개의 통신, 무부하 소동작·특성 측정 기록 있음 (조립 전) | [서보 도착·측정 기록](dev/tests/servo-arrival/README.md), [STS 버스 도구](dev/hardware/sts_bus/README.md) | 통신 끊김 정지, 부하·발열 시험은 NOT_RUN입니다. 서보 4개의 둔탁한 소리는 원인 미확인입니다. |
-| 다리 실물 설계 | 첫 시험편 출력 주문 (12-24\~25 도착 예정), 다리 1개 CAD는 초안 | [시험편](dev/hardware/d2/print_I/README.md), [PR 31](https://github.com/acestarkzip/baekgu/pull/31) | 맞춤·강도·전체 간섭은 확인되지 않았습니다. 하중을 받는 부품은 아직 출력할 수 없습니다. |
+| Yertle 기반 소프트웨어 | 기존 코드·CAD·URDF·펌웨어를 보존 | [원본 안내](yertle/README.md), [출처/권리](NOTICE.md) | 원본 Yertle에서 상속한 자료입니다. |
+| STS3215-C018 보행 | 시뮬레이션에서 네 다리 트롯 보행 확인 (2.3 kg 조건) | [보행 기록: 현재 결과 표](experiments/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준) | 추정 토크가 서보 정격을 넘는 문제가 남아 있습니다. 수치는 링크한 표 한 곳에만 둡니다. 실물 시험은 미실시입니다. |
+| 서보 비교·부하 평가 | 시뮬레이션 및 형상 검토 기록 있음 | [C018 평가](experiments/servo-c018/README.md) | 토크·전류는 일부 액추에이터 모델에서 추정한 값입니다. 연속 발열, 실측 부하 및 최종 장착 적합성은 확인되지 않았습니다. |
+| 서보 12개와 2버스 도구 | 실물 서보 12개의 통신, 무부하 소동작·특성 측정 기록 있음 (조립 전) | [서보 도착·측정 기록](experiments/servo-arrival/README.md), [STS 버스 도구](robot/sts_bus/README.md) | 통신 끊김 정지, 부하·발열 시험은 NOT_RUN입니다. 서보 4개의 둔탁한 소리는 원인 미확인입니다. |
+| 다리 실물 설계 | 첫 시험편 출력 주문 (12-24\~25 도착 예정), 다리 1개 CAD는 초안 | [시험편](hardware/d2/print_I/README.md), [PR 31](https://github.com/acestarkzip/baekgu/pull/31) | 맞춤·강도·전체 간섭은 확인되지 않았습니다. 하중을 받는 부품은 아직 출력할 수 없습니다. |
 | 실물 백구, Sim2Real, 군집 운용 | 미검증 또는 차단 상태 | [검증대장](docs/VERIFICATION.md) | 조립과 실물 시험 이후 진행합니다. |
 
 ## 로봇 모델 / Robot family
 
-![BAEKGU — 흰색 외장 기준 모델 / white-shell reference model in Isaac Sim 5.1](media/baekgu-white.webp)
+![BAEKGU — 흰색 외장 기준 모델 / white-shell reference model in Isaac Sim 5.1](docs/media/baekgu-white.webp)
 
 *백구 기준 모델 / BAEKGU reference model (Isaac Sim 5.1)*
 
@@ -76,17 +76,36 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 | 황구 (HWANGGU) | 노란색 / Yellow | 향후 확장 / Planned |
 | 흑구 (HEUKGU) | 검은색 / Black | 향후 확장 / Planned |
 
-![Isaac Sim 5.1 모델 색상 비교 — 왼쪽부터 흑구, 황구, 백구](media/baekgu-trio.webp)
+![Isaac Sim 5.1 모델 색상 비교 — 왼쪽부터 흑구, 황구, 백구](docs/media/baekgu-trio.webp)
 
 *왼쪽부터 흑구·황구·백구 색상 비교 / Color preview, left to right: HEUKGU, HWANGGU, BAEKGU (Isaac Sim 5.1)*
 
 ## 시뮬레이션 기록
 
-2026-12-21 물리 설정 수정 후 C018 트롯 보행 (Isaac Lab, 중간 결과)입니다. 토크 정격 초과 문제가 남아 있습니다. 수치와 남은 조건은 [보행 기록](dev/tests/gait-c018/README.md)에 있습니다.
+2026-12-21 물리 설정 수정 후 C018 트롯 보행 (Isaac Lab, 중간 결과)입니다. 토크 정격 초과 문제가 남아 있습니다. 수치와 남은 조건은 [보행 기록](experiments/gait-c018/README.md)에 있습니다.
 
-![C018 트롯 보행, 물리 수정 후 Isaac Lab 화면: 시뮬레이션 중간 결과](dev/tests/gait-c018/media/8_simfix_walk.jpg)
+![C018 트롯 보행, 물리 수정 후 Isaac Lab 화면: 시뮬레이션 중간 결과](experiments/gait-c018/media/8_simfix_walk.jpg)
 
-원본 Yertle 모델의 시뮬레이션 자료로 [Isaac Lab 시뮬레이션 GIF](isaac_lab/media/yertle_isaac_walk.gif)와 [PyBullet 데모 영상](media/yertle_demo.mp4)이 있습니다. 학습 곡선은 [Isaac Lab 보상 곡선](isaac_lab/media/isaac_reward_curve.png)과 [PyBullet 보상 곡선](learning/media/reward_curve.png)에서 확인할 수 있습니다.
+원본 Yertle 모델의 시뮬레이션 자료로 [Isaac Lab 시뮬레이션 GIF](isaac_lab/media/yertle_isaac_walk.gif)와 [PyBullet 데모 영상](yertle/media/yertle_demo.mp4)이 있습니다. 학습 곡선은 [Isaac Lab 보상 곡선](isaac_lab/media/isaac_reward_curve.png)과 [PyBullet 보상 곡선](yertle/learning/media/reward_curve.png)에서 확인할 수 있습니다.
+
+### 다른 시뮬레이터에서 다시 시험 (sim-to-sim)
+
+![Isaac Lab에서 학습한 정책 #6이 MuJoCo에서 걷는 모습](docs/media/baekgu-mujoco-policy6.webp)
+
+*Isaac Lab에서 학습한 정책 #6을 MuJoCo로 옮겨 걷게 한 모습 (2026-12-24, 시뮬레이션) / Policy #6, trained in Isaac Lab, walking in MuJoCo · [기록과 따라 하기](mujoco_sim/README.md)*
+
+## 폴더 안내 / Folders
+
+| 폴더 / Folder | 들어 있는 것 | What is in it |
+|---|---|---|
+| [robot/](robot/) | 실제 로봇에서 쓸 코드: [서보 버스 도구](robot/sts_bus/README.md), [걸음·안전 감시·휴대폰 조종](robot/deploy/README.md) | Code for the real robot: servo bus tools, gait, safety supervisor, phone control |
+| [hardware/](hardware/README.md) | 구매 내역, [D2 다리 설계와 출력 시험편](hardware/d2/README.md) | Purchases, D2 leg design and print coupons |
+| [simulation/](simulation/README.md) | 로봇 모델 원본: URDF(백구·황구·흑구·Yertle)와 메시. 아래 두 시뮬레이터가 함께 씀 | Robot model (URDF, meshes) shared by both simulators |
+| [isaac_lab/](isaac_lab/README.md) | Isaac Sim / Isaac Lab: GPU 보행 학습 | Walking policy training on GPU |
+| [mujoco_sim/](mujoco_sim/README.md) | MuJoCo: 백구 모델, 정책 옮겨 보기, 창과 휴대폰으로 조종하는 시뮬레이션 | BAEKGU model, sim-to-sim, simulation driven from a phone |
+| [experiments/](experiments/README.md) | 시험 기록: 서보 평가와 도착 점검, 보행 학습, 저속 걸음 | Test records: servos, gait training, low-speed gait |
+| [docs/](docs/) | 문서 ([위 길찾기 표](#빠른-길찾기)에서 하나씩 연결) | Documents, linked in the [table above](#빠른-길찾기) |
+| [yertle/](yertle/README.md) | 원본 Yertle 자료. 1호기 몸통은 이 설계를 따른다: [설계·BOM](yertle/design/README.md), [PWM 펌웨어와 UI](yertle/software/README.md), [PyBullet 학습](yertle/learning/README.md), [ROS 2](yertle/ros2/README.md), 논문 | Original Yertle material (unit #1 follows its body design): CAD, PWM firmware, PyBullet, ROS 2, paper |
 
 ## English
 
@@ -113,14 +132,14 @@ Checked items were carried out within the scope in parentheses. Pass/fail is tra
 - [ ] Assemble one leg, then the full robot (physical)
 - [ ] Supported standing, then low-speed walking, turning and stopping (physical)
 
-**Current bottleneck:** hardware. IMU, control computer, battery, fuses and emergency stop are not chosen yet, the load-bearing leg parts are still a draft that must not be printed, and servo load and thermal tests are NOT_RUN. There are two gait candidates: a policy-free [0.1 m/s crawl](dev/tests/low-speed-gait/README.md) that stays upright in a simplified simulation with the measured servo response, and [policy #6](dev/tests/gait-c018/README.md), which walks in Isaac Lab but still has open differences to the robot. Neither has walked on hardware.
+**Current bottleneck:** hardware. IMU, control computer, battery, fuses and emergency stop are not chosen yet, the load-bearing leg parts are still a draft that must not be printed, and servo load and thermal tests are NOT_RUN. There are two gait candidates: a policy-free [0.1 m/s crawl](experiments/low-speed-gait/README.md) that stays upright in a simplified simulation with the measured servo response, and [policy #6](experiments/gait-c018/README.md), which walks in Isaac Lab but still has open differences to the robot. Neither has walked on hardware.
 
 **Out of scope for the first milestone:** high-speed running, jumping, voice/VLA and physical swarm operation. Later plans are in the [long-term roadmap](docs/QUAD-SWARM.md).
 
 ### Status
 
-**Status as of 2026-12-23:** C018 gait, actuator and deploy-path evaluations are documented in simulation. A stance-offset bug (legs nearly straight in every policy since the robustness training) was found and fixed on 2026-12-22; the retrained policy now stands and walks in the designed stance in simulation (see the [current-results table](dev/tests/gait-c018/README.md)). After fixing the PhysX solver settings, the simulated robot trots with all four legs extended at the 2.3 kg test mass, but estimated joint torque still exceeds the servo's rated torque; see the [current-results table](dev/tests/gait-c018/README.md). Results recorded before that fix are kept as history only. All 12 physical servos have been checked for communication and no-load motion before assembly ([servo record](dev/tests/servo-arrival/README.md)); communication-loss stop, load and thermal tests are NOT_RUN. Physical BAEKGU operation, sim-to-real transfer, and multi-robot operation are not validated. See the [experiment index](docs/EXPERIMENTS.md) and [verification ledger](docs/VERIFICATION.md).
+**Status as of 2026-12-23:** C018 gait, actuator and deploy-path evaluations are documented in simulation. A stance-offset bug (legs nearly straight in every policy since the robustness training) was found and fixed on 2026-12-22; the retrained policy now stands and walks in the designed stance in simulation (see the [current-results table](experiments/gait-c018/README.md)). After fixing the PhysX solver settings, the simulated robot trots with all four legs extended at the 2.3 kg test mass, but estimated joint torque still exceeds the servo's rated torque; see the [current-results table](experiments/gait-c018/README.md). Results recorded before that fix are kept as history only. All 12 physical servos have been checked for communication and no-load motion before assembly ([servo record](experiments/servo-arrival/README.md)); communication-loss stop, load and thermal tests are NOT_RUN. Physical BAEKGU operation, sim-to-real transfer, and multi-robot operation are not validated. See the [experiment index](docs/EXPERIMENTS.md) and [verification ledger](docs/VERIFICATION.md).
 
 ## Attribution
 
-Original Yertle: Jerome Alexander Graves, Copyright (c) 2022, MIT License. See [LICENSE](LICENSE), [original README](README.yertle.md), and [NOTICE](NOTICE.md). BAEKGU is an independent derivative and is not an official Yertle product.
+Original Yertle: Jerome Alexander Graves, Copyright (c) 2022, MIT License. See [LICENSE](LICENSE), [original README](yertle/README.md), and [NOTICE](NOTICE.md). BAEKGU is an independent derivative and is not an official Yertle product.
