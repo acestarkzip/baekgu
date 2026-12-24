@@ -80,3 +80,6 @@ python3 capture_zero.py show --out calibration.csv
 ```
 시험: `python3 test_capture_zero.py` (가짜 읽기, 4개 통과). 실물: NOT_RUN.
 
+## 강성 측정 (stiffness.py, 2026-12-24)
+
+혼에 단 팔에 아는 무게를 차례로 달고 처지는 각도로 서보 강성 kp를 잰다. 서보가 움직이는 실물 시험이라 **NOT_RUN**이고, Ace의 승인 뒤에만 한다. 가짜 SDK 시험은 `python3 test_stiffness.py`. 준비물, 안전 조건, 명령과 한계는 [stiffness.py](stiffness.py) 맨 위 설명에 있다.

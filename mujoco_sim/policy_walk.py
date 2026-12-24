@@ -64,10 +64,12 @@ def load_policy(folder):
 class Robot:
     """One simulated BAEKGU with its 12 servos. step(command) advances 20 ms."""
 
-    def __init__(self, policy, servo="isaac", seed=0, armature=0.018, accel=40.0, random=True, kp=25.0, kv=0.5, hold=False):
+    def __init__(self, policy, servo="isaac", seed=0, armature=0.018, accel=40.0, random=True, kp=25.0, kv=0.5, hold=False,
+                 model=None):
+        """policy: export folder, 'reference' or an object with the same methods; model: baekgu.xml with more in its world."""
         import mujoco
-        self.mj, self.policy, self.servo, self.rng, self.accel = mujoco, load_policy(policy), servo, np.random.default_rng(seed), accel
-        self.m = m = mujoco.MjModel.from_xml_path(str(HERE / "baekgu/scene.xml"))
+        self.mj, self.policy, self.servo, self.rng, self.accel = mujoco, policy if hasattr(policy, "step") else load_policy(policy), servo, np.random.default_rng(seed), accel
+        self.m = m = model if model is not None else mujoco.MjModel.from_xml_path(str(HERE / "baekgu/scene.xml"))
         self.d = mujoco.MjData(m)
         self.random, self.hold = random, hold
         self.obs_from = [JOINTS.index(j) for j in self.policy.obs_names]      # policy joint order <- model order

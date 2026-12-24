@@ -11,6 +11,7 @@
 | [crawl_gui.py](crawl_gui.py) | 네박자 걸음과 스마트서보 기능을 창과 휴대폰 화면으로 조종 ([설명](../experiments/low-speed-gait/README.md#창으로-직접-보기-crawl_guipy)) | 위와 같음 |
 | [low_speed_gait_check.py](low_speed_gait_check.py), [crawl_runtime_check.py](crawl_runtime_check.py), [servo_features_check.py](servo_features_check.py) | 네박자 걸음과 실물용 코드의 시뮬레이션 확인 ([기록](../experiments/low-speed-gait/README.md)). 로봇을 단순한 상자와 공으로 만든 모델을 코드 안에서 만든다 | 위와 같음 |
 | [policy_walk.py](policy_walk.py) | Isaac에서 학습한 정책을 MuJoCo에서 평가하거나 창과 휴대폰으로 조종 (sim-to-sim) | 위와 같음, 내보낸 정책 폴더(비공개) |
+| [nav_sim.py](nav_sim.py), [ros2_bridge.py](ros2_bridge.py), [nav/](nav/) | 라이다가 있는 방에서 걷기, ROS 2 연결, SLAM·Nav2 설정과 주행 시험 ([기록](../experiments/ros2-nav/README.md)) | `nav_sim.py`는 CPU만, 나머지는 ROS 2 Jazzy |
 | [sysid_servo.py](sysid_servo.py) | 실제 C018 기록에 서보 모델을 맞춤 (system identification) | `pip install "mujoco[sysid]"`, 서보 기록(비공개) |
 | [mjlab_task.py](mjlab_task.py) | mjlab(MuJoCo Warp)에서 직접 걷기 학습 | 학습은 NVIDIA GPU, `pip install mjlab` |
 | [test_mujoco.py](test_mujoco.py) | 모델, 정책 실행기, 서보 맞춤의 오프라인 시험 (PR마다 자동 실행) | CPU |

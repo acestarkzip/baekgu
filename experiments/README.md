@@ -6,3 +6,4 @@
 - [gait-c018](gait-c018/README.md): 2026-12-21 C018 보행 (무릎 방향, 토크 벌점, 트롯 참고 걸음, PhysX 설정 원인 확인), 출력물 사전 점검, 시뮬레이션 근거. 대표 수치는 그 문서의 "현재 결과" 표
 - [servo-arrival](servo-arrival/README.md): 서보 도착 점검과 무부하 특성 측정 (실물, 2026-12-22). 통신 끊김 정지·부하·발열은 NOT_RUN
 - [low-speed-gait](low-speed-gait/README.md): 2026-12-23 실측 서보 가속도에서 저속 네박자 걸음 사전 검사와, 휴대폰 명령·감시기·실행기까지 넣은 확인 (CPU 시뮬레이션, 정책 없음). 실행하는 코드는 [mujoco_sim](../mujoco_sim/README.md)
+- [ros2-nav](ros2-nav/README.md): 2026-12-24 MuJoCo에서 ROS 2 SLAM·Nav2로 방 안 주행 (CPU 시뮬레이션, 실물 NOT_RUN)
