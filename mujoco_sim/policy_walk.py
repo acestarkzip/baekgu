@@ -196,10 +196,12 @@ def rollout(job):
     r = Robot(policy, servo, 1000 * case + seed, armature, accel, kp=kp, kv=kv)
     cmd = CASES[case][1]
     v, sq, n, trot, height, q = np.zeros(3), np.zeros(12), 0, 0, 0.0, []
+    peak, lifts = np.zeros(4), []                                  # highest point of each step, foot sole above the floor
     for k in range(round((1 + seconds) / 0.02)):                  # the first second is not measured
         load = r.step(cmd)
         if load is None or k < 50:
             r.falls = 0 if k < 50 else r.falls
+            peak[:] = 0
             continue
         d = r.d
         R = d.xmat[1].reshape(3, 3)
@@ -208,29 +210,32 @@ def rollout(job):
         feet = [f in r.touching() for f in r.feet]
         trot += feet in ([True, True, False, False], [False, False, True, True])
         height += d.qpos[2]
+        up = np.where(feet, 0.0, d.geom_xpos[r.feet, 2] - r.m.geom_size[r.feet, 0])
+        lifts += [p for p, u in zip(peak, up) if p > 0 and u == 0]
+        peak = np.where(up > 0, np.maximum(peak, up), 0.0)
         q.append(d.qpos[7:].copy())
         n += 1
     q = np.array(q) if n else np.zeros((1, 12))
     n = max(n, 1)
-    return dict(case=case, falls=r.falls, v=v / n, sq=sq / n, trot=trot / n, height=height / n,
+    return dict(case=case, falls=r.falls, v=v / n, sq=sq / n, trot=trot / n, height=height / n, lift=np.median(lifts) * 1000 if lifts else 0.0,
                 q=np.r_[np.percentile(q[:, T], (1, 99)), np.percentile(q[:, N], (1, 99))])
 
 
 def evaluate(a):
     print(f"policy {a.policy}, {a.robots} robots x {a.seconds:g} s per command, rotor inertia {a.armature} kg m^2, "
-          f"acceleration {a.accel:g} rad/s^2, kp {a.kp:g}, kv {a.kv:g}; load = worst servo RMS / rated 0.98 N.m; range = 1-99 %")
+          f"acceleration {a.accel:g} rad/s^2, kp {a.kp:g}, kv {a.kv:g}; load = worst servo RMS / rated 0.98 N.m; range = 1-99 %; lift = how high a foot goes in a step, median")
     total = {}
     with multiprocessing.Pool(a.jobs) as pool:
         for servo in a.servo.split(","):
             jobs = [(a.policy, servo, a.armature, a.accel, a.seconds, c, s, a.kp, a.kv) for c in range(len(CASES)) for s in range(a.robots)]
             got = pool.map(rollout, jobs, chunksize=1)
-            print(f"\nservo model: {servo}\ncommand   falls     vx     vy    yaw  height   load  trot   thigh rad       knee rad")
+            print(f"\nservo model: {servo}\ncommand   falls     vx     vy    yaw  height   load  trot   lift   thigh rad       knee rad")
             for c, (name, cmd) in enumerate(CASES):
                 g = [x for x in got if x["case"] == c]
                 v, load = np.mean([x["v"] for x in g], 0), np.sqrt(np.mean([x["sq"] for x in g], 0)).max() / base.RATED * 100
                 q = np.array([x["q"] for x in g])
                 print(f"{name:9s} {sum(x['falls'] for x in g):5d}  {v[0]:+.2f}  {v[1]:+.2f}  {v[2]:+.2f}   {np.mean([x['height'] for x in g]):.3f}  "
-                      f"{load:4.0f} %  {np.mean([x['trot'] for x in g]) * 100:3.0f} %  {q[:, 0].min():+.2f}..{q[:, 1].max():+.2f}   "
+                      f"{load:4.0f} %  {np.mean([x['trot'] for x in g]) * 100:3.0f} %  {np.mean([x['lift'] for x in g]):3.0f} mm  {q[:, 0].min():+.2f}..{q[:, 1].max():+.2f}   "
                       f"{q[:, 2].min():+.2f}..{q[:, 3].max():+.2f}", flush=True)
             total[servo] = sum(x["falls"] for x in got)
             print(f"falls in total: {total[servo]}")
