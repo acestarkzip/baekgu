@@ -29,6 +29,7 @@ import mujoco.rollout
 import numpy as np
 
 DT, VMAX, J = 0.001, 5.0, 0.018                # 5.0 rad/s: measured top speed (register 84)
+DAMPING = (0.4, 1.0, 2.0, 5.0)                 # N.m.s/rad, tried one by one
 RAD = 2 * math.pi / 4096
 ISAAC = dict(accel=40.0, delay=0.04, kp=25.0, kv=0.5, friction=0.0)       # what the Isaac evaluation assumes
 
@@ -130,8 +131,9 @@ def main():
     pairs = (J, J * 25 / best["kp"])
     with ProcessPoolExecutor() as pool:
         soft = [pool.submit(fit, train, inertia, kp=25.0) for inertia in pairs]
+        damped = [pool.submit(fit, train, kp=best["kp"], kv=kv) for kv in DAMPING]
         each = list(pool.map(fit_one, [(folder, i) for i in range(1, 13)]))
-        soft = [x.result() for x in soft]
+        soft, damped = [x.result() for x in soft], [x.result() for x in damped]
     for i, p in enumerate(each, 1):
         print(f"  ID {i:2d}: {show(p)}")
     print("  mean +- sd: " + ", ".join(f"{k} {np.mean(v):.3g} +- {np.std(v, ddof=1):.2g}" for k in best for v in [[p[k] for p in each]]))
@@ -140,6 +142,9 @@ def main():
         s = inertia / J
         p = dict(best, kp=best["kp"] * s, kv=best["kv"] * s, friction=best["friction"] * s)
         print(f"  J {inertia}: error {np.mean(error(p, train, inertia=inertia)):.3f} deg")
+    print("\nhow well is the damping known? kv given, everything but kp fitted again")
+    for p in damped:
+        print(f"  kv {p['kv']:g}: error {np.mean(error(p, train)):.2f} deg, damping ratio {p['kv'] / 2 / math.sqrt(p['kp'] * J):.2f}")
     print("\nand if kp is 25, as in Isaac? everything else fitted again")
     for inertia, p in zip(pairs, soft):
         print(f"  J {inertia:.4f}: error {np.mean(error(p, train, inertia=inertia)):.2f} deg ({show(p)})")
