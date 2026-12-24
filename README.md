@@ -22,6 +22,7 @@ A quadruped robotics research project by SSS Robotics, based on the open-source 
 | Isaac Lab 시뮬레이션·학습 | [Isaac Lab 안내](isaac_lab/README.md) · [C018 보행 기록](experiments/gait-c018/README.md) |
 | Yertle 원본 자료 / Inherited Yertle | [원본 안내](yertle/README.md) · [CAD](yertle/design/README.md) · [펌웨어·UI](yertle/software/README.md) · [PyBullet 학습](yertle/learning/README.md) · [ROS 2](yertle/ros2/README.md) |
 | 로봇 모델 / Robot models | [URDF와 시뮬레이션 모델](simulation/README.md) |
+| 개발일지 (사진·영상, 사이트) / Build log, Korean | [1: 서보 선정](https://www.sssrobotics.com/archive/baekgu-c018-servo-gait-physics/) · [2: 휴대폰 조종](https://www.sssrobotics.com/archive/baekgu-real-robot-policy-phone-teleop/) · [3: 서보 도착](https://www.sssrobotics.com/archive/baekgu-servo-arrival-rotor-inertia/) · [4: MuJoCo로 옮기기](https://www.sssrobotics.com/archive/baekgu-rotor-inertia-policy-mujoco-sim2sim/) |
 | 개발 환경과 다음 단계 / Setup and roadmap | [재현 순서](docs/REPRODUCIBILITY.md) · [개발 장비](docs/DEVELOPMENT_MACHINES.md) · [작업 흐름](docs/WORKFLOW.md) · [Ubuntu 시작](docs/UBUNTU.md) · [장기 로드맵](docs/QUAD-SWARM.md) |
 
 ## 한국어
