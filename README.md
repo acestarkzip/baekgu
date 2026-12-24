@@ -1,20 +1,54 @@
-<div align="center">
-  <img src="docs/media/baekgu-jindo-logo-sss-mark.png" alt="BAEKGU — Korean Jindo robot dog with SSS Robotics S emblem" width="900">
-</div>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/baekgu-logo-dark.svg">
+    <img src="docs/media/baekgu-logo-light.svg" alt="BAEKGU 로고: 걷는 진돗개와 BAEKGU 글자 / BAEKGU logo, a walking Jindo dog" width="720">
+  </picture>
+</p>
 
-# BAEKGU (백구) — SSS Robotics
+<h1 align="center">백구: 휴대폰으로 조종하는 사족보행 로봇<br><sub>BAEKGU, a phone-driven quadruped robot by SSS Robotics</sub></h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54" alt="Python">
+  <img src="https://img.shields.io/badge/PyTorch-%23EE4C2C.svg?style=for-the-badge&logo=pytorch&logoColor=white" alt="PyTorch">
+  <img src="https://img.shields.io/badge/NVIDIA%20Isaac%20Lab-%2376B900.svg?style=for-the-badge&logo=nvidia&logoColor=white" alt="NVIDIA Isaac Lab">
+  <img src="https://img.shields.io/badge/MuJoCo-%23444c56.svg?style=for-the-badge" alt="MuJoCo">
+  <img src="https://img.shields.io/badge/ros%202-%230A0FF9.svg?style=for-the-badge&logo=ros&logoColor=white" alt="ROS 2">
+</p>
+
+<p align="center">
+  <b>Isaac Lab에서 걸음을 학습하고, MuJoCo에서 다시 시험하고, 실물 1호기를 준비합니다.</b><br>
+  Gait trained in Isaac Lab, re-tested in MuJoCo, first physical robot in preparation.
+</p>
+
+<p align="center">
+  <a href="#한국어">한국어</a> ·
+  <a href="#english">English</a> ·
+  <a href="#빠른-길찾기">빠른 길찾기</a> ·
+  <a href="#폴더-안내--folders">폴더 안내</a> ·
+  <a href="docs/YERTLE_VS_BAEKGU.md">Yertle과의 차이</a> ·
+  <a href="docs/VERIFICATION.md">검증대장</a>
+</p>
 
 > **현재 단계:** 시뮬레이션에서 보행 확인, 실물 1호기 제작 준비 중. 이 페이지의 로봇 이미지와 영상은 모두 시뮬레이션입니다.
 >
 > **Current stage:** walking in simulation; preparing to build the first physical robot. All robot images and videos on this page are simulation.
 
-![휴대폰으로 시뮬레이션 속 백구 조종 / phone teleoperation of simulated BAEKGU](robot/deploy/phone/media/sim_teleop_2026-12-22.gif)
+<p align="center">
+  <img src="robot/deploy/phone/media/sim_teleop_2026-12-22.gif" alt="휴대폰으로 시뮬레이션 속 백구 조종 / Phone teleoperation of simulated BAEKGU" width="640"><br>
+  <em>휴대폰 조종 시뮬레이션 (Isaac Lab, 2026-12-22, 이전 정책) / Phone teleoperation in simulation (earlier policy) · <a href="robot/deploy/README.md">기록 / Record</a></em>
+</p>
 
-*휴대폰 조종 시뮬레이션 (Isaac Lab, 2026-12-22, 이전 정책) / Phone teleoperation in simulation (earlier policy) · [기록 / Record](robot/deploy/README.md)*
+**1호기 구성 / Unit #1**
 
-A quadruped robotics research project by SSS Robotics, based on the open-source [Yertle](https://github.com/Jerome-Graves/yertle) platform. Inherited Yertle files are improved here for BAEKGU as needed (attribution and MIT license kept). What is where: [folders](#폴더-안내--folders).
+- 다리 4개, 다리마다 관절 3개 / 4 legs with 3 joints each
+- 각도·온도·부하·전압을 알려 주는 스마트서보 STS3215-C018 12개 (12 V, 보유) / 12 smart servos that report angle, temperature, load and voltage (in hand)
+- 휴대폰 웹 화면으로 조종 (시뮬레이션에서 확인) / Driven from a phone web page (checked in simulation)
+- 시뮬레이션 기준 무게 2.3 kg / 2.3 kg test mass in simulation
+- 아직 고르지 않음: IMU, 제어 컴퓨터, 배터리, 비상 정지 / Not chosen yet: IMU, control computer, battery, emergency stop
 
-[한국어](#한국어) · [English](#english) · [빠른 길찾기](#빠른-길찾기) · [폴더 안내](#폴더-안내--folders) · [원본 Yertle과의 차이 / Yertle vs BAEKGU](docs/YERTLE_VS_BAEKGU.md) · [Research evidence](docs/EXPERIMENTS.md) · [Long-term roadmap](docs/QUAD-SWARM.md) · [Verification gates](docs/VERIFICATION.md) · [Ubuntu setup](docs/UBUNTU.md)
+오픈소스 [Yertle](https://github.com/Jerome-Graves/yertle)을 바탕으로 합니다. 물려받은 파일은 백구에 맞게 고치며, 원저작자 표시와 MIT 라이선스는 유지합니다. / Based on the open-source Yertle platform. Inherited files are adapted for BAEKGU, with attribution and the MIT license kept.
+
+---
 
 ## 빠른 길찾기
 
