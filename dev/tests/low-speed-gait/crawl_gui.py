@@ -49,7 +49,9 @@ SLOW_ONE, SWAPPED = JOINTS.index("lf_thigh"), (JOINTS.index("rf_thigh"), JOINTS.
 FAULTS = {None: "고장 없음", "slow": "왼쪽 앞 허벅지 서보의 가속 설정이 빠짐", "wrong": "오른쪽 앞뒤 허벅지 서보의 연결이 서로 바뀜"}
 SOFT = 0.4                                              # part of the stall torque; the crawl stays upright (servo_features_check.py)
 WALL_GAP = 0.30                                         # m from the middle of the body
-WALL = '<body name="wall" mocap="true" pos="0 0 -5"><geom name="wall" type="box" size=".02 .3 .15" rgba=".9 .6 .3 1"/></body></worldbody>'
+WALL = '<body name="wall" mocap="true" pos="0 0 -5"><geom name="wall" type="box" size=".02 .3 .15" rgba=".9 .6 .3 1" contype="3"/></body></worldbody>'
+# The body box of the simplified model ends 4 cm behind the nose. This box has the size of the drawn shell and touches only the wall.
+BUMPER = '<geom name="bumper" type="box" size=".186 .057 .037" pos="-.004 0 -.01" rgba="0 0 0 0" contype="0" conaffinity="2"/>'
 
 
 def quat(r, p, y):
@@ -77,7 +79,7 @@ def looks(xml):
         <texture name="grid" type="2d" builtin="checker" rgb1=".55 .6 .62" rgb2=".48 .53 .55" width="256" height="256"/>
         <material name="grid" texture="grid" texrepeat="100 100"/></asset><worldbody><light pos="0 0 3" dir="0 0 -1" directional="true"/>''')
     xml = xml.replace('type="plane"', 'type="plane" material="grid"')
-    xml = xml.replace('<geom type="box"', shown["base_link"] + shown["frame"] + '<geom rgba="0 0 0 0" type="box"')
+    xml = xml.replace('<geom type="box"', shown["base_link"] + shown["frame"] + BUMPER + '<geom rgba="0 0 0 0" type="box"')
     for leg in LEGS:
         for k, part in enumerate(("shoulder", "thigh", "shin")):
             xml = re.sub(rf'(<joint name="{leg}{k}"[^>]*/>)', lambda m: m.group(1) + shown[f"{leg}_{part}"], xml)
@@ -239,7 +241,7 @@ class Sim:
             self.check.abort(why)
         self.src.set_state(state, why, use)
         self.src.set_body(dict(self.body.snapshot(), sim=True))
-        self.src.set_tools(dict(check=self.check.snapshot(), soft=self.cap is not None))
+        self.src.set_tools(dict(check=self.check.snapshot(), soft=self.cap is not None, side=False))
         self.replay.add(self.t, state, why, q, self.target, telemetry, self.body.jammed or (self.body.hot and self.body.snapshot()["hottest"]) or None)
         if self.replay.fresh:
             self.src.set_replay(dict(self.replay.take(), sim=True, slow_temp=self.body.L.slow_temp_c, rest_temp=self.body.L.rest_temp_c))

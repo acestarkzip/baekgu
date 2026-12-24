@@ -78,7 +78,7 @@
   <div id="viewnote" hidden></div>
   <div id="pad">
     <span class="lbl" style="top:6px;left:46%">전진</span><span class="lbl" style="bottom:6px;left:46%">후진</span>
-    <span class="lbl" style="left:8px;top:47%">왼쪽</span><span class="lbl" style="right:8px;top:47%">오른쪽</span>
+    <span class="lbl" style="left:8px;top:47%" id="lblL">왼쪽</span><span class="lbl" style="right:8px;top:47%" id="lblR">오른쪽</span>
     <div id="knob"></div>
   </div>
   <div id="turnrow"><span>↺</span><div id="turn"><div id="tknob"></div></div><span>↻</span></div>
@@ -91,6 +91,7 @@ const key = new URLSearchParams(location.search).get("k") || "";
 // &watch=1: a second window that only shows the body screen of the same robot. It sends no command at all: an open
 // controller page sends zeros while nobody touches it, and those would mix with the joystick of the other window.
 const watch = new URLSearchParams(location.search).has("watch");
+let side = true;                                // false: this gait cannot step sideways, the joystick only goes up and down
 let bodyOpen = false, view = null, lastBody = null, shown = null;
 let vx = 0, vy = 0, wz = 0, stop = false, cut = false, latched = false, lastOk = 0, lastAck = 0;
 
@@ -105,6 +106,7 @@ function drag(el, onMove, onEnd) {
 }
 const knob = document.getElementById("knob"), tknob = document.getElementById("tknob");
 drag(document.getElementById("pad"), (x, y) => {
+  if (!side) x = 0;                             // the crawl has no side steps
   const m = Math.hypot(x, y), s = m > 1 ? 1 / m : 1; x *= s; y *= s;
   knob.style.left = (35 + x * 35) + "%"; knob.style.top = (35 + y * 35) + "%";
   vx = y < 0 ? -y * VX : -y * VXB; vy = -x * VY;
@@ -151,6 +153,7 @@ $("why").href = "replay?k=" + encodeURIComponent(key);
 function showTools(t, state, replay) {
   $("tools").hidden = !t || !!view || watch;
   if (!t) return;
+  side = t.side !== false; $("lblL").hidden = $("lblR").hidden = !side;
   soft = t.soft; broken = t.check.problems;
   const down = state === "STOP" || state === "SIT";
   $("check").disabled = t.check.active || down; $("check").textContent = t.check.active ? "점검 중" : "출발 전 점검";
@@ -219,7 +222,7 @@ low.addEventListener("change", layout);
 setInterval(send, 50);
 setInterval(poll, 250);
 setInterval(() => { document.getElementById("vals").textContent =
-  `전후 ${vx.toFixed(2)} m/s · 좌우 ${vy.toFixed(2)} m/s · 회전 ${wz.toFixed(2)} rad/s`; }, 100);
+  `전후 ${vx.toFixed(2)} m/s · ${side ? `좌우 ${vy.toFixed(2)} m/s` : "옆걸음 없음"} · 회전 ${wz.toFixed(2)} rad/s`; }, 100);
 </script>
 </body>
 </html>

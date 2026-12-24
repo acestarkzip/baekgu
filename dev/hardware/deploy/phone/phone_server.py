@@ -43,7 +43,7 @@ class CommandSource:
         self.cut = False                         # second STOP press: torque off now (supervisor phone_cut)
         self.wait_neutral = False                # after clear_stop: hold zero until the joystick is released
         self.state = {"state": "STAND", "reason": "", "cmd": [0, 0, 0]}
-        self.tools = self.replay = None          # tools: dict(check=SelfCheck.snapshot(), soft=bool) or None = not offered
+        self.tools = self.replay = None          # tools: dict(check=SelfCheck.snapshot(), soft=bool, side=can it step sideways) or None = not offered
         self.asked = []
         self.body = self.view = None             # view: "live" or "demo" = body screen only, nothing can be driven
 

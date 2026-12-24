@@ -123,7 +123,7 @@ def press(cap, seed):
     sim.gait = Reach(sim)
     ticks(sim, 2.2)
     foot = [sim.d.geom_xpos[g] for g in range(sim.m.ngeom) if sim.m.geom_type[g] == sim.mj.mjtGeom.mjGEOM_SPHERE][0]
-    sim.d.mocap_pos[sim.wall] = [foot[0] + 0.04, foot[1], foot[2] + 0.13]         # the box covers the shin, not the body
+    sim.d.mocap_pos[sim.wall] = [foot[0] + 0.04, foot[1], 0.02]                   # top at 17 cm: below the body
     push, why = [], None
     for _ in range(100):
         state = sim.tick()
@@ -171,7 +171,8 @@ def main():
         limit = "" if name not in ("wall", "walk", "press") else f"torque limit {round(100 * (key or 1)):3d} %: "
         if name == "wall":
             print(f"{limit}push on the wall mean {np.mean(col('mean')):.1f} N, peak median {np.median(col('peak')):.1f} N, largest {max(col('peak')):.1f} N;",
-                  f"stopped by itself {sum(bool(w) for w in col('why'))}/{runs}", sorted({w for w in col("why") if w}))
+                  f"stopped by itself {sum(bool(w) for w in col('why'))}/{runs}: jam noticed {sum('걸림' in (w or '') for w in col('why'))},",
+                  f"tilt {sum('기울기' in (w or '') for w in col('why'))}")
         elif name == "press":
             print(f"{limit}the blocked leg presses with {np.median(col('mean')):.1f} N ({min(col('mean')):.1f}-{max(col('mean')):.1f});",
                   f"noticed {sum('걸림' in (w or '') for w in col('why'))}/{runs}", sorted({w for w in col("why") if w}))
