@@ -7,7 +7,7 @@ model of crawl_runtime_check.py in real time. Temperatures are MADE UP: heat one
     pip install numpy mujoco
     python3 crawl_gui.py          # macOS: mjpython crawl_gui.py
 Open the printed address in a browser, on this computer or on a phone in the same Wi-Fi. The third address (&watch=1)
-shows the servos of the same simulated robot in a second window, next to the joystick; it sends no command.
+shows the servos of the same simulated robot in a second window; it sends no command. A wide window shows both at once.
 
 Keys in the simulation window (click it first):
     H   heat the right rear knee 1 C per second, press again to let it cool
