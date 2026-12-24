@@ -102,6 +102,30 @@ class T(unittest.TestCase):
         s = json.loads(urllib.request.urlopen(f"{self.base}/state?k=testtoken", timeout=2).read())
         self.assertEqual(s["state"], "STOP")
 
+    def test_do_only_when_the_loop_offers_it(self):
+        def do(what, token="testtoken"):
+            r = urllib.request.Request(f"{self.base}/do?k={token}", data=json.dumps({"do": what}).encode(), method="POST")
+            try:
+                return urllib.request.urlopen(r, timeout=2).status
+            except urllib.error.HTTPError as e:
+                return e.code
+        self.src.set_tools(None)
+        self.assertEqual(do("check"), 400)
+        self.assertEqual(self.src.take(), [])
+        self.src.set_tools(dict(check=None, soft=False))
+        self.assertEqual([do("check"), do("check"), do("soft"), do("fly"), do("soft", "wrong")], [200, 200, 200, 400, 403])
+        self.assertEqual(self.src.take(), ["check", "soft"])
+        self.assertEqual(self.src.take(), [])
+
+    def test_replay(self):
+        get = lambda path: urllib.request.urlopen(f"{self.base}/{path}?k=testtoken", timeout=2).read()  # noqa: E731
+        self.assertIsNone(json.loads(get("replay.json")))
+        self.assertFalse(json.loads(get("state"))["replay"])
+        self.src.set_replay(dict(why="x"))
+        self.assertEqual(json.loads(get("replay.json")), dict(why="x"))
+        self.assertTrue(json.loads(get("state"))["replay"])
+        self.assertIn("멈춘 이유", get("replay").decode())
+
     def test_with_supervisor(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         from supervisor import RUN, STAND, Supervisor

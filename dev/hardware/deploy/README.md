@@ -12,9 +12,11 @@
 | [supervisor.py](supervisor.py) | 보행 루프 안전 감시: RUN / STAND(휴대폰 신호 끊김, 명령 0으로 제자리 서기) / SIT(래치, 멈추고 네 발로 낮춘 뒤 STOP: 온도, 전압 10.5\~12.8 V 밖 0.5 s, 부하 1.5 s, 휴대폰 정지 버튼, 휴대폰 신호 10 s 끊김, 서보 설정이 바뀜, `rest` 이유) / STOP(래치, 토크 OFF: 서보 통신, 전압 9.0\~13.5 V 밖, 기울기 0.6 rad, 관절 추종 오차 0.5 rad 0.3 s, 루프 지연, 정지 버튼 두 번째 누름, 잘못된 입력: 관절 값이 12개가 아님·NaN/inf·0.1 s보다 오래된 센서 값). 휴대폰 명령이 잘못되면 STAND. 명령은 첫 시연 범위(vx -0.2~0.3, vy ±0.15, wz ±0.8)로 제한, 가속 제한 | 로봇 제어 컴퓨터 |
 | [phone/](phone/) | 휴대폰 조종: `phone_server.py`(표준 라이브러리만, 같은 Wi-Fi, URL 토큰)가 조종 화면을 띄우고 최신 명령을 보관. 조이스틱(전후·좌우), 회전 슬라이더, 정지 버튼(래치). 50 ms마다 전송, 손 떼면 0, 화면을 내리면 전송 중단 → 감시기가 제자리 서기. 화면을 10초 넘게 내리면 앉은 뒤 토크를 끔. 정지 해제는 휴대폰에서 못 하고, 사람이 로봇을 확인한 뒤 제어 컴퓨터에서 `Supervisor.reset()`과 `clear_stop()`을 함께 부른다. 시험 9개 | 로봇 제어 컴퓨터 + 휴대폰 |
 | [body_state.py](body_state.py) | 서보 12개가 알려 주는 온도·전압·부하로 몸 상태 판단 (좋음 / 천천히 / 쉬기), 관절 걸림 감지, 전체 값 CSV 기록. 감시기에 `slow`와 `rest`를 넘기고 휴대폰에 `snapshot()`을 보냄. 감시기의 정지 규칙을 대신하지 않고 그 전에 동작 | 로봇 제어 컴퓨터 |
+| [self_check.py](self_check.py) | 출발 전 점검: 다리를 하나씩 들고 관절을 조금 움직여 느린 서보, 바뀐 연결, 덜 움직이는 관절을 찾음 | 시뮬레이션 (실물 루프에는 아직 없음) |
+| [stop_replay.py](stop_replay.py) | 멈추기 전 30초의 각도·힘·온도를 보관해 휴대폰에서 그래프로 보여 줌 | 시뮬레이션 (실물 루프에는 아직 없음) |
 | [body_screen.py](body_screen.py) | 몸 상태를 휴대폰에서 보고 저장 (**읽기 전용**: 토크 OFF를 포함해 서보에 아무것도 쓰지 않음). `--demo`는 서보 없이 가짜 값으로 | 서보가 연결된 컴퓨터 |
 | [sit_sim_check.py](sit_sim_check.py) | 토크를 바로 끊을 때와 SIT 뒤에 끊을 때 비교 (MuJoCo, 실제 `supervisor.py` 사용) | 어디서나 |
-| [test_deploy.py](test_deploy.py), [test_supervisor.py](test_supervisor.py), [test_crawl_gait.py](test_crawl_gait.py), [test_body_state.py](test_body_state.py) | 오프라인 시험 14개 + 22개 + 7개 + 15개 | 어디서나 |
+| [test_deploy.py](test_deploy.py), [test_supervisor.py](test_supervisor.py), [test_crawl_gait.py](test_crawl_gait.py), [test_body_state.py](test_body_state.py), [test_self_check.py](test_self_check.py), [test_stop_replay.py](test_stop_replay.py) | 오프라인 시험 14개 + 22개 + 7개 + 16개 + 7개 + 4개 | 어디서나 |
 
 ```
 # 노트북 (repo 루트)
@@ -121,6 +123,26 @@ python3 body_screen.py --front <앞 보드 포트> --rear <뒤 보드 포트>   
 ```
 $LAB/isaaclab.sh -p dev/hardware/deploy/phone/sim_teleop.py --armature 0.018 --checkpoint <정책 #6>/model_299.pt
 ```
+
+### 출발 전 점검, 멈춘 이유, 부드러운 다리 (2026-12-24, 오프라인·브라우저 시험과 CPU 시뮬레이션만, 실물 NOT_RUN)
+
+![점검에서 찾은 느린 서보](phone/media/self_check_slow_servo_2026-12-24.jpg)
+
+*시뮬레이션 조종 화면. 왼쪽 앞 허벅지 서보의 가속 설정을 일부러 뺀 뒤 점검한 결과.*
+
+1. **개발**: PWM 서보는 대답을 하지 않아서 할 수 없는 기능 세 가지. (a) [self_check.py](self_check.py): 다리를 하나씩 들고 관절 12개를 ±0.05 rad 움직여 약 19초 동안 점검. 문제가 있으면 걷지 않음. (b) [stop_replay.py](stop_replay.py)와 [replay.html](phone/replay.html): 멈추기 전 30초의 각도(목표/실제), 힘, 온도 그래프. 그림으로 저장 가능. (c) 부드러운 다리: 토크 제한(레지스터 48에 해당)을 40 %로. 조종 화면의 버튼으로 켜고 끔.
+2. **문제**: 네 발로 선 채 관절을 움직이면 정상 로봇 8대 모두에서 거짓 경고가 나옴. 토크를 40 %로 제한하면 걸림 기준(부하 40 %)에 닿지 않을 수 있음.
+3. **원인**: 네 발이 땅에 묶여 서로 밀기 때문에 한 관절의 움직임이 다른 다리의 부하와 섞임 (시뮬레이션에서 확인). 걸림 기준이 토크 제한을 몰랐음.
+4. **개선**: 다리를 들어 공중에서 움직임. 든 다리가 움직이는데 몸이 기울면 다른 다리의 서보와 바뀐 것으로 봄. 걸림 기준은 토크 제한의 80 %를 넘지 않게 낮춤.
+5. **결과 (시뮬레이션)**: 수치는 [low-speed-gait](../../tests/low-speed-gait/README.md#점검과-부드러운-다리-확인-servo_features_checkpy).
+
+![멈춘 이유 그래프](phone/media/stop_replay_jam_2026-12-24.jpg)
+
+*오른쪽 뒤 허벅지를 굳힌 시뮬레이션. 목표(주황)는 움직이는데 실제 각도(파랑)는 멈추고 힘이 100 %로 오른 뒤 앉음.*
+
+**점검으로 알 수 없는 것**: 혼·나사·링크의 헐거움(각도 센서가 서보 안에 있어 그 뒤의 유격을 보지 못함), 반대로 도는 관절, 한 다리 안에서 바뀐 두 서보. 영점 지그와 손으로 흔들어 보는 확인이 계속 필요하다. 발로 바닥을 눌러 유격을 찾는 방법도 시험했지만 정상 로봇 12대 중 6대를 헐겁다고 해서 뺐다.
+
+실물 서보 루프에는 아직 연결되지 않았다. 레지스터 48을 쓰는 코드와 실제 기준값은 부하 시험 뒤에 정한다. Isaac(`sim_teleop.py`)에도 연결하지 않았다.
 
 ### 휴대폰 정지 버튼 수정 (2026-12-23, 오프라인·브라우저 시험만)
 

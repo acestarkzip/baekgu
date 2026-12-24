@@ -104,6 +104,18 @@ class Body(unittest.TestCase):
         self.b.clear_jam()
         self.assertEqual(self.go(tel(), q=Q, target=Q).level, GOOD)
 
+    def test_jam_with_soft_legs(self):
+        far = list(Q)
+        far[JOINTS.index("lb_shin")] -= 0.3
+        self.assertEqual(self.go(tel("lb_shin", load_pct=-35), q=Q, target=far).level, GOOD)
+        self.b.soft(40)                                 # 40 % is all the servo can show now
+        self.assertEqual(self.go(tel("lb_shin", load_pct=-35), q=Q, target=far).level, REST)
+        self.b.clear_jam()                              # keeps the limit
+        self.assertEqual(self.go(tel("lb_shin", load_pct=-35), q=Q, target=far).level, REST)
+        self.b.clear_jam()
+        self.b.soft(100)
+        self.assertEqual(self.go(tel("lb_shin", load_pct=-35), q=Q, target=far).level, GOOD)
+
     def test_no_jam_when_moving_close_or_not_pushing(self):
         k = JOINTS.index("lb_shin")
         far = list(Q)

@@ -8,6 +8,9 @@ Serves a one-page phone controller on the local network and keeps the latest com
                         answers {"ok","stop","cut"}: what is latched here, so the page can stop resending
   GET  /state?k=<token> robot state for the page (supervisor state, reason, command in use, and "body" once
                         set_body() was called: body_state.BodyState.snapshot(), what the 12 servos report)
+  GET  /replay?k=<token> page that draws the last 30 s before a stop, GET /replay.json its numbers (set_replay())
+  POST /do?k=<token>    {"do": "check" | "soft" | "firm"}: asks the loop for the check before walking or for soft legs. Only
+                        served when the loop offers them (set_tools()); the loop collects them with take() and may refuse
 The walking loop reads CommandSource.latest() -> (cmd, received_time, stop) and passes it to
 supervisor.Supervisor.step(), which clamps, rate limits, stands on a stale link and latches STOP.
 A random token in the URL keeps other devices on the network out (not encryption: LAN only).
@@ -27,6 +30,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 PAGE = Path(__file__).with_name("index.html")
+REPLAY_PAGE = Path(__file__).with_name("replay.html")
+REQUESTS = ("check", "soft", "firm")
 MAX_ABS = {"vx": 1.0, "vy": 1.0, "wz": 2.0}   # sanity bound only; supervisor applies the real limits
 
 
@@ -38,6 +43,8 @@ class CommandSource:
         self.cut = False                         # second STOP press: torque off now (supervisor phone_cut)
         self.wait_neutral = False                # after clear_stop: hold zero until the joystick is released
         self.state = {"state": "STAND", "reason": "", "cmd": [0, 0, 0]}
+        self.tools = self.replay = None          # tools: dict(check=SelfCheck.snapshot(), soft=bool, side=can it step sideways) or None = not offered
+        self.asked = []
         self.body = self.view = None             # view: "live" or "demo" = body screen only, nothing can be driven
 
     def update(self, msg):
@@ -73,6 +80,28 @@ class CommandSource:
         with self._lock:
             self.stop = self.cut = False
             self.cmd, self.wait_neutral = (0.0, 0.0, 0.0), True
+
+    def ask(self, what):
+        with self._lock:
+            if self.tools is None or what not in REQUESTS:
+                return False
+            if what not in self.asked:
+                self.asked.append(what)
+            return True
+
+    def take(self):
+        """What the person asked for on the phone since the last call, in order."""
+        with self._lock:
+            asked, self.asked = self.asked, []
+            return asked
+
+    def set_tools(self, tools):
+        with self._lock:
+            self.tools = tools
+
+    def set_replay(self, replay):
+        with self._lock:
+            self.replay = replay
 
     def set_state(self, state, reason, cmd):
         with self._lock:
@@ -114,18 +143,29 @@ def make_handler(src: CommandSource, token: str):
                 return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
             if path == "/state":
                 with src._lock:
-                    body = json.dumps(dict(src.state, body=src.body, view=src.view)).encode()
+                    body = json.dumps(dict(src.state, body=src.body, view=src.view, tools=src.tools, replay=src.replay is not None)).encode()
                 return self._send(200, body, "application/json")
+            if path == "/replay":
+                return self._send(200, REPLAY_PAGE.read_bytes(), "text/html; charset=utf-8")
+            if path == "/replay.json":
+                with src._lock:
+                    replay = src.replay
+                return self._send(200, json.dumps(replay).encode(), "application/json")
             self.send_error(404)
 
         def do_POST(self):
-            if urlparse(self.path).path != "/cmd":
+            path = urlparse(self.path).path
+            if path not in ("/cmd", "/do"):
                 return self.send_error(404)
             if not self._ok():
                 return None
             try:
                 n = min(int(self.headers.get("Content-Length", 0)), 1024)
-                src.update(json.loads(self.rfile.read(n) or b"{}"))
+                msg = json.loads(self.rfile.read(n) or b"{}")
+                if path == "/do":
+                    ok = isinstance(msg, dict) and src.ask(msg.get("do"))
+                    return self._answer(200 if ok else 400, ok)
+                src.update(msg)
             except (ValueError, TypeError, json.JSONDecodeError):
                 return self._answer(400, False)
             return self._answer(200, True)

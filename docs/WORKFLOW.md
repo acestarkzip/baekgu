@@ -64,3 +64,14 @@ ls -l ~/nvidia_dli/IsaacLab/isaaclab.sh
 - 동일 경로/환경을 강제하지 않는다. Mac은 CPU-only unit test, Ubuntu는 GPU integration. firmware build, hardware dry-run, powered test를 별개로 기록.
 - 데이터와 checkpoint는 Git에 대량 커밋하지 않고 local/승인된 artifact store에 저장, manifest에는 sha256, 환경, seed, config, license, run ID 및 상대 경로. 생성 USD도 기존 ignore 유지.
 - 각 작업 기록은 [VERIFICATION](VERIFICATION.md)에 연결. 원본 결과, 환경 smoke, BAEKGU simulation, hardware를 구분. 승인 전 실물 명령 실행 금지.
+
+## 실물로 옮기는 순서 / From simulation to the robot
+
+2026-12-24에 처음으로 sim-to-sim을 했다: Isaac Lab에서 학습한 정책 #6을 MuJoCo에서 시험. 같은 서보 가정에서 전진 속도는 0.22와 0.23 m/s, 넘어짐은 384번 중 12번과 96번 중 7번. 수치와 재현 방법은 `dev/mujoco/README.md` ([PR 129](https://github.com/acestarkzip/baekgu/pull/129)).
+
+- **두 시뮬레이터로 알 수 있는 것**: 정책이 한 물리 엔진의 특성에만 맞춰졌는지.
+- **알 수 없는 것**: 두 곳에 똑같이 넣은 틀린 값. 결과가 서로 비슷하면 오히려 맞아 보인다. 서보 강성과 관성의 짝이 실제와 다른 것은 두 시뮬레이터를 비교해서가 아니라 **실제 C018 무부하 기록과 비교해서** 찾았다.
+
+순서: (1) 실제 서보 측정, 다음은 무게를 달아 강성과 감쇠 확인 (NOT_RUN) → (2) 측정값과 그 주변 범위로 Isaac Lab에서 학습 → (3) MuJoCo에서 다시 시험, 넘어지면 실물로 가지 않음 → (4) 실물은 다리 하나, 매단 로봇, 바닥 순서로, 매번 승인 후. 실물 보행 전까지는 sim2real "준비"라고 쓴다.
+
+*English: policy #6 was trained in Isaac Lab and tested in MuJoCo (sim-to-sim, 2026-12-24) with similar results. Two simulators show whether a policy depends on one physics engine; they cannot show a wrong value that both share. The wrong stiffness and inertia pair was found with real servo logs. Order: measure the servo, train, test in the second simulator, then hardware in small approved steps.*
