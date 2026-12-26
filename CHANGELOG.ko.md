@@ -36,11 +36,12 @@
 
 - **버스 전체 시험, 보드당 6개 (실물, 무부하, 새 `bus_bench.py`)**: 6개 sync write + sync read 약 2.1 ms (앞 보드 500번 중 1번 35 ms, 응답 누락 3) → 50 Hz 제어에 여유 충분. 6개 동시 트롯 두 보드 모두 완주, 정지 없음, 전류 합 최대 0.57 A. 최저 전압(10.6 / 11.7 V)은 한 서보의 한 번 읽기이고 같은 순간 나머지 5개는 12.0\~12.1 V → 읽기 튐. 실물 서보 루프는 전압 한 번 읽기로 멈추면 안 됨. 근거: [servo-arrival](experiments/servo-arrival/README.md).
 
-- **서보 시작 점검, 네박자 걸음 실행기, 감시기 보강 (오프라인 시험과 CPU 시뮬레이션만, 실물 NOT_RUN)**: 하나의 서보만 공장 가속으로 느려도 시뮬레이션에서 20번 중 5번 넘어짐 → `baekgu_bus.py prepare`가 41·48·85를 다시 읽고 하나라도 다르면 출발 금지, `sts_char.py`도 41이 안 바뀌면 시작 거부. 정책 없이 걷는 [crawl_gait.py](robot/deploy/crawl_gait.py) 추가: 시연 순서, 무작위 조이스틱, 휴대폰 끊김, 토크 상한 40\~50 %에서 140 / 140 넘어지지 않음. 휴대폰이 10초 끊기면 앉기 (이전에는 시간 제한 없이 서 있음). `sts_char.py`에 부하 80 % 1.5초 정지와 설정 기록(`.json`). 근거: [low-speed-gait](experiments/low-speed-gait/README.md), [deploy](robot/deploy/README.md), [sts_bus](robot/sts_bus/README.md).
+- **서보 시작 점검(오프라인 시험·실물 첫 실행, 토크 OFF·움직임 없음), 네박자 걸음 실행기·감시기 보강 (보행 실물 NOT_RUN)**: 하나의 서보만 공장 가속으로 느려도 시뮬레이션에서 20번 중 5번 넘어짐 → `baekgu_bus.py prepare`가 41·48·85를 다시 읽고 하나라도 다르면 출발 금지, `sts_char.py`도 41이 안 바뀌면 시작 거부. 정책 없이 걷는 [crawl_gait.py](robot/deploy/crawl_gait.py) 추가: 시연 순서, 무작위 조이스틱, 휴대폰 끊김, 토크 상한 40\~50 %에서 140 / 140 넘어지지 않음. 휴대폰이 10초 끊기면 앉기 (이전에는 시간 제한 없이 서 있음). `sts_char.py`에 부하 80 % 1.5초 정지와 설정 기록(`.json`). 근거: [low-speed-gait](experiments/low-speed-gait/README.md), [deploy](robot/deploy/README.md), [sts_bus](robot/sts_bus/README.md).
 - **정책 #6 재평가 준비 (Isaac NOT_RUN)**: 무릎 가속 제한을 링크 건너 서보 쪽에 두는 옵션 (`--link_profile`, `--delay_max`). 기준 트롯의 무릎 들기가 트롯에서 실측한 가속 40에서 100 → 81 %, 30.5에서 100 → 58 %로 줄어 지금 평가가 실물보다 유리할 수 있음. 기본값은 꺼짐. 근거: [gait-c018](experiments/gait-c018/README.md).
 - **문서와 자동 시험**: README 병목, 대표 수치 표(#6 값으로), 작업 큐, #6 재현 순서, 다리는 D2 재설계라는 점을 실제 상태에 맞춤. PR마다 오프라인 시험을 돌리는 GitHub Actions 추가. 관문 상태 변경 없음.
 
 - **보험용 서보 특성 세트 (실물, 무부하)**: 50 Hz 목표 파일 `dev/tests/servo-arrival/sysid/`. 0.5 s 트롯 12개: 무릎 들기 97 % (늦음 106\~108 ms), 허벅지 92 % (60 ms), 가속 38\~40 rad/s², 지연 35 ms, 서보 간 차이 없음. 사인 (ID 2, 11): 2 Hz까지 진폭비 0.93 이상, 3 Hz 0.53 (±15°), 8 Hz 0.16 (±5°). 작은 계단은 2\~4 step 못 미쳐 멈춤 (데드밴드). 시뮬 평가 조건(30 rad/s², 20\~40 ms)은 보수적. 근거: [servo-arrival](experiments/servo-arrival/README.md).
+- **시작 점검 첫 실물 실행 (2026-12-23 21:29 KST, 토크 OFF, 움직임 없음)**: 전원 재시작 뒤 12개 모두 41 = 0, 85 = 254, 48 = 1000이라 출발 점검이 출발을 막음. `prepare` 뒤에는 12개 모두 41 = 254라 점검이 출발 가능으로 판정. 85 = 254는 전원을 꺼도 유지되고 41은 초기화됨. 당시 쓰기 횟수는 NOT_CAPTURED; 도구가 이제 `쓰기 N회`를 출력·저장. [절차와 실물 기록](robot/sts_bus/README.md).
 
 - **무부하 최종 점검, 12개 × 따라가기 5번 (실물)**: 60/60 일관 (늦음 72\~74 ms, 가속 43\~52 rad/s², 지연 40\~45 ms), 11번도 5번 모두 46, 온도 31\~35 °C (상승 0\~1 °C), 안전 정지 0. 무부하로는 이상 없음. 부하·발열 시험은 NOT_RUN (반품 기한 약 2027-01-21 전). 근거: [servo-arrival](experiments/servo-arrival/README.md).
 

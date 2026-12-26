@@ -2,6 +2,7 @@
 import builtins
 import glob
 import json
+import os
 import sys
 import tempfile
 import types
@@ -75,6 +76,8 @@ assert log["before"]["5"]["accel"] == 0 and log["after"]["5"]["accel"] == 254 an
 reset()
 LOSE[8] = 2                                    # lost twice: rewritten
 assert run() is None and REG[8][41] == 254
+log = json.load(open(max(glob.glob(OUT + "/*_prepare.json"), key=os.path.getmtime)))
+assert log["after"]["8"]["writes"] == 3 and log["after"]["7"]["writes"] == 1, log["after"]
 reset()
 LOSE[8] = 99                                   # never takes: refused, and only that servo is named
 msg = run()
