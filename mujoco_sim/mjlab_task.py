@@ -6,17 +6,19 @@
     python3 mjlab_task.py play  Baekgu-Velocity-Trot --checkpoint-file <model_*.pt>
     python3 mjlab_task.py check [task]         # half a minute per task on a CPU: builds it, measures the delay, stands, learns two steps
 
-Five tasks with the same robot and rewards, all without the teacher and student of policy #6. The policy
+Six tasks with the same robot and rewards, all without the teacher and student of policy #6. The policy
 sees only what the robot can measure (IMU, joint angles and speeds, its last action, the command):
     Baekgu-Velocity-Flat   finds its own gait.
     Baekgu-Velocity-Trot   adds the trot reference and clock of policy #6; the policy corrects it by at most 0.25 rad.
     Baekgu-Velocity-C018   Trot with the joint range of the printed leg v0.3, and every robot gets another servo out of
                            those that fit the measured logs (policy_walk.py: J_RANGE, KP_PER_J, DAMPING_RATIO).
     Baekgu-Velocity-C018-Accel   the same plus the measured limit of 40 rad/s^2 on how fast the servo's goal speeds up.
-    Baekgu-Velocity-C018-Free    Flat (its own gait) with the leg and servos of -C018.
+    Baekgu-Velocity-C018-Free    Flat (its own gait) with the leg and servos of -C018. Do not train: without the limit
+                           the stiff servos throw over even a policy that walks in the evaluation (README section 5, run 7).
+    Baekgu-Velocity-C018-Free-Accel   the same plus the limit of -C018-Accel.
 mjlab_export.py turns the .onnx of any into the folder that policy_walk.py and robot/deploy read.
 In the training: C018 torque limit, target delay 40-60 ms, rotor inertia, gains, floor friction and zero error at random.
-Not in the training: knee linkage, torque-speed curve, acceleration limit (except -Accel). Judge a result with those before any hardware.
+Not in the training: knee linkage, torque-speed curve, acceleration limit (except in the two -Accel tasks). Judge a result with those before any hardware.
 Masses are the placeholders of baekgu.xml (2.3 kg in total).
 """
 import math
@@ -46,7 +48,8 @@ from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.spec_config import CollisionCfg
 from policy_walk import REFERENCE, leg_limits, servo_pair
 
-FREE, TROT, C018, C018_ACCEL, C018_FREE = TASKS = [f"Baekgu-Velocity-{x}" for x in ("Flat", "Trot", "C018", "C018-Accel", "C018-Free")]
+FREE, TROT, C018, C018_ACCEL, C018_FREE, C018_FREE_ACCEL = TASKS = [f"Baekgu-Velocity-{x}" for x in (
+    "Flat", "Trot", "C018", "C018-Accel", "C018-Free", "C018-Free-Accel")]
 JOINTS = [f"{leg}_{part}" for leg in ("lf", "rf", "lb", "rb") for part in ("shoulder", "thigh", "shin")]
 REF = REFERENCE["trot"]                            # the same trot as policy #6: 0.5 s, knee lift 0.4 rad
 XML = Path(__file__).resolve().parent / "baekgu/baekgu.xml"
@@ -101,19 +104,23 @@ def speed_up_limited(sp, v, goal, accel, dt, vmax=5.0):
     return torch.where(land, goal, nxt), torch.where(land, 0.0, new)
 
 
-class TrotAction(JointPositionAction):
-    """target = pose + 0.25 * clamp(raw, +-1) + trot reference. The same sums as StudentPolicy.targets in robot/deploy."""
+class ServoAction(JointPositionAction):
+    """Joint targets; with cfg.accel the servo's own goal runs to them no faster than the measured limit."""
 
     def __init__(self, cfg, env):
         super().__init__(cfg, env)
-        self.thigh, self.shin = ([self.target_names.index(f"{leg}_{part}") for leg in REF["legs"]] for part in ("thigh", "shin"))
-        self.half = torch.tensor([0.0, 0.0, 0.5, 0.5], device=self.device)
         self.sp, self.speed = self._offset.clone(), torch.zeros_like(self._offset)
         self.new = torch.ones(self.num_envs, dtype=torch.bool, device=self.device)
 
     def reset(self, env_ids=None):
         super().reset(env_ids)
         self.new[slice(None) if env_ids is None else env_ids] = True
+
+    def process_actions(self, actions):
+        if self.new.any():                                  # after a reset the servo starts where the joint is
+            self.sp[self.new] = self._entity.data.joint_pos[:, self._target_ids][self.new]
+            self.speed[self.new], self.new[:] = 0.0, False
+        super().process_actions(actions)
 
     def apply_actions(self):
         """Every physics step. The limit sits at the joints; the real one is on the servo side of the knee linkage."""
@@ -123,10 +130,16 @@ class TrotAction(JointPositionAction):
         else:
             super().apply_actions()
 
+
+class TrotAction(ServoAction):
+    """target = pose + 0.25 * clamp(raw, +-1) + trot reference. The same sums as StudentPolicy.targets in robot/deploy."""
+
+    def __init__(self, cfg, env):
+        super().__init__(cfg, env)
+        self.thigh, self.shin = ([self.target_names.index(f"{leg}_{part}") for leg in REF["legs"]] for part in ("thigh", "shin"))
+        self.half = torch.tensor([0.0, 0.0, 0.5, 0.5], device=self.device)
+
     def process_actions(self, actions):
-        if self.new.any():                                  # after a reset the servo starts where the joint is
-            self.sp[self.new] = self._entity.data.joint_pos[:, self._target_ids][self.new]
-            self.speed[self.new], self.new[:] = 0.0, False
         super().process_actions(actions.clamp(-REFERENCE["raw_limit"], REFERENCE["raw_limit"]))
         cmd = self._env.command_manager.get_command("twist")
         moving = (cmd[:, :2].norm(dim=1) + cmd[:, 2].abs() > REF["stand_cmd"]).float().unsqueeze(1)
@@ -140,11 +153,12 @@ class TrotAction(JointPositionAction):
 
 
 @dataclass(kw_only=True)
-class TrotActionCfg(JointPositionActionCfg):
+class ServoActionCfg(JointPositionActionCfg):
     accel: float | None = None
+    trot: bool = False
 
     def build(self, env):
-        return TrotAction(self, env)
+        return (TrotAction if self.trot else ServoAction)(self, env)
 
 
 @requires_model_fields("dof_armature", "actuator_gainprm", "actuator_biasprm", recompute=dr.joint_armature.recompute)
@@ -170,8 +184,26 @@ def hold_pose(env, env_ids, asset_cfg):
     asset.set_joint_position_target(asset.data.joint_pos[ids].clone(), env_ids=ids)
 
 
+class track_mean_velocity:
+    """mjlab's tracking rewards for the speed averaged over about one step (0.25 s), without bobbing, roll and pitch.
+    Stiff servos shake the body, and judged at every instant a robot that stands still earns more than one that walks."""
+
+    def __init__(self, cfg, env):
+        self.mean = torch.zeros(env.num_envs, 3, device=env.device)
+
+    def reset(self, env_ids=None):
+        self.mean[slice(None) if env_ids is None else env_ids] = 0.0
+
+    def __call__(self, env, std, command_name, yaw):
+        data, cmd = env.scene["robot"].data, env.command_manager.get_command(command_name)
+        now = torch.cat([data.root_link_lin_vel_b[:, :2], data.root_link_ang_vel_b[:, 2:]], dim=1)
+        self.mean += (now - self.mean) * env.step_dt / 0.25
+        error = (cmd - self.mean)[:, 2:] if yaw else (cmd - self.mean)[:, :2]
+        return torch.exp(-error.square().sum(dim=1) / std**2)
+
+
 def env_cfg(play=False, task=FREE):
-    trot, c018 = task in (TROT, C018, C018_ACCEL), task in (C018, C018_ACCEL, C018_FREE)
+    trot, c018 = task in (TROT, C018, C018_ACCEL), "C018" in task
     leg = "v03" if c018 else "old"
     c = make_velocity_env_cfg()
     c.scene.num_envs = 4096
@@ -196,13 +228,11 @@ def env_cfg(play=False, task=FREE):
         c.observations[group].terms.pop("height_scan")
     c.observations["actor"].terms.pop("base_lin_vel")                                        # the robot cannot measure it
 
-    c.actions["joint_pos"].scale = 0.25
     limits = dict(zip(JOINTS, map(tuple, leg_limits(leg)[0].tolist())))
-    if c018:
-        c.actions["joint_pos"].clip = limits                                                # the robot clips there too
+    c.actions["joint_pos"] = ServoActionCfg(
+        entity_name="robot", actuator_names=(".*",), scale=REFERENCE["action_scale"], trot=trot,
+        clip=limits if trot or c018 else None, accel=40.0 if task.endswith("-Accel") else None)      # the robot clips there too
     if trot:
-        c.actions["joint_pos"] = TrotActionCfg(entity_name="robot", actuator_names=(".*",), scale=REFERENCE["action_scale"], clip=limits,
-                                               accel=40.0 if task == C018_ACCEL else None)
         for group in ("actor", "critic"):
             c.observations[group].terms["gait_phase"] = ObservationTermCfg(func=gait_phase)
     twist = c.commands["twist"]
@@ -214,6 +244,10 @@ def env_cfg(play=False, task=FREE):
     # rewards: the go1 set of mjlab, scaled to a robot that is 25 cm high and walks 0.3 m/s
     r = c.rewards
     r["track_linear_velocity"].params["std"], r["track_angular_velocity"].params["std"] = 0.12, 0.35
+    if task == C018_FREE_ACCEL:
+        for name, yaw in (("track_linear_velocity", False), ("track_angular_velocity", True)):
+            r[name].func = track_mean_velocity
+            r[name].params["yaw"] = yaw
     r["upright"].params["asset_cfg"].body_names = r["body_ang_vel"].params["asset_cfg"].body_names = ("base_link",)
     r["pose"].params.update(running_threshold=9.0, std_standing={".*": 0.05}, std_walking={
         ".*_shoulder": 0.12, ".*_thigh": 0.25, ".*_shin": 0.35}, std_running={".*": 0.35})
