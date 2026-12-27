@@ -21,6 +21,10 @@ Notes
   Several CSVs (comma-separated) are evaluated on the same rollout, after a joint-side row.
   Shoulders unchanged. Grid sign/zero conventions must
   match the URDF (state which CSV was used next to the result).
+- --policy FOLDER runs an exported policy (robot/deploy/export_policy.py or mujoco_sim/mjlab_export.py) instead of a
+  checkpoint, in the environment of --student: the way to try a policy trained in mjlab (MuJoCo) on PhysX.
+- --servo_pairs gives every env another rotor inertia, kp and kv out of those that reproduce the measured no-load logs
+  (mujoco_sim/policy_walk.py servo_pair, as in policy_walk.py --pairs). Instead of --armature.
 """
 
 import argparse
@@ -34,7 +38,10 @@ from rsl_rl.runners import OnPolicyRunner
 from isaaclab.app import AppLauncher
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--checkpoint", required=True)
+parser.add_argument("--checkpoint", default=None)
+parser.add_argument("--policy", default=None, help="exported policy folder (policy.json, policy.npz) instead of --checkpoint")
+parser.add_argument("--servo_pairs", action="store_true",
+                    help="every env another servo (inertia, kp, kv) that fits the measured no-load logs; instead of --armature")
 parser.add_argument("--num_envs", type=int, default=64)
 parser.add_argument("--seconds", type=float, default=10.0, help="per command case")
 parser.add_argument("--stall", type=float, default=2.94, help="N·m")
@@ -64,6 +71,10 @@ parser.add_argument("--extra_mass", type=float, default=None,
                     help="kg added to the base, fixed for every env (URDF total 2.15 kg); default keeps training randomisation")
 AppLauncher.add_app_launcher_args(parser)
 args = parser.parse_args()
+if (args.checkpoint is None) == (args.policy is None):
+    parser.error("give either --checkpoint or --policy")
+if args.servo_pairs and args.armature is not None:
+    parser.error("--servo_pairs sets the inertia itself: leave --armature out")
 app = AppLauncher(args).app
 
 import gymnasium as gym  # noqa: E402
@@ -75,6 +86,7 @@ import isaac_lab  # noqa: F401,E402  (registers tasks)
 from isaac_lab.flat_env_cfg import YertleFlatEnvCfg_PLAY  # noqa: E402
 from isaac_lab.rsl_rl_ppo_cfg import YertleFlatPPORunnerCfg  # noqa: E402
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 CASES = [  # name, vx, vy, yaw rate
     ("stop", 0.0, 0.0, 0.0),
     ("forward", 0.3, 0.0, 0.0),
@@ -164,8 +176,22 @@ def apply_shoulder_mass(robot):
     print(f"shoulder_mass: moved {moved*1000:.0f} g from base_link (now {float(masses[0, base_i]):.3f} kg)")
 
 
+def apply_servo_pairs(robot):
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "mujoco_sim"))
+    from policy_walk import servo_pair
+    u = torch.rand(2, robot.num_instances, 1, generator=torch.Generator().manual_seed(0))
+    J, kp, kv = (x.expand(-1, robot.num_joints).clone().to(robot.device) for x in servo_pair(u[0], u[1]))
+    robot.write_joint_armature_to_sim(J)
+    robot.write_joint_stiffness_to_sim(kp)
+    robot.write_joint_damping_to_sim(kv)
+    for act in robot.actuators.values():                    # the torque estimate of the implicit actuator uses its own copy
+        act.armature[:], act.stiffness[:], act.damping[:] = (x[:, act.joint_indices] for x in (J, kp, kv))
+    print(f"servo pairs: inertia {J.min():.4f}..{J.max():.4f} kg*m^2, kp {kp.min():.0f}..{kp.max():.0f}, kv {kv.min():.2f}..{kv.max():.2f}")
+
+
 def main():
-    if args.student:
+    exported = None
+    if args.student or args.policy:
         from isaac_lab.distill_env_cfg import YertleFlatDistillEnvCfg
         env_cfg = YertleFlatDistillEnvCfg()
     else:
@@ -190,6 +216,13 @@ def main():
         for k in ("delay_steps", "strength_range", "offset_range"):
             if hasattr(env_cfg.actions.joint_pos, k):
                 setattr(env_cfg.actions.joint_pos, k, 0)
+    if args.policy:
+        import json
+        from isaac_lab import gait_prior
+        sys.path.insert(0, HERE)
+        from exported_policy import BatchPolicy, set_action
+        with open(os.path.join(args.policy, "policy.json")) as f:
+            set_action(json.load(f), env_cfg.actions.joint_pos, gait_prior)
     cmd = env_cfg.commands.base_velocity
     cmd.heading_command = False
     cmd.rel_standing_envs = 0.0
@@ -202,28 +235,48 @@ def main():
         if getattr(env_cfg.events, "randomize_armature", None) is not None:
             env_cfg.events.randomize_armature = None  # fixed value, not the training randomization (#8)
             print("armature randomization event off")
+    if args.servo_pairs and getattr(env_cfg.events, "randomize_armature", None) is not None:
+        env_cfg.events.randomize_armature = None
+        print("armature randomization event off")
     if args.extra_mass is not None:
         env_cfg.events.add_base_mass.params["mass_distribution_params"] = (args.extra_mass, args.extra_mass)
         env_cfg.events.add_base_mass.params["operation"] = "add"
     env_cfg.episode_length_s = max(env_cfg.episode_length_s, args.seconds + 5.0)
 
-    task = "Isaac-Velocity-Flat-Yertle-Distill-v0" if args.student else "Isaac-Velocity-Flat-Yertle-Play-v0"
+    task = "Isaac-Velocity-Flat-Yertle-Distill-v0" if args.student or args.policy else "Isaac-Velocity-Flat-Yertle-Play-v0"
     env = gym.make(task, cfg=env_cfg)
     if args.shoulder_mass:
         apply_shoulder_mass(env.unwrapped.scene["robot"])
+    if args.servo_pairs:
+        apply_servo_pairs(env.unwrapped.scene["robot"])
     env = RslRlVecEnvWrapper(env)
-    if args.student:
+    runner = None
+    if args.policy:
+        exported = BatchPolicy(args.policy, args.num_envs, env.unwrapped.device)
+    elif args.student:
         from rsl_rl.runners import DistillationRunner
         from isaac_lab.rsl_rl_distill_cfg import YertleFlatDistillationRunnerCfg
         runner = DistillationRunner(env, YertleFlatDistillationRunnerCfg().to_dict(), log_dir=None,
                                     device=env.unwrapped.device)
     else:
         runner = OnPolicyRunner(env, YertleFlatPPORunnerCfg().to_dict(), log_dir=None, device=env.unwrapped.device)
-    runner.load(args.checkpoint)
-    policy = runner.get_inference_policy(device=env.unwrapped.device)
-
     base = env.unwrapped
     robot = base.scene["robot"]
+    if exported is None:
+        runner.load(args.checkpoint)
+        policy = runner.get_inference_policy(device=base.device)
+    else:
+        act_names = list(base.action_manager.get_term("joint_pos")._joint_names)
+        seen = [robot.data.joint_names.index(j) for j in exported.meta["obs_joint_names"]]
+        sent = [exported.meta["action_joint_names"].index(j) for j in act_names]
+
+        def policy(_obs):
+            d = robot.data
+            raw = exported.act(d.root_ang_vel_b, d.projected_gravity_b, base.command_manager.get_command("base_velocity"),
+                               d.joint_pos[:, seen], d.joint_vel[:, seen], base.episode_length_buf * base.step_dt, noise=True)
+            return raw[:, sent]
+        print(f"exported policy: {args.policy}, {exported.norm[0].numel() if exported.norm else '?'} inputs, "
+              f"trot reference {'on' if exported.meta['trot']['shin_lift'] else 'off'}")
     models = [("joint", None)]
     for path in (args.linkage.split(",") if args.linkage else []):
         models.append((os.path.splitext(os.path.basename(path))[0], load_linkage(path, base.device)))
@@ -264,6 +317,8 @@ def main():
                 term.vel_command_b[:] = target
                 obs, _, dones, extras = env.step(policy(obs))
                 obs = obs[0] if isinstance(obs, tuple) else obs
+                if exported is not None:
+                    exported.reset(dones.bool())
                 if k < settle:
                     continue
                 timeouts = extras.get("time_outs", torch.zeros_like(dones))
