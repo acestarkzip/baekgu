@@ -4,35 +4,73 @@
 
 ## MacBook (개인 장비)
 
-2026-12-21 터미널에서 직접 확인한 값이다. 저장소 가상환경과 기본 터미널 Python을 구분해서 기록한다.
+2026-12-27 KST에 사용자가 MacBook 터미널에서 직접 수집한 결과를 반영했다. 2026-12-21 기록보다 GPU 코어, SSD, 배터리, 커널, 빌드 도구 및 가상환경 설치 패키지를 상세히 확인했다. 아래 수치는 해당 날짜의 스냅샷이며, 새로운 장비에서 동일한 성능이나 호환성을 보장하지 않는다.
+
+### 하드웨어 및 운영체제 / Hardware and OS
 
 | 항목 | 기록된 값 | 확인 상태 |
 |---|---|---|
-| 기기 | MacBook Pro, 모델 식별자 Mac14,9 (2023년 구매) | 시스템 정보 및 사용자 제공 |
-| 칩 / CPU | Apple M2 Pro, 10코어 (성능 코어 6개 + 효율 코어 4개) | `system_profiler` |
-| 메모리 | 통합 메모리 32 GB | `system_profiler` |
+| 기기 | MacBook Pro, 모델 식별자 Mac14,9 (2023년 구매) | `system_profiler`, 기존 구매 기록 |
+| 칩 / CPU | Apple M2 Pro, 10코어 (성능 코어 6개 + 효율 코어 4개) | `system_profiler`, `sysctl` 물리/논리 CPU 각 10 |
+| GPU | Apple M2 Pro 내장 GPU, 16코어 | `system_profiler SPDisplaysDataType` |
+| Metal | Metal 4 지원으로 표시 | `system_profiler SPDisplaysDataType` |
+| 디스플레이 | 내장 Liquid Retina XDR | `system_profiler SPDisplaysDataType` |
+| 메모리 | 통합 메모리 32 GB (32 GiB, 34,359,738,368 bytes) | `system_profiler`, `sysctl hw.memsize` |
 | 운영체제 / 아키텍처 | macOS 26.7.3, 빌드 25G342 / arm64 | `sw_vers`, `uname -m` |
-| Metal | Metal 4 지원으로 표시 | `system_profiler` |
-| 저장 공간 | Data 볼륨 460 GiB, 사용 176 GiB, 가용 263 GiB (41%) | `df -h "$HOME"`; 볼륨 스냅샷 |
-| PATH 기본 Python | 3.9.6; 진단 당시 가상환경 비활성 | Apple Command Line Tools Python |
-| BAEKGU 가상환경 Python | `.venv/bin/python`, Python 3.11.18 | 저장소에서 직접 확인 |
-| Homebrew | Homebrew 7.0.21; `python@3.11` 3.11.18 | `brew --version`, `brew list --versions` |
+| 커널 | Darwin 25.6.0 | `uname -r` |
+| 내부 SSD | APPLE SSD AP0512Z, 500.28 GB (500,277,792,768 bytes), TRIM 지원 | `system_profiler SPNVMeDataType` |
+| 저장 공간 | Data 볼륨 460 GiB, 사용 177 GiB, 가용 261 GiB (41%) | `df -h "$HOME"`; 볼륨 스냅샷, 물리 SSD 용량과 구분 |
+| 배터리 상태 | 205 사이클, 상태 Normal, 최대 용량 94% | `system_profiler SPPowerDataType`; 2026-12-27 스냅샷 |
+
+### 개발 도구 / Development tools
+
+| 항목 | 기록된 값 | 확인 상태 |
+|---|---|---|
+| 셸 | zsh (`/bin/zsh`) | `$SHELL` |
+| PATH 기본 Python / pip | Python 3.9.6 / pip 21.2.4; 가상환경 비활성 상태 | Apple Command Line Tools Python |
+| BAEKGU 가상환경 | `.venv/bin/python`, Python 3.11.18 (arm64), pip 26.3.1 | 저장소에서 직접 확인 |
+| Homebrew | 7.0.21; `python@3.11` 3.11.18 | `brew --version`, `brew list --versions` |
 | Git | 2.50.1 (Apple Git-155) | `git --version` |
 | GitHub CLI | gh 2.107.0 | `gh --version` |
-| VS Code | 1.151.0 | `code --version` |
-| C/C++ 컴파일러 | Apple clang 21.0.0 (clang-2100.1.1.101) | `clang --version` |
-| CMake | PATH에서 찾지 못함 | `cmake` 명령 조회 |
+| VS Code | 1.151.0 (arm64) | `code --version` |
+| C/C++ 컴파일러 | Apple clang 21.0.0 (clang-2100.1.1.101), target arm64-apple-darwin25.6.0 | `clang --version` |
+| Xcode Command Line Tools | `/Library/Developer/CommandLineTools` | `xcode-select -p` |
+| Make | GNU Make 3.81 | `make --version` |
+| CMake, uv, conda, Docker | 당시 PATH에서 명령 확인되지 않음 | `command -v`; 다른 설치 경로까지 확인한 것은 아님 |
 | Node.js / npm | 22.23.5 / 10.9.9 | 버전 명령 |
 | ROS 2 | `ros2`를 PATH에서 찾지 못함; `ROS_DISTRO` 미설정 | 명령 조회 |
-| FreeCAD | 26.3.0 | 앱 메타데이터 |
+| FreeCAD | 26.3.0 (Homebrew cask 26.3) | 앱 메타데이터, Homebrew |
+| Android Studio / Flutter | 2026.2.2.11,rabbit2-patch3 / 3.50.1 | Homebrew cask 스냅샷; 실행 및 호환성 미검증 |
+
+Homebrew에서 확인된 개발 및 라이브러리 관련 formula 버전 (선별 기록; 전역 환경 전체를 재설치하는 명령이나 프로젝트 의존성 목록이 아님):
+
+- `python@3.11 3.11.18`, `node@22 22.23.5_2`, `gh 2.107.0`
+- `brotli 1.2.1`, `c-ares 1.34.9`, `ca-certificates 2026-12-03`, `icu4c@78 78.3_1`, `libnghttp2 1.71.0`, `libnghttp3 1.19.0`, `libuv 1.53.0`, `lz4 1.11.1`, `mpdecimal 4.0.1`, `openssl@3 3.5.10`, `readline 8.3.6`, `simdjson 5.3.0`, `sqlite 3.54.1`, `uvwasi 0.0.23`, `xz 5.8.5`, `zstd 1.6.0`
+
+### BAEKGU 가상환경 패키지 / Python package snapshot
 
 프로젝트 작업에서는 저장소의 `.venv/bin/python`을 사용한다. 가상환경을 활성화하지 않은 터미널에서 `python3 --version`을 실행하면 PATH의 Python 3.9.6이 표시될 수 있다.
+
+2026-12-27 `.venv/bin/python -m pip list --format=freeze` 결과는 아래 4개뿐이다.
+
+```text
+packaging==26.4
+pip==26.3.1
+setuptools==84.2.1
+wheel==0.48.0
+```
+
+별도 패키지 조회에서 다음 20개는 이 가상환경에 **NOT_INSTALLED**였다: `mujoco`, `mjlab`, `pybullet`, `numpy`, `scipy`, `torch`, `torchvision`, `gymnasium`, `stable-baselines3`, `rsl-rl-lib`, `onnx`, `onnxruntime`, `opencv-python`, `pyserial`, `warp-lang`, `usd-core`, `lerobot`, `matplotlib`, `tensorboard`, `pytest`.
+
+PyTorch는 이 환경에 설치되지 않아 MPS/CUDA 검사는 **NOT_RUN**이다. Metal 4 표시는 PyTorch MPS 실행 검증이 아니다. 다른 Python/Conda 환경은 검사하지 않았으므로 Mac 전체에 해당 라이브러리가 없다고 단정하지 않는다. 이 스냅샷은 현재 설치 상태이지, 시뮬레이션 실행이 검증된 의존성 lockfile이 아니다. 작업별 설치는 [MuJoCo 안내](../mujoco_sim/README.md), [Isaac Lab 안내](../isaac_lab/README.md), [STS 버스 안내](../robot/sts_bus/README.md)를 따른다. 기존 환경을 확인 없이 변경하지 않는다.
+
+측정 당시 로컬 체크아웃은 `main`, HEAD `96f1299` (2026-12-23, 사용자 제공 출력)이며 미커밋 변경 항목 1개가 있었다. 현재 원격 main과 동일하다는 뜻은 아니다. 로컬 변경을 보존하고 동기화 전 상태를 확인한다.
 
 ## 저장소 경로 기록
 
 | 장비 | 현재 기록된 백구 저장소 경로 | 참고 |
 |---|---|---|
-| MacBook | `~/baekgu` | 사용자가 2026-12-21 확인 |
+| MacBook | `~/baekgu` | 사용자가 2026-12-27 재확인 |
 | Ubuntu 노트북 | `~/baekgu-repo` | 2026-12-21 현재 터미널에서 확인 |
 
 현재 기준 경로는 MacBook의 `~/baekgu`와 Ubuntu 노트북의 `~/baekgu-repo`로 구분한다. 이전 문서에 기록된 MacBook의 `~/projects/baekgu`는 현재 터미널에서 확인되지 않은 과거 경로다. 두 컴퓨터에서 같은 저장소를 사용하되 로컬 경로와 운영체제별 환경은 각각 유지한다.
@@ -88,21 +126,34 @@ Mac:
 cd ~/baekgu
 sw_vers
 uname -m
-system_profiler SPHardwareDataType | awk -F': ' '/Model Name:|Model Identifier:|Chip:|Total Number of Cores:|Memory:/ {print $1 ": " $2}'
+uname -r
+LC_ALL=C system_profiler SPHardwareDataType | grep -E 'Model Name:|Model Identifier:|Chip:|Total Number of Cores:|Memory:'
+LC_ALL=C system_profiler SPDisplaysDataType | grep -E 'Chipset Model:|Total Number of Cores:|Metal Support:|Display Type:'
+sysctl hw.physicalcpu hw.logicalcpu hw.memsize
+LC_ALL=C system_profiler SPNVMeDataType | grep -E 'Capacity:|Model:|TRIM Support:'
 df -h "$HOME"
+LC_ALL=C system_profiler SPPowerDataType | grep -E 'Cycle Count:|Condition:|Maximum Capacity:'
 python3 --version
 .venv/bin/python --version
+.venv/bin/python -m pip list --format=freeze --disable-pip-version-check
 git --version
 gh --version
 brew --version | head -n 1
 brew list --versions python@3.11
 code --version
 clang --version | head -n 1
+xcode-select -p
+make --version | head -n 1
 command -v cmake || echo "cmake not found in PATH"
 node --version
 npm --version
 command -v ros2 || echo "ros2 not found in PATH"
+git branch --show-current
+git rev-parse HEAD
+git status --porcelain | wc -l
 ```
+
+전체 Homebrew 패키지가 필요하면 로컬에서 `brew list --versions`와 `brew list --cask --versions`로 확인한다. 공개 전 프로젝트에 필요한 항목만 선별하고 사용자명, 호스트명, 절대 홈 경로, 주문용 제품 번호, 원격 접속 정보, 장치 식별 정보 및 원본 로그는 제외한다.
 
 Ubuntu:
 ```bash
@@ -134,4 +185,4 @@ git -C ~/nvidia_dli/IsaacLab rev-parse --short HEAD
 
 대여 장비이므로 의미 있는 학습 결과(`isaac_lab/runs/`, Git 제외)는 반납 전에 백업한다. 방법: [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 
-이 기록은 계정 암호나 장치 일련번호를 포함하지 않는다. Ubuntu 장비는 대여 장비이며, 반납 후에는 프로젝트 개발 호스트로 간주하지 않는다.
+이 기록은 계정 암호, 장치 일련번호, 호스트명, OS 계정명, 개인 절대 경로, 원격 접속 설정 및 인증 정보를 포함하지 않는다. Ubuntu 장비는 대여 장비이며, 반납 후에는 프로젝트 개발 호스트로 간주하지 않는다.
