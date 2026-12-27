@@ -15,7 +15,7 @@ sees only what the robot can measure (IMU, joint angles and speeds, its last act
     Baekgu-Velocity-C018-Accel   the same plus the measured limit of 40 rad/s^2 on how fast the servo's goal speeds up.
     Baekgu-Velocity-C018-Free    Flat (its own gait) with the leg and servos of -C018. Do not train: without the limit
                            the stiff servos throw over even a policy that walks in the evaluation (README section 5, run 7).
-    Baekgu-Velocity-C018-Free-Accel   the same plus the limit of -C018-Accel.
+    Baekgu-Velocity-C018-Free-Accel   the same plus the limit of -C018-Accel, and a cost for legs spread to their stops.
 mjlab_export.py turns the .onnx of any into the folder that policy_walk.py and robot/deploy read.
 In the training: C018 torque limit, target delay 40-60 ms, rotor inertia, gains, floor friction and zero error at random.
 Not in the training: knee linkage, torque-speed curve, acceleration limit (except in the two -Accel tasks). Judge a result with those before any hardware.
@@ -202,6 +202,12 @@ class track_mean_velocity:
         return torch.exp(-error.square().sum(dim=1) / std**2)
 
 
+def hip_spread(env, asset_cfg):
+    """Squared angle of the four hips. The pose reward fades to nothing far from the pose, so runs 8 and 9 kept the legs spread
+    to the hard stops for free; this keeps pulling."""
+    return env.scene["robot"].data.joint_pos[:, asset_cfg.joint_ids].square().sum(dim=1)
+
+
 def env_cfg(play=False, task=FREE):
     trot, c018 = task in (TROT, C018, C018_ACCEL), "C018" in task
     leg = "v03" if c018 else "old"
@@ -248,6 +254,10 @@ def env_cfg(play=False, task=FREE):
         for name, yaw in (("track_linear_velocity", False), ("track_angular_velocity", True)):
             r[name].func = track_mean_velocity
             r[name].params["yaw"] = yaw
+        c.scene.entities["robot"].articulation.soft_joint_pos_limit_factor = 0.9             # keep off the hard stops of the leg
+        r["dof_pos_limits"].weight = -10.0
+        r["hip_spread"] = RewardTermCfg(func=hip_spread, weight=-5.0, params=dict(
+            asset_cfg=SceneEntityCfg("robot", joint_names=(".*_shoulder",))))
     r["upright"].params["asset_cfg"].body_names = r["body_ang_vel"].params["asset_cfg"].body_names = ("base_link",)
     r["pose"].params.update(running_threshold=9.0, std_standing={".*": 0.05}, std_walking={
         ".*_shoulder": 0.12, ".*_thigh": 0.25, ".*_shin": 0.35}, std_running={".*": 0.35})
