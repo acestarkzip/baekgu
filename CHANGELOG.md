@@ -4,6 +4,10 @@
 
 Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
 
+## 2026-12-27 daily summary
+
+- **Policy #6 still walks within the joint range of the new front leg v0.3 (simulation, hardware NOT_RUN)**: 4 / 3 falls in 96 runs each (old range 7 / 3), same speeds. The right side and the rear legs are assumed to have the same range. With the servo values that fit the measured no-load logs it falls 149 / 148 times in 192 runs → two mjlab tasks that learn on these servos are ready; their training is NOT_RUN. Evidence: [mujoco](mujoco_sim/README.md#5-새-다리-범위와-실측-서보-2026-12-27).
+
 ## 2026-12-24 daily summary
 
 Overnight simulation on the Ubuntu laptop (finished 23:04 KST 12-23, backup made); morning re-evaluation. First features that use what the smart servos report.
