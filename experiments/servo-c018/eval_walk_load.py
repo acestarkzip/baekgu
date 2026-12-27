@@ -43,6 +43,7 @@ parser.add_argument("--policy", default=None, help="exported policy folder (poli
 parser.add_argument("--servo_pairs", action="store_true",
                     help="every env another servo (inertia, kp, kv) that fits the measured no-load logs; instead of --armature")
 parser.add_argument("--num_envs", type=int, default=64)
+parser.add_argument("--seed", type=int, default=None, help="other random draws (start pose, servo strength, delay, noise): repeat a run to see how much falls vary")
 parser.add_argument("--seconds", type=float, default=10.0, help="per command case")
 parser.add_argument("--stall", type=float, default=2.94, help="N·m")
 parser.add_argument("--rated", type=float, default=0.98, help="N·m, 0 = unknown")
@@ -179,7 +180,7 @@ def apply_shoulder_mass(robot):
 def apply_servo_pairs(robot):
     sys.path.insert(0, os.path.join(HERE, "..", "..", "mujoco_sim"))
     from policy_walk import servo_pair
-    u = torch.rand(2, robot.num_instances, 1, generator=torch.Generator().manual_seed(0))
+    u = torch.rand(2, robot.num_instances, 1, generator=torch.Generator().manual_seed(args.seed or 0))
     J, kp, kv = (x.expand(-1, robot.num_joints).clone().to(robot.device) for x in servo_pair(u[0], u[1]))
     robot.write_joint_armature_to_sim(J)
     robot.write_joint_stiffness_to_sim(kp)
@@ -197,6 +198,8 @@ def main():
     else:
         env_cfg = YertleFlatEnvCfg_PLAY()
     env_cfg.scene.num_envs = args.num_envs
+    if args.seed is not None:
+        env_cfg.seed = args.seed
     if args.accel is not None and hasattr(env_cfg.actions.joint_pos, "accel_limit"):
         env_cfg.actions.joint_pos.accel_limit = args.accel      # 0 = off (policies trained before the servo profile)
     if args.delay_min is not None and hasattr(env_cfg.actions.joint_pos, "delay_min_steps"):
@@ -304,6 +307,7 @@ def main():
             obs = obs[0] if isinstance(obs, tuple) else obs
             target = torch.tensor([vx, vy, wz], device=base.device)
             falls = 0
+            fell = torch.zeros(args.num_envs, dtype=torch.bool, device=base.device)
             n = 0
             vx_meas, heights = [], []
             vy_sum = wz_sum = 0.0
@@ -322,7 +326,9 @@ def main():
                 if k < settle:
                     continue
                 timeouts = extras.get("time_outs", torch.zeros_like(dones))
-                falls += int((dones.bool() & ~timeouts.bool()).sum())
+                down = dones.bool() & ~timeouts.bool()
+                falls += int(down.sum())
+                fell |= down
                 n += 1
                 vx_meas.append(float(robot.data.root_lin_vel_b[:, 0].mean()))
                 heights.append(float(robot.data.root_pos_w[:, 2].mean()))
@@ -357,7 +363,7 @@ def main():
                     a["j_vpeak"] = torch.maximum(a["j_vpeak"], vel.max(dim=0).values)
                     a["j_tabs"] += tau.mean(dim=0)
             pose = (pose_sum / n * 180 / math.pi).tolist()
-            track.append((name, vy, vy_sum / n, wz, wz_sum / n, falls, pose, rng))
+            track.append((name, vy, vy_sum / n, wz, wz_sum / n, falls, pose, rng, int(fell.sum())))
             for m, _ in models:
                 a = acc[m]
                 rms = (a["tau_sq"] / n).sqrt()
@@ -387,10 +393,10 @@ def main():
                             current_group_mean_A=round(float(a["j_tabs"][idx].sum()) / n / args.stall * args.stall_current, 2),
                             worst_joint=names[idx[int(r.argmax())]]))
     print(f"\n# {args.label}: tracking and posture (mean over {args.num_envs} envs; angles in deg, design stance thigh +20.1 / knee -29.8)")
-    print("case      falls  vy_cmd vy_meas  yaw_cmd yaw_meas  thigh_F thigh_R  knee_F  knee_R  thigh_range_rad  knee_range_rad")
-    for name, vy, vym, wz, wzm, falls, (tf, tb, kf, kb), r in track:
+    print("case      falls  vy_cmd vy_meas  yaw_cmd yaw_meas  thigh_F thigh_R  knee_F  knee_R  thigh_range_rad  knee_range_rad  robots_fell")
+    for name, vy, vym, wz, wzm, falls, (tf, tb, kf, kb), r, robots in track:
         print(f"{name:9s} {falls:5d}  {vy:+.2f}   {vym:+.2f}    {wz:+.2f}    {wzm:+.2f}    {tf:+6.1f}  {tb:+6.1f}  {kf:+6.1f}  {kb:+6.1f}"
-              f"  {r[0]:+.2f}..{r[1]:+.2f}     {r[2]:+.2f}..{r[3]:+.2f}", flush=True)
+              f"  {r[0]:+.2f}..{r[1]:+.2f}     {r[2]:+.2f}..{r[3]:+.2f}  {robots:4d}", flush=True)
     print("range = 관절 각도 범위(rad, 모든 다리; 매 스텝 env 1~99% 구간의 최솟값/최댓값). CAD 간섭 검사 범위에 쓴다.")
     print("\nfalls = 넘어진 횟수 합계(넘어지면 다시 시작하므로 env 수보다 클 수 있음). RMS/rated 100% 이상 = 연속 보행 시 과열 위험. "
           "vel@lim% = 관절 속도가 무부하 속도의 95% 이상인 비율(높으면 속도 부족). I = 서보 12개 합계 추정 전류(A). "
