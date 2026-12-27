@@ -40,6 +40,10 @@ from isaaclab.app import AppLauncher
 parser = argparse.ArgumentParser()
 parser.add_argument("--checkpoint", default=None)
 parser.add_argument("--policy", default=None, help="exported policy folder (policy.json, policy.npz) instead of --checkpoint")
+parser.add_argument("--compare", default=None, help="with --checkpoint: exported folder of the same policy; prints where the two differ")
+parser.add_argument("--fresh_command", action="store_true",
+                    help="with --checkpoint: read the observation again once the test command is set. Without it a restarted robot "
+                         "sees one step of a random command (an exported policy never does)")
 parser.add_argument("--servo_pairs", action="store_true",
                     help="every env another servo (inertia, kp, kv) that fits the measured no-load logs; instead of --armature")
 parser.add_argument("--num_envs", type=int, default=64)
@@ -76,6 +80,8 @@ if (args.checkpoint is None) == (args.policy is None):
     parser.error("give either --checkpoint or --policy")
 if args.servo_pairs and args.armature is not None:
     parser.error("--servo_pairs sets the inertia itself: leave --armature out")
+if args.policy and (args.compare or args.fresh_command):
+    parser.error("--compare and --fresh_command need --checkpoint")
 app = AppLauncher(args).app
 
 import gymnasium as gym  # noqa: E402
@@ -190,6 +196,54 @@ def apply_servo_pairs(robot):
     print(f"servo pairs: inertia {J.min():.4f}..{J.max():.4f} kg*m^2, kp {kp.min():.0f}..{kp.max():.0f}, kv {kv.min():.2f}..{kv.max():.2f}")
 
 
+def compare_with_export(folder, policy, base, target_now):
+    """Wrap a checkpoint policy: every step, set its action and observation against the exported copy of the same policy."""
+    import json
+    from isaac_lab import gait_prior
+    sys.path.insert(0, HERE)
+    from exported_policy import NOISE, BatchPolicy
+    ex = BatchPolicy(folder, args.num_envs, base.device)
+    m, robot, term = ex.meta, base.scene["robot"], base.action_manager.get_term("joint_pos")
+    seen = [robot.data.joint_names.index(j) for j in m["obs_joint_names"]]
+    offset = term._offset[0].tolist() if torch.is_tensor(term._offset) else term._offset
+    here = dict(action_joint_names=list(term._joint_names), default_joint_pos=offset, action_scale=term.cfg.scale, raw_limit=term.cfg.raw_limit,
+                period=term.cfg.period, thigh_swing=gait_prior.THIGH_SWING, shin_lift=gait_prior.SHIN_LIFT,
+                obs_default_joint_pos=robot.data.default_joint_pos[0].tolist(), clip=term._clip[0].tolist() if term.cfg.clip else None)
+    there = {k: m["trot"].get(k, m.get(k)) for k in here}
+    for k in here:
+        a, b = here[k], there[k]
+        same = a == b if k == "action_joint_names" or a is None or b is None else \
+            torch.allclose(torch.as_tensor(a, dtype=torch.float32), torch.as_tensor(b, dtype=torch.float32), atol=1e-5)
+        print(f"compare setting {k}: " + ("same" if same else f"DIFFERENT, here {json.dumps(a)}, export {json.dumps(b)}"))
+    names, dims = [o["name"] for o in m["obs_terms"]], [o["dim"] for o in m["obs_terms"]]
+    worst = {("first", n): 0.0 for n in names} | {("later", n): 0.0 for n in names}
+    net = [0.0]
+
+    def wrapped(obs):
+        raw = policy(obs)
+        x, d = obs["student"], robot.data
+        net[0] = max(net[0], float((ex.net(x) - raw).abs().max()))
+        fresh = base.episode_length_buf == 0
+        ex.last[fresh] = 0.0
+        clean = ex.observe(d.root_ang_vel_b, d.projected_gravity_b, target_now["cmd"].expand(args.num_envs, 3), d.joint_pos[:, seen],
+                           d.joint_vel[:, seen], base.episode_length_buf * base.step_dt)
+        ex.last = raw.clone()
+        first = fresh if target_now["cmd"] is target_now.get("seen") else torch.ones_like(fresh)
+        target_now["seen"] = target_now["cmd"]
+        for n, e in zip(names, (x - clean).abs().split(dims, dim=1)):
+            for part, rows in (("first", first), ("later", ~first)):
+                if rows.any():
+                    worst[part, n] = max(worst[part, n], float(e[rows].max()))
+        return raw
+
+    def report():
+        print(f"compare network: largest action difference on the same input {net[0]:.1e}")
+        for n in names:
+            print(f"compare input {n}: largest difference {worst['first', n]:.3f} on the first step after a restart or new command, "
+                  f"{worst['later', n]:.3f} later (sensor noise allows {NOISE.get(n, 0.0)})")
+    return wrapped, report
+
+
 def main():
     exported = None
     if args.student or args.policy:
@@ -265,9 +319,12 @@ def main():
         runner = OnPolicyRunner(env, YertleFlatPPORunnerCfg().to_dict(), log_dir=None, device=env.unwrapped.device)
     base = env.unwrapped
     robot = base.scene["robot"]
+    compare, target_now = None, {}
     if exported is None:
         runner.load(args.checkpoint)
         policy = runner.get_inference_policy(device=base.device)
+        if args.compare:
+            policy, compare = compare_with_export(args.compare, policy, base, target_now)
     else:
         act_names = list(base.action_manager.get_term("joint_pos")._joint_names)
         seen = [robot.data.joint_names.index(j) for j in exported.meta["obs_joint_names"]]
@@ -306,7 +363,8 @@ def main():
             obs = env.get_observations()
             obs = obs[0] if isinstance(obs, tuple) else obs
             target = torch.tensor([vx, vy, wz], device=base.device)
-            falls = 0
+            target_now["cmd"] = target
+            falls = early = 0
             fell = torch.zeros(args.num_envs, dtype=torch.bool, device=base.device)
             n = 0
             vx_meas, heights = [], []
@@ -319,6 +377,10 @@ def main():
                            j_vlim=z(), j_vsq=z(), j_vpeak=z(), j_tabs=z()) for m, _ in models}
             for k in range(settle + steps):
                 term.vel_command_b[:] = target
+                if args.fresh_command:
+                    obs = env.get_observations()
+                    obs = obs[0] if isinstance(obs, tuple) else obs
+                age = base.episode_length_buf.clone()
                 obs, _, dones, extras = env.step(policy(obs))
                 obs = obs[0] if isinstance(obs, tuple) else obs
                 if exported is not None:
@@ -328,6 +390,7 @@ def main():
                 timeouts = extras.get("time_outs", torch.zeros_like(dones))
                 down = dones.bool() & ~timeouts.bool()
                 falls += int(down.sum())
+                early += int((down & (age * base.step_dt < 2.0)).sum())
                 fell |= down
                 n += 1
                 vx_meas.append(float(robot.data.root_lin_vel_b[:, 0].mean()))
@@ -363,7 +426,7 @@ def main():
                     a["j_vpeak"] = torch.maximum(a["j_vpeak"], vel.max(dim=0).values)
                     a["j_tabs"] += tau.mean(dim=0)
             pose = (pose_sum / n * 180 / math.pi).tolist()
-            track.append((name, vy, vy_sum / n, wz, wz_sum / n, falls, pose, rng, int(fell.sum())))
+            track.append((name, vy, vy_sum / n, wz, wz_sum / n, falls, pose, rng, int(fell.sum()), early))
             for m, _ in models:
                 a = acc[m]
                 rms = (a["tau_sq"] / n).sqrt()
@@ -393,10 +456,12 @@ def main():
                             current_group_mean_A=round(float(a["j_tabs"][idx].sum()) / n / args.stall * args.stall_current, 2),
                             worst_joint=names[idx[int(r.argmax())]]))
     print(f"\n# {args.label}: tracking and posture (mean over {args.num_envs} envs; angles in deg, design stance thigh +20.1 / knee -29.8)")
-    print("case      falls  vy_cmd vy_meas  yaw_cmd yaw_meas  thigh_F thigh_R  knee_F  knee_R  thigh_range_rad  knee_range_rad  robots_fell")
-    for name, vy, vym, wz, wzm, falls, (tf, tb, kf, kb), r, robots in track:
+    print("case      falls  vy_cmd vy_meas  yaw_cmd yaw_meas  thigh_F thigh_R  knee_F  knee_R  thigh_range_rad  knee_range_rad  robots_fell  falls_within_2s_of_start")
+    for name, vy, vym, wz, wzm, falls, (tf, tb, kf, kb), r, robots, early in track:
         print(f"{name:9s} {falls:5d}  {vy:+.2f}   {vym:+.2f}    {wz:+.2f}    {wzm:+.2f}    {tf:+6.1f}  {tb:+6.1f}  {kf:+6.1f}  {kb:+6.1f}"
-              f"  {r[0]:+.2f}..{r[1]:+.2f}     {r[2]:+.2f}..{r[3]:+.2f}  {robots:4d}", flush=True)
+              f"  {r[0]:+.2f}..{r[1]:+.2f}     {r[2]:+.2f}..{r[3]:+.2f}  {robots:4d}  {early:4d}", flush=True)
+    if compare:
+        compare()
     print("range = 관절 각도 범위(rad, 모든 다리; 매 스텝 env 1~99% 구간의 최솟값/최댓값). CAD 간섭 검사 범위에 쓴다.")
     print("\nfalls = 넘어진 횟수 합계(넘어지면 다시 시작하므로 env 수보다 클 수 있음). RMS/rated 100% 이상 = 연속 보행 시 과열 위험. "
           "vel@lim% = 관절 속도가 무부하 속도의 95% 이상인 비율(높으면 속도 부족). I = 서보 12개 합계 추정 전류(A). "

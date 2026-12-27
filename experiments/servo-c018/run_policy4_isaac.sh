@@ -2,6 +2,7 @@
 # mjlab policy 4 and policy #6 in Isaac Lab, same conditions. Evaluation only: trains nothing, changes nothing in the clone.
 # Run on the Ubuntu laptop from the clone that trained #6 (it has the patched isaac_lab/):  bash <this file>
 # SEEDS="1 2 3" bash <this file> repeats every run with other random draws (falls vary a lot between draws).
+# RUNS="6_checkpoint 4_pairs" runs only these. 6_checkpoint also prints where checkpoint and export differ.
 # Needs $LAB (Isaac Lab folder). Policies are private and found on the laptop. About 1-2 min per run.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="${OUT:-$HOME/BAEKGU/logs/isaac_policy4_$(date +%Y-%m-%d_%H%M)}"
@@ -15,16 +16,18 @@ P6="${P6:-$(find "$HOME" -maxdepth 6 -name policy.json -not -path '*/.*' -exec g
 mkdir -p "$OUT"
 run() {
   name=$1; shift
+  [ -z "$RUNS" ] || [[ " $RUNS " == *" ${name%%_seed*} "* ]] || return 0
   echo "== $name"
   "$LAB/isaaclab.sh" -p "$HERE/eval_walk_load.py" --headless --label "$name" --linkage isaac_lab/linkage_D2.csv --extra_mass 0.15 \
     --accel 40 --link_profile --delay_min 2 --delay_max 3 "$@" > "$OUT/$name.log" 2>&1
-  grep -E "^(exported policy|servo pairs|servo profile|armature override|linkage_D2 |(stop|forward|backward|left|right|turn) )|Error" "$OUT/$name.log" \
+  grep -E "^(compare|exported policy|servo pairs|servo profile|armature override|linkage_D2 |(stop|forward|backward|left|right|turn) )|Error" "$OUT/$name.log" \
     || { echo "no result, last lines:"; tail -5 "$OUT/$name.log"; }
 }
 for seed in ${SEEDS:-none}; do
   S=(); T=""
   [ "$seed" = none ] || { S=(--seed "$seed"); T="_seed$seed"; }
-  run "6_checkpoint$T" --student --checkpoint "$C6" --armature 0.018 "${S[@]}"
+  run "6_checkpoint$T" --student --checkpoint "$C6" --armature 0.018 ${P6:+--compare "$P6"} "${S[@]}"
+  run "6_fresh$T" --student --checkpoint "$C6" --armature 0.018 --fresh_command "${S[@]}"
   if [ -n "$P6" ]; then    # must agree with the checkpoint runs
     run "6_exported$T" --policy "$P6" --armature 0.018 "${S[@]}"
     run "6_exported_pairs$T" --policy "$P6" --servo_pairs "${S[@]}"    # same route as 4_pairs

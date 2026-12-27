@@ -30,18 +30,23 @@ class BatchPolicy:
 
     def act(self, ang_vel, gravity, cmd, q, qd, t, noise=False):
         """q, qd in obs_joint_names order, t = seconds since each robot started. Returns raw actions, action_joint_names order."""
+        self.last = self.net(self.observe(ang_vel, gravity, cmd, q, qd, t, noise))
+        return self.last
+
+    def observe(self, ang_vel, gravity, cmd, q, qd, t, noise=False):
         p = 2 * math.pi * ((t / self.meta["trot"]["period"]) % 1.0)
         parts = dict(base_ang_vel=ang_vel, projected_gravity=gravity, velocity_commands=cmd, joint_pos=q - self.q0, joint_vel=qd,
                      actions=self.last, gait_phase=torch.stack([torch.sin(p), torch.cos(p)], dim=1))
-        x = torch.cat([parts[o["name"]] + (NOISE.get(o["name"], 0.0) * (2 * torch.rand_like(parts[o["name"]]) - 1) if noise else 0.0)
-                       for o in self.meta["obs_terms"]], dim=1)
+        return torch.cat([parts[o["name"]] + (NOISE.get(o["name"], 0.0) * (2 * torch.rand_like(parts[o["name"]]) - 1) if noise else 0.0)
+                          for o in self.meta["obs_terms"]], dim=1)
+
+    def net(self, x):
         if self.norm is not None:
             x = (x - self.norm[0]) / (self.norm[1] + 1e-8)
         for i, (W, b) in enumerate(self.layers):
             x = x @ W.T + b
             if i < len(self.layers) - 1:
                 x = torch.nn.functional.elu(x)
-        self.last = x
         return x
 
 
