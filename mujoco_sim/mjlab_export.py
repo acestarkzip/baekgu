@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Turn a policy trained with mjlab_task.py into the export folder that policy_walk.py and robot/deploy read.
 
-    python3 mjlab_export.py <policy.onnx> <new folder>        # needs onnx, which mjlab installs
+    python3 mjlab_export.py <policy.onnx> <new folder> [v03]        # needs onnx, which mjlab installs
 
+v03 = trained with the joint range of the printed leg (the -C018 tasks).
 Every training run writes the .onnx next to its checkpoints. The folder is private, like any trained policy. A policy of
 Baekgu-Velocity-Flat has no trot reference: both trot amplitudes are 0 and the policy makes the whole gait.
 """
@@ -15,14 +16,14 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "robot/deploy"))
 from policy_runtime import StudentPolicy  # noqa: E402
-from policy_walk import LIMITS, REFERENCE  # noqa: E402
+from policy_walk import JOINTS, REFERENCE, leg_limits  # noqa: E402
 
 TERMS = dict(base_ang_vel=("base_ang_vel", 3), projected_gravity=("projected_gravity", 3), joint_pos=("joint_pos", 12),
              joint_vel=("joint_vel", 12), actions=("actions", 12), command=("velocity_commands", 3),
              gait_phase=("gait_phase", 2))
 
 
-def export(onnx_file, folder):
+def export(onnx_file, folder, leg="old"):
     import onnx
     from onnx.numpy_helper import to_array
     from onnx.reference import ReferenceEvaluator
@@ -34,7 +35,8 @@ def export(onnx_file, folder):
     if set(names) - set(TERMS) or set(map(float, meta["observation_terms_scale"].split(","))) != {1.0}:
         raise SystemExit(f"unexpected observations: {names}, scales {meta['observation_terms_scale']}")
     joints, stand = meta["joint_names"].split(","), [float(x) for x in meta["default_joint_pos"].split(",")]
-    trot = dict(raw_limit=REFERENCE["raw_limit"], clip=[LIMITS[j] for j in joints], trot=REFERENCE["trot"])
+    limits = dict(zip(JOINTS, leg_limits(leg)[0].tolist()))
+    trot = dict(raw_limit=REFERENCE["raw_limit"], clip=[limits[j] for j in joints], trot=REFERENCE["trot"])
     free = dict(raw_limit=1e9, clip=None, trot={**REFERENCE["trot"], "thigh_swing": 0.0, "shin_lift": 0.0})
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=False)
@@ -54,6 +56,6 @@ def export(onnx_file, folder):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     export(*sys.argv[1:])

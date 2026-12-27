@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
 """BAEKGU in mjlab (Isaac Lab's manager style on MuJoCo Warp): learn to walk on flat ground, straight in MuJoCo.
 
-    uv pip install mjlab                       # 1.6.0 used here; its own environment, not Isaac Lab's
+    pip install mjlab==1.6.2                    # tested with this version; its own environment, not Isaac Lab's
     python3 mjlab_task.py train Baekgu-Velocity-Trot          # NVIDIA GPU, 4096 robots
     python3 mjlab_task.py play  Baekgu-Velocity-Trot --checkpoint-file <model_*.pt>
-    python3 mjlab_task.py check                # two minutes on a CPU: builds both tasks, stands, learns two steps
+    python3 mjlab_task.py check [task]         # half a minute per task on a CPU: builds it, measures the delay, stands, learns two steps
 
-Two tasks with the same robot, rewards and randomization, both without the teacher and student of policy #6. The policy
+Four tasks with the same robot and rewards, all without the teacher and student of policy #6. The policy
 sees only what the robot can measure (IMU, joint angles and speeds, its last action, the command):
-    Baekgu-Velocity-Flat   finds its own gait. First training: stays up, but shuffles at half the speed (README).
+    Baekgu-Velocity-Flat   finds its own gait.
     Baekgu-Velocity-Trot   adds the trot reference and clock of policy #6; the policy corrects it by at most 0.25 rad.
-mjlab_export.py turns the .onnx of either into the folder that policy_walk.py and robot/deploy read.
+    Baekgu-Velocity-C018   Trot with the joint range of the printed leg v0.3, and every robot gets another servo out of
+                           those that fit the measured logs (policy_walk.py: J_RANGE, KP_PER_J, DAMPING_RATIO).
+    Baekgu-Velocity-C018-Accel   the same plus the measured limit of 40 rad/s^2 on how fast the servo's goal speeds up.
+mjlab_export.py turns the .onnx of any into the folder that policy_walk.py and robot/deploy read.
 In the training: C018 torque limit, target delay 40-60 ms, rotor inertia, gains, floor friction and zero error at random.
-Not in the training: knee linkage, torque-speed curve, acceleration limit. Judge a result with those before any hardware.
+Not in the training: knee linkage, torque-speed curve, acceleration limit (except -Accel). Judge a result with those before any hardware.
 Masses are the placeholders of baekgu.xml (2.3 kg in total).
 """
 import math
 import sys
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import mujoco
@@ -26,7 +30,7 @@ from mjlab.actuator import BuiltinPositionActuatorCfg
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.envs.mdp import dr
 from mjlab.envs.mdp.actions import JointPositionAction, JointPositionActionCfg
-from mjlab.managers.event_manager import EventTermCfg
+from mjlab.managers.event_manager import EventTermCfg, requires_model_fields
 from mjlab.managers.observation_manager import ObservationTermCfg
 from mjlab.managers.reward_manager import RewardTermCfg
 from mjlab.managers.scene_entity_config import SceneEntityCfg
@@ -39,9 +43,10 @@ from mjlab.tasks.velocity import mdp
 from mjlab.tasks.velocity.rl import VelocityOnPolicyRunner
 from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.spec_config import CollisionCfg
-from policy_walk import LIMITS, REFERENCE
+from policy_walk import REFERENCE, leg_limits, servo_pair
 
-FREE, TROT = "Baekgu-Velocity-Flat", "Baekgu-Velocity-Trot"
+FREE, TROT, C018, C018_ACCEL = TASKS = [f"Baekgu-Velocity-{x}" for x in ("Flat", "Trot", "C018", "C018-Accel")]
+JOINTS = [f"{leg}_{part}" for leg in ("lf", "rf", "lb", "rb") for part in ("shoulder", "thigh", "shin")]
 REF = REFERENCE["trot"]                            # the same trot as policy #6: 0.5 s, knee lift 0.4 rad
 XML = Path(__file__).resolve().parent / "baekgu/baekgu.xml"
 LEGS = ("lf", "rf", "lb", "rb")
@@ -49,11 +54,14 @@ FEET = tuple(f"{leg}_foot" for leg in LEGS)
 STEP = 0.0025                                      # physics step (s); 8 of them = the 50 Hz of the robot
 
 
-def robot_spec():
+def robot_spec(leg="old"):
     """baekgu.xml without what the training brings itself: actuators, sensors, keyframe, linkage tendons."""
     s = mujoco.MjSpec.from_file(str(XML))
     for thing in [*s.actuators, *s.keys, *s.sensors, *s.tendons]:
         s.delete(thing)
+    if leg != "old":
+        for name, stops in zip(JOINTS, leg_limits(leg)[1]):
+            s.joint(name).range = stops
     site, imu = mujoco.mjtObj.mjOBJ_SITE, "imu"
     s.add_sensor(name="imu_ang_vel", type=mujoco.mjtSensor.mjSENS_GYRO, objtype=site, objname=imu)
     s.add_sensor(name="imu_lin_vel", type=mujoco.mjtSensor.mjSENS_VELOCIMETER, objtype=site, objname=imu)
@@ -61,15 +69,16 @@ def robot_spec():
     return s
 
 
-def robot():
+def robot(leg="old"):
     return EntityCfg(
-        spec_fn=robot_spec,
+        spec_fn=partial(robot_spec, leg),
         init_state=EntityCfg.InitialStateCfg(pos=(0, 0, 0.257), joint_vel={".*": 0.0}, joint_pos={
             ".*_shoulder": 0.0, ".*_thigh": 0.35, ".*_shin": -0.52}),
         collisions=(CollisionCfg(geom_names_expr=(".*_foot", "base"), contype=0, conaffinity=1, condim=3, priority=1),),
         articulation=EntityArticulationInfoCfg(soft_joint_pos_limit_factor=1.0, actuators=(BuiltinPositionActuatorCfg(
             target_names_expr=(".*_shoulder", ".*_thigh", ".*_shin"), stiffness=25.0, damping=0.5, effort_limit=2.94,
-            armature=0.018, delay_min_lag=round(0.04 / STEP), delay_max_lag=round(0.06 / STEP), delay_hold_prob=1.0),)))
+            armature=0.018, delay_min_lag=round(0.04 / STEP), delay_max_lag=round(0.06 / STEP),
+            delay_update_period=10**9, delay_per_env_phase=False),)))              # one delay per robot and episode; hold_prob=1 means NO delay up to mjlab 1.6.2
 
 
 def phase(env):
@@ -81,6 +90,16 @@ def gait_phase(env):
     return torch.stack([torch.sin(p), torch.cos(p)], dim=-1)
 
 
+def speed_up_limited(sp, v, goal, accel, dt, vmax=5.0):
+    """low_speed_gait_check.profile in torch: where the servo's own goal is after dt, on its way to the target."""
+    e, dv = goal - sp, accel * dt
+    want = torch.sign(e) * (torch.sqrt((0.5 * dv) ** 2 + 2 * accel * e.abs()) - 0.5 * dv).clamp(max=vmax)
+    new = v + (want - v).clamp(-dv, dv)
+    nxt = sp + new * dt
+    land = ((goal - nxt) * e <= 0) & (v.abs() <= dv)
+    return torch.where(land, goal, nxt), torch.where(land, 0.0, new)
+
+
 class TrotAction(JointPositionAction):
     """target = pose + 0.25 * clamp(raw, +-1) + trot reference. The same sums as StudentPolicy.targets in robot/deploy."""
 
@@ -88,8 +107,25 @@ class TrotAction(JointPositionAction):
         super().__init__(cfg, env)
         self.thigh, self.shin = ([self.target_names.index(f"{leg}_{part}") for leg in REF["legs"]] for part in ("thigh", "shin"))
         self.half = torch.tensor([0.0, 0.0, 0.5, 0.5], device=self.device)
+        self.sp, self.speed = self._offset.clone(), torch.zeros_like(self._offset)
+        self.new = torch.ones(self.num_envs, dtype=torch.bool, device=self.device)
+
+    def reset(self, env_ids=None):
+        super().reset(env_ids)
+        self.new[slice(None) if env_ids is None else env_ids] = True
+
+    def apply_actions(self):
+        """Every physics step. The limit sits at the joints; the real one is on the servo side of the knee linkage."""
+        if self.cfg.accel is not None:
+            self.sp, self.speed = speed_up_limited(self.sp, self.speed, self._processed_actions, self.cfg.accel, STEP)
+            self._entity.set_joint_position_target(self.sp - self._entity.data.encoder_bias[:, self._target_ids], joint_ids=self._target_ids)
+        else:
+            super().apply_actions()
 
     def process_actions(self, actions):
+        if self.new.any():                                  # after a reset the servo starts where the joint is
+            self.sp[self.new] = self._entity.data.joint_pos[:, self._target_ids][self.new]
+            self.speed[self.new], self.new[:] = 0.0, False
         super().process_actions(actions.clamp(-REFERENCE["raw_limit"], REFERENCE["raw_limit"]))
         cmd = self._env.command_manager.get_command("twist")
         moving = (cmd[:, :2].norm(dim=1) + cmd[:, 2].abs() > REF["stand_cmd"]).float().unsqueeze(1)
@@ -104,14 +140,41 @@ class TrotAction(JointPositionAction):
 
 @dataclass(kw_only=True)
 class TrotActionCfg(JointPositionActionCfg):
+    accel: float | None = None
+
     def build(self, env):
         return TrotAction(self, env)
 
 
-def env_cfg(play=False, trot=False):
+@requires_model_fields("dof_armature", "actuator_gainprm", "actuator_biasprm", recompute=dr.joint_armature.recompute)
+def measured_servos(env, env_ids, asset_cfg):
+    """One servo type per robot, on the line of kp and J that the no-load logs allow, and +-10 % between its joints."""
+    asset, n = env.scene[asset_cfg.name], env.num_envs
+    ids = torch.arange(n, device=env.device) if env_ids is None else env_ids.long()
+    J, kp, kv = servo_pair(*torch.rand(2, len(ids), 1, device=env.device))
+    near = 0.9 + 0.2 * torch.rand(3, len(ids), 12, device=env.device)
+    ctrl, dof = asset.indexing.ctrl_ids.long(), asset.indexing.joint_v_adr.long()
+    model = env.sim.model
+    model.dof_armature[ids[:, None], dof] = J * near[0]
+    model.actuator_gainprm[ids[:, None], ctrl, 0] = kp * near[1]
+    model.actuator_biasprm[ids[:, None], ctrl, 1] = -kp * near[1]
+    model.actuator_biasprm[ids[:, None], ctrl, 2] = -kv * near[2]
+
+
+def hold_pose(env, env_ids, asset_cfg):
+    """After a reset the servos hold the pose they are in. mjlab up to 1.6.2 sends them to 0 until the first delayed target
+    arrives (40-60 ms), and a stiff servo then throws the robot over."""
+    asset = env.scene[asset_cfg.name]
+    ids = torch.arange(env.num_envs, device=env.device) if env_ids is None else env_ids
+    asset.set_joint_position_target(asset.data.joint_pos[ids].clone(), env_ids=ids)
+
+
+def env_cfg(play=False, task=FREE):
+    trot, c018 = task != FREE, task in (C018, C018_ACCEL)
+    leg = "v03" if c018 else "old"
     c = make_velocity_env_cfg()
     c.scene.num_envs = 4096
-    c.scene.entities = {"robot": robot()}
+    c.scene.entities = {"robot": robot(leg)}
     c.scene.terrain.terrain_type, c.scene.terrain.terrain_generator = "plane", None
     c.decimation, c.sim.mujoco.timestep = 8, STEP
     c.sim.mujoco.cone, c.sim.mujoco.impratio = "elliptic", 10
@@ -134,7 +197,8 @@ def env_cfg(play=False, trot=False):
 
     c.actions["joint_pos"].scale = 0.25
     if trot:
-        c.actions["joint_pos"] = TrotActionCfg(entity_name="robot", actuator_names=(".*",), scale=REFERENCE["action_scale"], clip=LIMITS)
+        c.actions["joint_pos"] = TrotActionCfg(entity_name="robot", actuator_names=(".*",), scale=REFERENCE["action_scale"], clip=dict(zip(JOINTS, map(tuple, leg_limits(leg)[0].tolist()))),
+                                               accel=40.0 if task == C018_ACCEL else None)
         for group in ("actor", "critic"):
             c.observations[group].terms["gait_phase"] = ObservationTermCfg(func=gait_phase)
     twist = c.commands["twist"]
@@ -167,6 +231,10 @@ def env_cfg(play=False, trot=False):
         asset_cfg=SceneEntityCfg("robot", joint_names=(".*",)), operation="abs", ranges=(0.005, 0.028)))
     e["gains"] = EventTermCfg(mode="startup", func=dr.pd_gains, params=dict(
         asset_cfg=SceneEntityCfg("robot"), operation="scale", kp_range=(0.8, 1.2), kd_range=(0.8, 1.2)))
+    e["hold_pose"] = EventTermCfg(mode="reset", func=hold_pose, params=dict(asset_cfg=SceneEntityCfg("robot")))
+    if c018:
+        e["rotor_inertia"] = EventTermCfg(mode="startup", func=measured_servos, params=dict(asset_cfg=SceneEntityCfg("robot")))
+        e.pop("gains")
     e["strength"] = EventTermCfg(mode="startup", func=dr.effort_limits, params=dict(
         asset_cfg=SceneEntityCfg("robot"), operation="scale", effort_limit_range=(0.8, 1.2)))
 
@@ -190,8 +258,18 @@ def rl_cfg(name):
         logger="tensorboard", upload_model=False)                                             # nothing leaves the computer
 
 
-for task in (FREE, TROT):
-    register_mjlab_task(task, env_cfg(trot=task == TROT), env_cfg(play=True, trot=task == TROT), rl_cfg(task), VelocityOnPolicyRunner)
+for task in TASKS:
+    register_mjlab_task(task, env_cfg(task=task), env_cfg(play=True, task=task), rl_cfg(task), VelocityOnPolicyRunner)
+
+
+def measured_delay(env):
+    """Send a target that counts physics steps and see how old the one is that reaches the servos: (least, most) seconds."""
+    robot, sent = env.scene["robot"], 60
+    for k in range(sent):                           # straight to the servos, so without the limit of -Accel
+        robot.set_joint_position_target(torch.full((env.num_envs, 12), k * 1e-3, device=env.device))
+        env.scene.write_data_to_sim()
+    age = (sent - 1 - robot.data.data.ctrl * 1e3) * STEP
+    return age.min().item(), age.max().item()
 
 
 def check(task):
@@ -201,10 +279,14 @@ def check(task):
 
     from mjlab.envs import ManagerBasedRlEnv
     from mjlab.rl import RslRlVecEnvWrapper
-    c = env_cfg(play=True, trot=task == TROT)
+    c = env_cfg(play=True, task=task)
     c.scene.num_envs = 8
     c.commands["twist"].rel_standing_envs = 1.0
     env = ManagerBasedRlEnv(cfg=c, device="cpu")
+    env.reset()
+    delay = measured_delay(env)
+    print(f"{task}: servo target delay {delay[0] * 1000:.0f}-{delay[1] * 1000:.0f} ms (wanted 40-60)")
+    assert 0.04 - 1e-6 <= delay[0] <= delay[1] <= 0.06 + 1e-6, "the servo delay is not simulated"
     env.reset()
     falls = 0
     for _ in range(150):                                                                      # 3 s
@@ -213,7 +295,7 @@ def check(task):
     height = env.scene["robot"].data.root_link_pos_w[:, 2]
     print(f"{task}: standing 3 s, 8 robots: falls {falls}, height {height.min():.3f}..{height.max():.3f} m")
     env.close()
-    c, a = env_cfg(trot=task == TROT), rl_cfg(task)
+    c, a = env_cfg(task=task), rl_cfg(task)
     c.scene.num_envs = 8
     with tempfile.TemporaryDirectory() as log:
         env = RslRlVecEnvWrapper(ManagerBasedRlEnv(cfg=c, device="cpu"))
@@ -227,7 +309,7 @@ def check(task):
 if __name__ == "__main__":
     mode = sys.argv.pop(1) if len(sys.argv) > 1 else ""
     if mode == "check":
-        for name in (FREE, TROT):
+        for name in [sys.argv[1]] if len(sys.argv) > 1 else TASKS:
             check(name)
     elif mode in ("train", "play"):
         from importlib import import_module
