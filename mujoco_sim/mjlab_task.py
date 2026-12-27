@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """BAEKGU in mjlab (Isaac Lab's manager style on MuJoCo Warp): learn to walk on flat ground, straight in MuJoCo.
 
-    uv pip install mjlab                       # 1.6.0 used here; its own environment, not Isaac Lab's
+    pip install mjlab==1.6.2                    # tested with this version; its own environment, not Isaac Lab's
     python3 mjlab_task.py train Baekgu-Velocity-Trot          # NVIDIA GPU, 4096 robots
     python3 mjlab_task.py play  Baekgu-Velocity-Trot --checkpoint-file <model_*.pt>
     python3 mjlab_task.py check [task]         # half a minute per task on a CPU: builds it, measures the delay, stands, learns two steps
@@ -30,7 +30,7 @@ from mjlab.actuator import BuiltinPositionActuatorCfg
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.envs.mdp import dr
 from mjlab.envs.mdp.actions import JointPositionAction, JointPositionActionCfg
-from mjlab.managers.event_manager import EventTermCfg, RecomputeLevel, requires_model_fields
+from mjlab.managers.event_manager import EventTermCfg, requires_model_fields
 from mjlab.managers.observation_manager import ObservationTermCfg
 from mjlab.managers.reward_manager import RewardTermCfg
 from mjlab.managers.scene_entity_config import SceneEntityCfg
@@ -146,7 +146,7 @@ class TrotActionCfg(JointPositionActionCfg):
         return TrotAction(self, env)
 
 
-@requires_model_fields("dof_armature", "actuator_gainprm", "actuator_biasprm", recompute=RecomputeLevel.set_const_0)
+@requires_model_fields("dof_armature", "actuator_gainprm", "actuator_biasprm", recompute=dr.joint_armature.recompute)
 def measured_servos(env, env_ids, asset_cfg):
     """One servo type per robot, on the line of kp and J that the no-load logs allow, and +-10 % between its joints."""
     asset, n = env.scene[asset_cfg.name], env.num_envs

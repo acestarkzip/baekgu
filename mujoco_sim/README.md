@@ -13,7 +13,7 @@
 | [policy_walk.py](policy_walk.py) | Isaac에서 학습한 정책을 MuJoCo에서 평가하거나 창과 휴대폰으로 조종 (sim-to-sim) | 위와 같음, 내보낸 정책 폴더(비공개) |
 | [nav_sim.py](nav_sim.py), [ros2_bridge.py](ros2_bridge.py), [nav/](nav/) | 라이다가 있는 방에서 걷기, ROS 2 연결, SLAM·Nav2 설정과 주행 시험 ([기록](../experiments/ros2-nav/README.md)) | `nav_sim.py`는 CPU만, 나머지는 ROS 2 Jazzy |
 | [sysid_servo.py](sysid_servo.py) | 실제 C018 기록에 서보 모델을 맞춤 (system identification) | `pip install "mujoco[sysid]"`, 서보 기록(비공개) |
-| [mjlab_task.py](mjlab_task.py) | mjlab(MuJoCo Warp)에서 직접 걷기 학습 | 학습은 NVIDIA GPU, `pip install mjlab` |
+| [mjlab_task.py](mjlab_task.py) | mjlab(MuJoCo Warp)에서 직접 걷기 학습 | 학습은 NVIDIA GPU, `pip install mjlab==1.6.2` |
 | [mjlab_export.py](mjlab_export.py) | mjlab 정책(.onnx)을 `policy_walk.py`와 실물 실행기가 읽는 폴더로 변환 | `onnx` (mjlab과 함께 설치됨) |
 | [test_mujoco.py](test_mujoco.py) | 모델, 정책 실행기, 서보 맞춤의 오프라인 시험 (PR마다 자동 실행) | CPU |
 
@@ -131,7 +131,7 @@
 3. **정책 평가**: `python3 policy_walk.py eval --policy <폴더>` (4코어에서 약 1분). `--armature 0.028`, `--kp 176 --armature 0.009`처럼 바꿔 넘어짐이 어떻게 변하는지 본다.
 4. **휴대폰으로 조종**: `python3 policy_walk.py gui --policy <폴더> --servo servo`. 출력된 주소를 연다.
 5. **서보 맞추기**: `python3 sysid_servo.py <기록 폴더>` (약 2분). `fit()`의 시작값과 범위를 바꿔도 같은 답이 나오는지 본다.
-6. **학습** (GPU, 다른 학습이 끝난 뒤): 새 가상 환경에 `pip install mjlab`, `python3 mjlab_task.py check` (지연 40\~60 ms와 `CHECK_OK`가 두 번 나와야 함), 그다음 `python3 mjlab_task.py train Baekgu-Velocity-Trot`. 끝나면 `python3 mjlab_export.py <정책.onnx> <새 폴더>`로 바꿔 4번처럼 평가한다. 메모리가 모자라면 `--env.scene.num-envs 2048`.
+6. **학습** (GPU, 다른 학습이 끝난 뒤): 새 가상 환경에 `pip install mjlab==1.6.2`, `python3 mjlab_task.py check` (지연 40\~60 ms와 `CHECK_OK`가 두 번 나와야 함), 그다음 `python3 mjlab_task.py train Baekgu-Velocity-Trot`. 끝나면 `python3 mjlab_export.py <정책.onnx> <새 폴더>`로 바꿔 4번처럼 평가한다. 메모리가 모자라면 `--env.scene.num-envs 2048`.
 
 용어: MJCF = MuJoCo 모델 파일. sim-to-sim = 한 시뮬레이터에서 학습한 것을 다른 시뮬레이터에서 시험하는 일. system identification = 실제 기록에 맞는 모델 값을 찾는 일.
 
