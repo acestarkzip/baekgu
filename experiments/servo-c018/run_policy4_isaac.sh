@@ -2,7 +2,7 @@
 # mjlab policy 4 and policy #6 in Isaac Lab, same conditions. Evaluation only: trains nothing, changes nothing in the clone.
 # Run on the Ubuntu laptop from the clone that trained #6 (it has the patched isaac_lab/):  bash <this file>
 # SEEDS="1 2 3" bash <this file> repeats every run with other random draws (falls vary a lot between draws).
-# RUNS="6_checkpoint 4_pairs" runs only these. 6_checkpoint also prints where checkpoint and export differ.
+# RUNS="6_checkpoint 4_pairs" runs only these. 6_stale repeats the reading order used until 2026-12-28. 6_checkpoint also prints where checkpoint and export differ.
 # Needs $LAB (Isaac Lab folder). Policies are private and found on the laptop. About 1-2 min per run.
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUT="${OUT:-$HOME/BAEKGU/logs/isaac_policy4_$(date +%Y-%m-%d_%H%M)}"
@@ -27,7 +27,7 @@ for seed in ${SEEDS:-none}; do
   S=(); T=""
   [ "$seed" = none ] || { S=(--seed "$seed"); T="_seed$seed"; }
   run "6_checkpoint$T" --student --checkpoint "$C6" --armature 0.018 ${P6:+--compare "$P6"} "${S[@]}"
-  run "6_fresh$T" --student --checkpoint "$C6" --armature 0.018 --fresh_command "${S[@]}"
+  run "6_stale$T" --student --checkpoint "$C6" --armature 0.018 --stale_command "${S[@]}"
   if [ -n "$P6" ]; then    # must agree with the checkpoint runs
     run "6_exported$T" --policy "$P6" --armature 0.018 "${S[@]}"
     run "6_exported_pairs$T" --policy "$P6" --servo_pairs "${S[@]}"    # same route as 4_pairs

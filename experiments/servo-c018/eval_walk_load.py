@@ -41,9 +41,9 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--checkpoint", default=None)
 parser.add_argument("--policy", default=None, help="exported policy folder (policy.json, policy.npz) instead of --checkpoint")
 parser.add_argument("--compare", default=None, help="with --checkpoint: exported folder of the same policy; prints where the two differ")
-parser.add_argument("--fresh_command", action="store_true",
-                    help="with --checkpoint: read the observation again once the test command is set. Without it a restarted robot "
-                         "sees one step of a random command (an exported policy never does)")
+parser.add_argument("--stale_command", action="store_true",
+                    help="with --checkpoint: as until 2026-12-28, the policy reads its input before the test command is set, so after a "
+                         "restart or a new command it sees one step of another command. #6 fell 11-12 times that way, 1 time without")
 parser.add_argument("--servo_pairs", action="store_true",
                     help="every env another servo (inertia, kp, kv) that fits the measured no-load logs; instead of --armature")
 parser.add_argument("--num_envs", type=int, default=64)
@@ -80,8 +80,8 @@ if (args.checkpoint is None) == (args.policy is None):
     parser.error("give either --checkpoint or --policy")
 if args.servo_pairs and args.armature is not None:
     parser.error("--servo_pairs sets the inertia itself: leave --armature out")
-if args.policy and (args.compare or args.fresh_command):
-    parser.error("--compare and --fresh_command need --checkpoint")
+if args.policy and (args.compare or args.stale_command):
+    parser.error("--compare and --stale_command need --checkpoint")
 app = AppLauncher(args).app
 
 import gymnasium as gym  # noqa: E402
@@ -377,7 +377,7 @@ def main():
                            j_vlim=z(), j_vsq=z(), j_vpeak=z(), j_tabs=z()) for m, _ in models}
             for k in range(settle + steps):
                 term.vel_command_b[:] = target
-                if args.fresh_command:
+                if exported is None and not args.stale_command:
                     obs = env.get_observations()
                     obs = obs[0] if isinstance(obs, tuple) else obs
                 age = base.episode_length_buf.clone()
@@ -475,6 +475,7 @@ def main():
                 w.writeheader()
             w.writerows(csv_rows)
         print(f"wrote {len(csv_rows)} rows to {args.csv}")
+    sys.stdout.flush()      # app.close() can end the process and drop what is still buffered
     env.close()
     app.close()
 
