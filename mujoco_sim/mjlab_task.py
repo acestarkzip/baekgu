@@ -6,13 +6,14 @@
     python3 mjlab_task.py play  Baekgu-Velocity-Trot --checkpoint-file <model_*.pt>
     python3 mjlab_task.py check [task]         # half a minute per task on a CPU: builds it, measures the delay, stands, learns two steps
 
-Four tasks with the same robot and rewards, all without the teacher and student of policy #6. The policy
+Five tasks with the same robot and rewards, all without the teacher and student of policy #6. The policy
 sees only what the robot can measure (IMU, joint angles and speeds, its last action, the command):
     Baekgu-Velocity-Flat   finds its own gait.
     Baekgu-Velocity-Trot   adds the trot reference and clock of policy #6; the policy corrects it by at most 0.25 rad.
     Baekgu-Velocity-C018   Trot with the joint range of the printed leg v0.3, and every robot gets another servo out of
                            those that fit the measured logs (policy_walk.py: J_RANGE, KP_PER_J, DAMPING_RATIO).
     Baekgu-Velocity-C018-Accel   the same plus the measured limit of 40 rad/s^2 on how fast the servo's goal speeds up.
+    Baekgu-Velocity-C018-Free    Flat (its own gait) with the leg and servos of -C018.
 mjlab_export.py turns the .onnx of any into the folder that policy_walk.py and robot/deploy read.
 In the training: C018 torque limit, target delay 40-60 ms, rotor inertia, gains, floor friction and zero error at random.
 Not in the training: knee linkage, torque-speed curve, acceleration limit (except -Accel). Judge a result with those before any hardware.
@@ -45,7 +46,7 @@ from mjlab.tasks.velocity.velocity_env_cfg import make_velocity_env_cfg
 from mjlab.utils.spec_config import CollisionCfg
 from policy_walk import REFERENCE, leg_limits, servo_pair
 
-FREE, TROT, C018, C018_ACCEL = TASKS = [f"Baekgu-Velocity-{x}" for x in ("Flat", "Trot", "C018", "C018-Accel")]
+FREE, TROT, C018, C018_ACCEL, C018_FREE = TASKS = [f"Baekgu-Velocity-{x}" for x in ("Flat", "Trot", "C018", "C018-Accel", "C018-Free")]
 JOINTS = [f"{leg}_{part}" for leg in ("lf", "rf", "lb", "rb") for part in ("shoulder", "thigh", "shin")]
 REF = REFERENCE["trot"]                            # the same trot as policy #6: 0.5 s, knee lift 0.4 rad
 XML = Path(__file__).resolve().parent / "baekgu/baekgu.xml"
@@ -170,7 +171,7 @@ def hold_pose(env, env_ids, asset_cfg):
 
 
 def env_cfg(play=False, task=FREE):
-    trot, c018 = task != FREE, task in (C018, C018_ACCEL)
+    trot, c018 = task in (TROT, C018, C018_ACCEL), task in (C018, C018_ACCEL, C018_FREE)
     leg = "v03" if c018 else "old"
     c = make_velocity_env_cfg()
     c.scene.num_envs = 4096
@@ -196,8 +197,11 @@ def env_cfg(play=False, task=FREE):
     c.observations["actor"].terms.pop("base_lin_vel")                                        # the robot cannot measure it
 
     c.actions["joint_pos"].scale = 0.25
+    limits = dict(zip(JOINTS, map(tuple, leg_limits(leg)[0].tolist())))
+    if c018:
+        c.actions["joint_pos"].clip = limits                                                # the robot clips there too
     if trot:
-        c.actions["joint_pos"] = TrotActionCfg(entity_name="robot", actuator_names=(".*",), scale=REFERENCE["action_scale"], clip=dict(zip(JOINTS, map(tuple, leg_limits(leg)[0].tolist()))),
+        c.actions["joint_pos"] = TrotActionCfg(entity_name="robot", actuator_names=(".*",), scale=REFERENCE["action_scale"], clip=limits,
                                                accel=40.0 if task == C018_ACCEL else None)
         for group in ("actor", "critic"):
             c.observations[group].terms["gait_phase"] = ObservationTermCfg(func=gait_phase)
