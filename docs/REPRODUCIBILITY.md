@@ -51,7 +51,7 @@ cp $G/linkage/step_d/linkage_sweep_D2.csv $G/linkage_D2.csv     # 커밋하지 �
 for s in apply_servo_d2 apply_deploy_student apply_robust apply_stance_offset; do python3 $G/$s.py; done
 "$LAB/isaaclab.sh" -p $G/check_action_offset.py --headless      # OFFSET_OK 확인 후 학습
 "$LAB/isaaclab.sh" -p isaac_lab/train.py --headless --max_iterations 1500
-"$LAB/isaaclab.sh" -p isaac_lab/distill.py --headless --teacher <선생 run>/model_1499.pt
+"$LAB/isaaclab.sh" -p isaac_lab/distill.py --headless --teacher <교사 run>/model_1499.pt
 ```
 
 ### 현재 정책 #6까지 이어서 (2026-12-23)
