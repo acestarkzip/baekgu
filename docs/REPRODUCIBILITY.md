@@ -6,7 +6,7 @@
 
 | # | 항목 | 상태 | 위치 / 다음 조치 |
 |---|---|---|---|
-| 1 | 개발 장비와 소프트웨어 버전 | 있음 | [DEVELOPMENT_MACHINES.md](DEVELOPMENT_MACHINES.md) (Isaac Lab v2.3.2, rsl-rl-lib 3.1.2, torch 2.7.0+cu128, 드라이버 580.196.07) |
+| 1 | 개발 장비와 소프트웨어 버전 | 있음 | [MacBook·Ubuntu 노트북 명세](DEVELOPMENT_MACHINES.md) · [AWS 클라우드 명세](CLOUD_ENVIRONMENT.md) (cloud snapshot: g6e.4xlarge, Isaac Sim 4.5.0-rc.36, Isaac Lab commit dca126ac) |
 | 2 | 시험 기록 (성공/실패, 수치, 교훈) | 있음 | [experiments/](../experiments/README.md), [CHANGELOG](../CHANGELOG.md) |
 | 3 | 현재 시뮬레이션 설정 | **부분** | 상속 코드에 패치 스크립트를 순서대로 적용해야 만들어진다 (아래 "재현 순서"). 걸음이 확정되면 최종 설정을 BAEKGU 전용 코드로 올린다 |
 | 4 | 학습된 정책 파일과 학습 로그 | **없음** | `isaac_lab/runs/`는 Git에서 제외. Ubuntu는 **대여 장비**라 반납하면 사라진다. 의미 있는 run은 날짜별로 압축해 Mac과 GitHub Release에 보관 |
