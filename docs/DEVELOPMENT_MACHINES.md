@@ -85,7 +85,7 @@ PyTorch는 이 환경에 설치되지 않아 MPS/CUDA 검사는 **NOT_RUN**이�
 
 ## Ubuntu NVIDIA 노트북 (대여 장비)
 
-2026-12-21에 Ubuntu에서 직접 실행한 명령 결과를 반영했다.
+2026-12-28 KST에 Ubuntu 노트북에서 다시 수집한 명령 결과로 갱신했다. CPU 필터는 현지화된 출력과 맞지 않아 현재 출력에서 CPU 줄을 확보하지 못했다. CPU 모델·코어 구성은 2026-12-21 직접 수집값을 유지하며, 다음 기록 갱신 때 `LC_ALL=C lscpu`로 확인한다.
 
 | 항목 | 기록된 값 | 확인 상태 |
 |---|---|---|
@@ -96,22 +96,25 @@ PyTorch는 이 환경에 설치되지 않아 MPS/CUDA 검사는 **NOT_RUN**이�
 | CPU 구성 | 16코어 / 32스레드, 1소켓 | `lscpu` |
 | 최대 CPU 주파수 | 약 5,460.5 MHz | `lscpu` 보고값 |
 | CPU 캐시 | L1d 768 KiB, L1i 512 KiB, L2 16 MiB, L3 128 MiB | `lscpu` |
-| 메모리 | DDR5 64 GB (32 GB × 2), 5600 MT/s | `dmidecode`; Linux에서 60 GiB 표시 |
+| 메모리 | DDR5 64 GB (32 GB × 2), 5600 MT/s; 현재 Linux에서 60 GiB 표시 | `dmidecode` (2026-12-21); `free -h` (2026-12-28: 사용 13 GiB, 가용 46 GiB, swap 8 GiB) |
 | GPU | NVIDIA GeForce RTX 5070 Ti Laptop GPU | `nvidia-smi` |
-| GPU 메모리 | 12,227 MiB | `nvidia-smi` |
-| NVIDIA 드라이버 | 580.196.07 | `nvidia-smi` |
-| 드라이버가 표시한 CUDA 버전 | 13.0 | `nvidia-smi`; 드라이버의 CUDA 호환 표시 |
+| GPU 메모리 | 12,227 MiB | `nvidia-smi` (2026-12-28 재확인) |
+| NVIDIA 드라이버 | 580.196.07 | `nvidia-smi` (2026-12-28 재확인) |
+| 드라이버가 표시한 CUDA 버전 | 13.0 | `nvidia-smi`; 드라이버의 CUDA 호환 표시 (2026-12-28 재확인) |
 | CUDA Toolkit 컴파일러 | `nvcc`가 PATH에서 발견되지 않음 | 명령 조회 결과 |
-| Isaac Lab Python에서 PyTorch CUDA | 사용 가능, `torch.version.cuda=12.8` | Isaac Lab Python에서 직접 확인 |
-| Compute Capability | 12.0 | 이전 환경 기록; 이번 출력에서 재확인하지 않음 |
+| Isaac Lab Python에서 PyTorch CUDA | 사용 가능, `torch.version.cuda=12.8` | Isaac Lab Python에서 직접 확인 (2026-12-28 재확인) |
+| Compute Capability | 12.0 | Isaac Lab Python `torch.cuda.get_device_capability(0)` (2026-12-28) |
 | 내부 NVMe SSD | Micron MTFDKBA1T0QGN-1BN1AABGA, 953.9 GiB (제품 표기 1 TB) | `lsblk` |
-| 루트 파티션 | ext4, 409 GiB; 271 GiB 사용, 118 GiB 가용 (70%) | 2026-12-21 `df -hT /` |
+| 루트 파티션 | ext4, 409 GiB; 336 GiB 사용, 53 GiB 가용 (87%) | 2026-12-28 `df -hT /`; 여유 공간이 적으므로 학습 산출물과 디스크 사용량을 확인한다. |
 | Isaac Sim | 5.1.0 | 설치 환경 기록; Isaac Lab launcher 경로에서 실행 중 |
 | Isaac Sim 내장 Python | 3.11.13 | Isaac Lab launcher에서 확인 |
 | Isaac Sim 내장 PyTorch | 2.7.0+cu128 | Isaac Lab launcher에서 확인 |
-| Isaac Lab | v2.3.2, commit `37ddf6268` | Git에서 확인 |
-| rsl-rl-lib (PPO) | 3.1.2 | 2026-12-21 Isaac Lab launcher `pip show` |
-| ROS 2 | Jazzy | `/opt/ros`에서 확인 |
+| Isaac Lab Python 패키지 | 전체 `pip freeze` 스냅샷 | [Ubuntu 패키지 기록](ubuntu/isaaclab-2.3.2-pip-freeze.txt) (2026-12-28; 로컬 editable source 경로는 공개 문서에서 제거) |
+| Isaac Lab | v2.3.2, commit `37ddf626871758333d6ed89cf64ad702aef127d0` | Git에서 확인 (2026-12-28); 로컬 working tree에 미추적 항목이 있어 commit만으로 전체 로컬 상태를 재현할 수 없음 |
+| rsl-rl-lib (PPO) | 3.1.2 | 2026-12-28 Isaac Lab launcher `pip show` |
+| ROS 2 | Jazzy | `/opt/ros`에서 확인 (2026-12-28) |
+
+2026-12-28에 확인한 백구 저장소 checkout은 HEAD `c4947b779754318d36befbf7c96ac4032f5778fe`였고 작업 트리에 수정·미추적 파일이 있었다. 이 인벤토리 갱신은 해당 파일을 변경하거나 업로드하지 않는다. 정확한 실험 상태는 공개 commit만으로 복원되지 않으므로 로컬 작업물을 보존한다.
 
 **주요 역할:** Isaac Sim/Lab, USD 변환, GPU 기반 PyTorch/RL, ROS 2/DDS, rosbag, 가상 군집 및 승인된 하드웨어 벤치 연동. 기존 드라이버/CUDA를 확인 없이 재설치하지 않는다. `nvcc`가 PATH에 없더라도 Isaac Lab Python의 PyTorch CUDA가 사용 가능하다는 점을 별도로 기록한다.
 
