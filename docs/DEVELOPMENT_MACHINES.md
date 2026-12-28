@@ -1,6 +1,12 @@
 # 개발 장비 명세 / Development machine inventory
 
-이 문서는 BAEKGU 개발에 사용한 MacBook과 대여 Ubuntu 노트북의 기록된 사양 스냅샷이다. 장비 설정과 소프트웨어 버전은 바뀔 수 있으므로 현재 값과 다를 수 있다. 값이 확인되지 않은 항목은 추정하지 않는다.
+이 문서는 MacBook과 대여 Ubuntu 노트북의 사양 스냅샷을 관리한다. AWS 클라우드 개발 환경은 별도 문서인 [클라우드 환경 명세](CLOUD_ENVIRONMENT.md)에서 관리한다. 장비 설정과 소프트웨어 버전은 바뀔 수 있으므로 수집 날짜를 함께 확인하고, 확인되지 않은 항목은 추정하지 않는다.
+
+| 환경 | 별도 기록 |
+|---|---|
+| 개인 MacBook | 이 문서의 [MacBook](#macbook-개인-장비) 항목 |
+| 대여 Ubuntu 노트북 | 이 문서의 [Ubuntu 노트북](#ubuntu-nvidia-노트북-대여-장비) 항목 |
+| AWS 클라우드 | [클라우드 환경 명세](CLOUD_ENVIRONMENT.md) |
 
 ## MacBook (개인 장비)
 
