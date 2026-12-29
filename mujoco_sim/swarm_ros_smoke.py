@@ -37,14 +37,22 @@ ROBOTS = ("baekgu", "hwanggu")
 DT = 0.02
 
 
+def initial_positions(gap):
+    """Declared symmetric start frame for simulation, in metres."""
+    if not math.isfinite(gap) or not 0.7 <= gap <= 2.0:
+        raise ValueError("initial gap must be finite and between 0.7 and 2.0 m")
+    return (("baekgu", gap / 2), ("hwanggu", -gap / 2))
+
+
 def stamp(msg, t):
     ns = max(0, int(round(t * 1_000_000_000)))
     msg.sec, msg.nanosec = divmod(ns, 1_000_000_000)
 
 
 class SharedWorld(Node):
-    def __init__(self, path, pose_source="oracle"):
+    def __init__(self, path, pose_source="oracle", initial_gap=1.2):
         super().__init__("shared_world", namespace=PREFIX)
+        starts = initial_positions(initial_gap)
         self.model = mujoco.MjModel.from_xml_path(str(path))
         self.data = mujoco.MjData(self.model)
         if self.model.nu != 24:
@@ -74,7 +82,7 @@ class SharedWorld(Node):
         self.pubs = {}
         self.subs = []
         stand = {"shoulder": 0.0, "thigh": 0.35, "shin": -0.52}
-        for name, x in (("baekgu", 0.6), ("hwanggu", -0.6)):
+        for name, x in starts:
             self.bases[name] = self.model.body(f"{name}_base_link").id
             free = self.model.joint(f"{name}_base").id
             qadr = self.model.jnt_qposadr[free]
@@ -106,7 +114,7 @@ class SharedWorld(Node):
         if pose_source == "leg_odom":
             # Verify, using simulation truth only as a setup check, that this
             # particular world matches the explicitly assumed initial frame.
-            for name, x in (("baekgu", 0.6), ("hwanggu", -0.6)):
+            for name, x in starts:
                 bid = self.bases[name]
                 w, qx, qy, qz = self.data.xquat[bid]
                 yaw = math.atan2(2 * (w * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
@@ -240,7 +248,13 @@ def main():
                    help="drop the selected leader pose or the clock topic after 11 simulated seconds")
     p.add_argument("--pose-source", choices=("oracle", "leg_odom"), default="oracle",
                    help="ground truth baseline or aligned simulated leg odometry")
+    p.add_argument("--initial-gap", type=float, default=1.2,
+                   help="initial centre-to-centre x gap in metres (0.7 to 2.0; default 1.2)")
     args = p.parse_args()
+    try:
+        initial_positions(args.initial_gap)
+    except ValueError as exc:
+        p.error(str(exc))
     if os.environ.get("ROS_DOMAIN_ID") != "215" or os.environ.get("ROS_LOCALHOST_ONLY") != "1":
         raise SystemExit("use ROS_DOMAIN_ID=215 and ROS_LOCALHOST_ONLY=1 with hardware disconnected")
     world = Path(args.world).resolve(strict=True)
@@ -252,7 +266,7 @@ def main():
     rclpy.init(args=[])
     sim = follower = executor = None
     try:
-        sim = SharedWorld(world, pose_source=args.pose_source)
+        sim = SharedWorld(world, pose_source=args.pose_source, initial_gap=args.initial_gap)
         follower = Follower(pose_topic=sim.pose_topic)
         leader_pub = sim.create_publisher(Twist, f"{PREFIX}/baekgu/cmd_vel", 10)
         executor = SingleThreadedExecutor()
@@ -333,7 +347,7 @@ def main():
             w.writerows(rows)
         result = dict(world_sha256=hashlib.sha256(world.read_bytes()).hexdigest(),
                       pose_source="simulator_ground_truth" if args.pose_source == "oracle" else "simulated_leg_odom_assumed_initial_alignment",
-                      pose_topic=sim.pose_topic, ros_domain=215,
+                      pose_topic=sim.pose_topic, ros_domain=215, initial_gap_m=args.initial_gap,
                       fault=args.fault, fault_start_sim_s=11.0, timeout_s=0.30, leader_forward_m=leader_move,
                       follower_forward_m=follower_move, follower_final_drift_m=drift,
                       min_base_center_distance_m=sim.min_distance, cross_contact_physics_steps=sim.cross_steps,
