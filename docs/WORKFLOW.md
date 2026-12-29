@@ -60,7 +60,7 @@ ls -l ~/nvidia_dli/IsaacLab/isaaclab.sh
 ## Git/데이터 규율
 
 - main은 안정 기준선. 기능별 branch, 작은 PR, 리뷰 및 테스트 후 병합. 실물 시험은 사람 승인 별도.
-- 새 파일은 [README의 폴더 표](../README.md#폴더-안내--folders)에 맞는 곳에 둔다. 아직 코드가 없는 계획은 빈 폴더를 만들지 않고 [장기 로드맵](QUAD-SWARM.md)에 적는다. 상속 파일(isaac_lab/, simulation/ 등)은 필요하면 직접 개선하고 이유를 기록한다. Ace의 Yertle fork 저장소는 수정하지 않는다.
+- 새 파일은 [README의 폴더 표](../README.md#폴더-안내)에 맞는 곳에 둔다. 아직 코드가 없는 계획은 빈 폴더를 만들지 않고 [장기 로드맵](QUAD-SWARM.md)에 적는다. 상속 파일(isaac_lab/, simulation/ 등)은 필요하면 직접 개선하고 이유를 기록한다. Ace의 Yertle fork 저장소는 수정하지 않는다.
 - 동일 경로/환경을 강제하지 않는다. Mac은 CPU-only unit test, Ubuntu는 GPU integration. firmware build, hardware dry-run, powered test를 별개로 기록.
 - 데이터와 checkpoint는 Git에 대량 커밋하지 않고 local/승인된 artifact store에 저장, manifest에는 sha256, 환경, seed, config, license, run ID 및 상대 경로. 생성 USD도 기존 ignore 유지.
 - 각 작업 기록은 [VERIFICATION](VERIFICATION.md)에 연결. 원본 결과, 환경 smoke, BAEKGU simulation, hardware를 구분. 승인 전 실물 명령 실행 금지.

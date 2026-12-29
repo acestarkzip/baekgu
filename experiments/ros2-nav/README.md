@@ -1,39 +1,41 @@
-# MuJoCo ROS 2 SLAM and Nav2 trial
+# MuJoCo ROS 2 SLAM·Nav2 가상 자율주행 시험
 
-Updated: 2026-12-24.
+**한국어** · [English](README.en.md)
 
-## Source and provenance
+갱신: 2026-12-24.
 
-- Base repository commit: `1befbe05d172fc399227c4e484193e733e13c48e`.
-- Applied local patch: `baekgu-mujoco-ros2-stiffness.patch`, SHA-256 `dbdf11f2c0febd4f59602b8d740d88e5ae730b0757e56420659949ecd8554e5a`.
-- The ROS 2 drive run below was recorded in the 2026-12-24 12:30 handoff from a RoboStack ROS 2 Jazzy Linux CPU session. Its raw terminal log was not included, so this file preserves the reported result and identifies that provenance.
+## 출처
 
-## Setup and test
+- 기준 커밋: `1befbe05d172fc399227c4e484193e733e13c48e`.
+- 적용한 로컬 패치: `baekgu-mujoco-ros2-stiffness.patch`, SHA-256 `dbdf11f2c0febd4f59602b8d740d88e5ae730b0757e56420659949ecd8554e5a`.
+- 아래 ROS 2 주행은 RoboStack ROS 2 Jazzy, 리눅스 CPU 환경에서 했고 2026-12-24 12:30 인수인계에 기록됐다. 원시 터미널 로그는 들어 있지 않아, 보고된 결과와 그 출처만 남긴다.
 
-- MuJoCo BAEKGU with the policy-free crawl gait, commanded at 0.1 m/s.
-- Simulated room: two 4 × 3 m areas with an opening and fixed obstacles; 360-beam 2D lidar, 10 Hz, 12 m range and 1 cm range noise. These sensor settings are assumptions, not selected hardware.
-- Automated route: `cd mujoco_sim && python3 nav/drive_test.py`.
-- The route requires each goal to finish within 12 cm, uses `/ground_truth` only to score results, and sends navigation and manual motion through `/cmd_vel_raw` so collision_monitor can filter it.
-- Three seeds were run as separate robot conditions. SLAM and Nav2 received simulated lidar, leg odometry and IMU; ground truth was not fed into either system.
+## 설정과 시험
 
-## Reported result
+- MuJoCo 백구, 정책 없는 네박자 걸음, 명령 0.1 m/s.
+- 가상 방: 4 × 3 m 공간 2개와 통로, 고정 장애물. 2D 라이다 360개 빔, 10 Hz, 12 m, 거리 잡음 1 cm. 센서 값은 가정이며 고른 제품이 아니다.
+- 자동 경로: `cd mujoco_sim && python3 nav/drive_test.py`.
+- 목표마다 12 cm 안에 도착해야 한다. `/ground_truth`는 채점에만 쓴다. 자율주행과 손 조종 명령은 `/cmd_vel_raw`로 보내 collision_monitor가 거르게 한다.
+- 시드 3개를 서로 다른 로봇 조건으로 돌렸다. SLAM과 Nav2에는 가상 라이다, 다리 오도메트리, IMU만 들어가고 정답 위치는 들어가지 않는다.
 
-| Seed | Goals reached | SLAM position error | Wall clearance | Falls |
+## 보고된 결과
+
+| 시드 | 목표 도착 | SLAM 위치 오차 | 벽과의 거리 | 넘어짐 |
 |---|---:|---:|---:|---:|
 | 0 | 3/3 | 1.5–3.7 cm | 6 cm | 0 |
 | 1 | 3/3 | 0.3–3.7 cm | 5 cm | 0 |
 | 2 | 3/3 | 0.1–2.8 cm | 5 cm | 0 |
 
-The handoff reports `DRIVE_TEST_OK`. The `/stop` service kept the robot seated while motion commands continued; `/resume` let it stand and walk again.
+인수인계에는 `DRIVE_TEST_OK`로 적혀 있다. `/stop`을 부르면 이동 명령이 계속 와도 앉아 있었고, `/resume` 뒤에 다시 서서 걸었다.
 
-## Independent offline checks in this review
+## 이번 검토에서 따로 한 오프라인 확인
 
-On 2026-12-24, `test_nav_sim.py` passed 5 tests and `test_mujoco.py` passed 4 tests with Python 3.12.16 and MuJoCo 4.2.0. The isolated review checkout used the exact model XML and code from the base commit and patch, with minimal binary placeholder files for the visual-only STL references because the full repository could not be checked out in this environment. Those STL meshes have collisions disabled in the model; this check therefore exercises the XML dynamics and added logic, but does not verify original mesh rendering. The ROS 2 integration route was not rerun in this review environment.
+2026-12-24, Python 3.12.16과 MuJoCo 4.2.0에서 `test_nav_sim.py` 5개, `test_mujoco.py` 4개를 통과했다. 이 환경에서는 저장소 전체를 받을 수 없어, 기준 커밋과 패치의 모델 XML과 코드는 그대로 쓰고 보이기만 하는 STL은 빈 파일로 대신했다. 이 STL들은 모델에서 충돌이 꺼져 있다. 따라서 XML의 동역학과 추가한 코드는 확인했지만 원래 메시의 모습은 확인하지 않았다. ROS 2 통합 경로는 이번 검토에서 다시 돌리지 않았다.
 
-## Limits and next checks
+## 한계와 다음 확인
 
-- The run used the crawl gait. Policy #6 is NOT_RUN; if used later, raise the crawl-oriented speeds in `nav/nav2.yaml` before evaluation.
-- Lidar and IMU models are assumptions; neither sensor has been selected, and their mass is absent from the model.
-- Glass, dark surfaces, thresholds, moving people, real sensors, physical walking and loaded servo response were not tested.
-- Ubuntu apt ROS 2, RViz, the MuJoCo `--view` window and macOS execution are NOT_RUN.
-- `/ground_truth` is scoring-only. Continue to route teleoperation through `/cmd_vel_raw`, and do not connect ground truth to SLAM or Nav2.
+- 네박자 걸음으로만 했다. 정책 #6은 NOT_RUN이며, 나중에 쓰려면 `nav/nav2.yaml`의 네박자 걸음용 속도를 먼저 올린다.
+- 라이다와 IMU 모델은 가정이다. 두 센서 모두 고르지 않았고 무게도 모델에 없다.
+- 유리, 어두운 표면, 문턱, 움직이는 사람, 실제 센서, 실물 보행, 하중이 걸린 서보 응답은 시험하지 않았다.
+- Ubuntu apt ROS 2, RViz, MuJoCo `--view` 창, macOS 실행은 NOT_RUN.
+- `/ground_truth`는 채점용이다. 손 조종은 계속 `/cmd_vel_raw`로 보내고, 정답 위치를 SLAM이나 Nav2에 연결하지 않는다.

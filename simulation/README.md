@@ -1,46 +1,23 @@
-![new yertle logo](https://user-images.githubusercontent.com/12387040/177182736-baa268a0-e6b8-4a5e-a758-1f791cb3d4f0.png)
+![Yertle 로고](https://user-images.githubusercontent.com/12387040/177182736-baa268a0-e6b8-4a5e-a758-1f791cb3d4f0.png)
 
-# Simulation
-<a href=""><img src="https://img.shields.io/badge/-pyBullet-green?style=for-the-badge" /></a> 
-<a href=""><img src="https://img.shields.io/badge/-.urdf-orange?style=for-the-badge" /></a> 
+# 로봇 모델 (URDF)
 
-<img  style=" display: block;margin-left: auto;margin-right: auto;width:400px;border: 5px solid grey;border-radius:20%;
-" src="https://user-images.githubusercontent.com/12387040/177196016-99242a4f-4778-4c39-b6a1-576d3acc98ad.png">
+**한국어** · [English](README.en.md)
 
-<!--
-# Table of Contents 
-<p  style=" display: block;margin-left: auto;margin-right: auto;text-align:center;">
-<a href="#wifi">WiFi</a><br>
-<a href="#Robot Firmware">Firmware</a><br>
-<a href="#Control Software">Control Software</a><br>
-<a href="#ros">ROS</a><br>
+<img width="400" alt="Yertle 로봇 모델" src="https://user-images.githubusercontent.com/12387040/177196016-99242a4f-4778-4c39-b6a1-576d3acc98ad.png">
 
-</p>
--->
+로봇 모델은 URDF 파일 [yertle.urdf](yertle.urdf)이다. 바로 시뮬레이션에 쓸 수 있다. 관성 값이 물리적으로 맞고, 다리 관절 12개는 펌웨어에서 가져온 한계가 있는 회전 관절이며, 액추에이터에는 힘과 속도 한계가 있다. 그래서 같은 모델이 PyBullet과 PhysX 기반 시뮬레이터에서 모두 동작한다.
 
-- - -
-<br><br>
-The robot model is the URDF file [yertle.urdf](yertle.urdf). It is
-simulation-ready: the inertia tensors are physically valid, the twelve leg
-joints are revolute with firmware-derived limits, and the actuators carry
-effort and velocity caps, so the same model works in PyBullet and in
-PhysX-based simulators.
+백구(흰색), 황구(노란색), 흑구(검은색)는 외장 색만 다른 [baekgu.urdf](baekgu.urdf), [hwanggu.urdf](hwanggu.urdf), [heukgu.urdf](heukgu.urdf)를 쓴다. 색을 정하고 확인하는 방법은 [색상 기록 (영어)](COLORS.md)에 있다.
 
-For NVIDIA Isaac Sim / Isaac Lab, convert it to USD with Isaac Lab's importer
-(the generated `usd/` directory is regenerable and not committed):
+NVIDIA Isaac Sim / Isaac Lab에서 쓰려면 Isaac Lab의 변환기로 USD를 만든다. 만들어진 `usd/` 폴더는 언제든 다시 만들 수 있어 커밋하지 않는다.
 
 ```
 python IsaacLab/scripts/tools/convert_urdf.py simulation/yertle.urdf simulation/usd/yertle.usd --merge-joints --headless
 ```
-<br>
 
-There is a pyBullet simulation in the python control software, and the RL
-pipelines ([learning/](../yertle/learning/README.md),
-[isaac_lab/](../isaac_lab/README.md)) build their training environments from
-this same model.
-<br><br>
-<img  style=" display: block;margin-left: auto;margin-right: auto;width:400px;border: 5px solid grey;border-radius:20%;
-" src="https://media4.giphy.com/media/n3Z5qsrYJxJJMqyYtR/giphy.gif?cid=790b76111312ba6e427509258eeacdafe06fd2e38f7f575e&rid=giphy.gif&ct=g">
-<br><br>
-It creates a digital twin of the robot. You can control it with the UI. To move the robot around using the Keyboard direction keys. 
-<br><br>
+Python 조종 프로그램에 pyBullet 시뮬레이션이 들어 있고, 강화학습 과정([PyBullet 학습](../yertle/learning/README.md), [Isaac Lab](../isaac_lab/README.md))도 이 모델로 학습 환경을 만든다.
+
+<img width="400" alt="pyBullet 시뮬레이션에서 움직이는 로봇" src="https://media4.giphy.com/media/n3Z5qsrYJxJJMqyYtR/giphy.gif?cid=790b76111312ba6e427509258eeacdafe06fd2e38f7f575e&rid=giphy.gif&ct=g">
+
+실제 로봇의 디지털 트윈을 만든다. 화면의 UI로 조종하고, 키보드 방향키로 로봇을 움직인다.
