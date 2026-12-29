@@ -41,6 +41,18 @@ class Publisher:
         self.messages.append(message)
 
 
+class FakeNode:
+    def __init__(self, *args, **kwargs):
+        self.subscribed = []
+
+    def create_subscription(self, kind, topic, callback, qos):
+        self.subscribed.append(topic)
+        return object()
+
+    def create_publisher(self, kind, topic, qos):
+        return Publisher()
+
+
 class Estimator:
     def __init__(self, x):
         self.x = x
@@ -59,7 +71,7 @@ def load_smoke():
     executors = types.ModuleType("rclpy.executors")
     executors.SingleThreadedExecutor = object
     node = types.ModuleType("rclpy.node")
-    node.Node = object
+    node.Node = FakeNode
     geometry = types.ModuleType("geometry_msgs")
     geometry_msg = types.ModuleType("geometry_msgs.msg")
     geometry_msg.PoseStamped = pose_stamped
@@ -119,6 +131,12 @@ class PublicationTest(unittest.TestCase):
         self.sim.publish_state(loss_start=11.0, fault="pose")
         self.assertEqual(self.sim.pubs["baekgu"].messages[0].pose.position.x, 5.0)
         self.assertEqual(self.sim.odom_count, 0)
+
+    def test_follower_subscribes_to_estimated_poses_only(self):
+        follower = self.module.Follower("estimated_pose")
+        self.assertIn("/baekgu_swarm_sim_test/baekgu/estimated_pose", follower.subscribed)
+        self.assertIn("/baekgu_swarm_sim_test/hwanggu/estimated_pose", follower.subscribed)
+        self.assertFalse(any("oracle_pose" in topic for topic in follower.subscribed))
 
 
 if __name__ == "__main__":
