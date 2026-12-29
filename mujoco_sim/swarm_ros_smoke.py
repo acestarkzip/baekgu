@@ -28,7 +28,7 @@ from tf2_ros import TransformBroadcaster
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "robot/deploy"))
 from crawl_gait import CrawlController, JOINTS  # noqa: E402
-from swarm_core import Sample, follower_command  # noqa: E402
+from swarm_core import ClockProgressWatchdog, Sample, guarded_follower_command  # noqa: E402
 
 PREFIX = "/baekgu_swarm_sim_test"
 ROBOTS = ("baekgu", "hwanggu")
@@ -56,6 +56,7 @@ class SharedWorld(Node):
         self.received = {n: 0 for n in ROBOTS}
         self.follower_zero_after_loss = 0
         self.pose_sent = {n: 0 for n in ROBOTS}
+        self.clock_sent = 0
         self.heights = {n: float("inf") for n in ROBOTS}
         self.min_distance = float("inf")
         self.cross_steps = 0
@@ -93,15 +94,17 @@ class SharedWorld(Node):
         if name == "hwanggu" and self.data.time >= 11.4 and abs(self.cmd[name]) < 1e-9:
             self.follower_zero_after_loss += 1
 
-    def publish_state(self, loss_start):
+    def publish_state(self, loss_start, fault):
         now = float(self.data.time)
-        c = Clock()
-        stamp(c.clock, now)
-        self.clock_pub.publish(c)
+        if fault != "clock" or now < loss_start:
+            c = Clock()
+            stamp(c.clock, now)
+            self.clock_pub.publish(c)
+            self.clock_sent += 1
         for name in ROBOTS:
             bid = self.bases[name]
             pos, quat = self.data.xpos[bid], self.data.xquat[bid]
-            if name != "baekgu" or now < loss_start:
+            if name != "baekgu" or fault != "pose" or now < loss_start:
                 p = PoseStamped()
                 stamp(p.header.stamp, now)
                 p.header.frame_id = "sim_world"
@@ -152,7 +155,9 @@ class Follower(Node):
         self.samples = {n: None for n in ROBOTS}
         self.received = {n: 0 for n in ROBOTS}
         self.now = None
+        self.clock_received = 0
         self.mode = "missing_clock"
+        self.watchdog = ClockProgressWatchdog(timeout=0.30)
         self.subs = [self.create_subscription(Clock, "/clock", self.on_clock, 10)]
         for name in ROBOTS:
             self.subs.append(self.create_subscription(PoseStamped, f"{PREFIX}/{name}/oracle_pose",
@@ -160,7 +165,10 @@ class Follower(Node):
         self.pub = self.create_publisher(Twist, f"{PREFIX}/hwanggu/cmd_vel", 10)
 
     def on_clock(self, msg):
-        self.now = msg.clock.sec + msg.clock.nanosec * 1e-9
+        self.clock_received += 1
+        now = msg.clock.sec + msg.clock.nanosec * 1e-9
+        if self.watchdog.observe(now, time.monotonic()):
+            self.now = now
 
     def on_pose(self, name, msg):
         t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
@@ -168,8 +176,8 @@ class Follower(Node):
         self.received[name] += 1
 
     def command(self, moving):
-        vx, self.mode = (0.0, "stand") if not moving else follower_command(
-            self.now if self.now is not None else float("nan"),
+        vx, self.mode = guarded_follower_command(
+            moving, self.watchdog, time.monotonic(), self.now,
             self.samples["baekgu"], self.samples["hwanggu"])
         m = Twist()
         m.linear.x = vx
@@ -181,6 +189,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--world", required=True, help="local generated shared_world.xml")
     p.add_argument("--out", required=True, help="new, empty directory outside the repository")
+    p.add_argument("--fault", choices=("pose", "clock"), default="pose",
+                   help="drop leader oracle pose or the clock topic after 11 simulated seconds")
     args = p.parse_args()
     if os.environ.get("ROS_DOMAIN_ID") != "215" or os.environ.get("ROS_LOCALHOST_ONLY") != "1":
         raise SystemExit("use ROS_DOMAIN_ID=215 and ROS_LOCALHOST_ONLY=1 with hardware disconnected")
@@ -214,6 +224,11 @@ def main():
         rows = []
         follow_ticks = 0
         first_stale = None
+        first_zero = None
+        first_zero_mode = None
+        fault_wall = None
+        first_stale_wall = None
+        clock_faults_before_injection = 0
         start = loss = after_stop = None
         wall_start = time.monotonic()
         for k in range(round(18 / DT)):
@@ -224,14 +239,22 @@ def main():
                 loss = [sim.data.xpos[sim.bases[n], :2].copy() for n in ROBOTS]
             if k == round(14 / DT):
                 after_stop = sim.data.xpos[sim.bases["hwanggu"], :2].copy()
-            sim.publish_state(loss_start=11.0)
+            if now >= 11.0 and fault_wall is None:
+                fault_wall = time.monotonic()
+            sim.publish_state(loss_start=11.0, fault=args.fault)
             # Process actual ROS subscriptions before calculating commands.
             for _ in range(16):
                 executor.spin_once(timeout_sec=0.0)
             v = follower.command(moving=now >= 3.0)
             follow_ticks += int(follower.mode == "follow")
-            if now >= 11.0 and follower.mode == "stale_pose" and first_stale is None:
+            if 3.0 <= now < 11.0 and follower.mode == "stale_clock":
+                clock_faults_before_injection += 1
+            expected_mode = "stale_pose" if args.fault == "pose" else "stale_clock"
+            if now >= 11.0 and v == 0.0 and first_zero is None:
+                first_zero, first_zero_mode = now, follower.mode
+            if now >= 11.0 and follower.mode == expected_mode and first_stale is None:
                 first_stale = now
+                first_stale_wall = time.monotonic() - fault_wall
             lead = Twist()
             lead.linear.x = 0.06 if 3.0 <= now < 17.0 else 0.0
             leader_pub.publish(lead)
@@ -256,21 +279,38 @@ def main():
             w.writerows(rows)
         result = dict(world_sha256=hashlib.sha256(world.read_bytes()).hexdigest(),
                       pose_source="simulator_ground_truth", ros_domain=215,
-                      position_dropout_s=11.0, timeout_s=0.30, leader_forward_m=leader_move,
+                      fault=args.fault, fault_start_sim_s=11.0, timeout_s=0.30, leader_forward_m=leader_move,
                       follower_forward_m=follower_move, follower_final_drift_m=drift,
                       min_base_center_distance_m=sim.min_distance, cross_contact_physics_steps=sim.cross_steps,
                       min_body_height_m=sim.heights, poses_sent=sim.pose_sent,
+                      clock_sent=sim.clock_sent, clock_received=follower.clock_received,
                       poses_received=follower.received, command_messages_received=sim.received,
                       follow_ticks=follow_ticks, first_stale_sim_s=first_stale,
+                      first_stale_wall_after_fault_s=first_stale_wall,
+                      first_zero_sim_s=first_zero, first_zero_mode=first_zero_mode,
+                      clock_faults_before_injection=clock_faults_before_injection,
                       follower_zero_commands_received_after_loss=sim.follower_zero_after_loss,
                       final_mode=follower.mode)
+        # Verify that the intended channel actually stopped while the other
+        # kind of message continued; merely changing mode is not enough.
+        fault_exercised = (
+            sim.pose_sent["baekgu"] < 0.8 * sim.pose_sent["hwanggu"]
+            and follower.clock_received > sim.pose_sent["baekgu"]
+            if args.fault == "pose" else
+            sim.clock_sent < 0.8 * sim.pose_sent["baekgu"]
+            and follower.received["baekgu"] > follower.clock_received
+        )
+        result["fault_exercised"] = bool(fault_exercised)
         ok = (leader_move >= .05 and follower_move >= .05 and drift < .03
               and sim.min_distance >= .6
               and min(sim.heights.values()) >= .18 and sim.cross_steps == 0
-              and follower.mode == "stale_pose" and min(sim.received.values()) > 0
+              and follower.mode == expected_mode and min(sim.received.values()) > 0
               and min(follower.received.values()) > 0 and follow_ticks > 10
-              and first_stale is not None and 11.0 <= first_stale < 12.0
-              and sim.follower_zero_after_loss > 0)
+              and first_stale is not None and 11.0 <= first_stale < 17.0
+              and first_stale_wall is not None and 0.0 <= first_stale_wall < 3.0
+              and clock_faults_before_injection == 0
+              and (args.fault != "clock" or first_stale_wall >= 0.15)
+              and sim.follower_zero_after_loss > 0 and fault_exercised)
         result["smoke_pass"] = bool(ok)
         (out / "result.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
         print(json.dumps(result, indent=2, allow_nan=False), flush=True)
