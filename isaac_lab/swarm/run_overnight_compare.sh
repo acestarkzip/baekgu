@@ -23,8 +23,27 @@ if pgrep -af '[r]un_isaac.py|[r]un_ubuntu.sh|[e]val_walk_load.py'; then
   echo '중단: 기존 학습 또는 평가가 실행 중입니다.'
   exit 1
 fi
-ACTIVE_GPU="$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits | tr -d '[:space:]')"
-[ -z "$ACTIVE_GPU" ] || { echo "중단: GPU 계산 프로세스가 있습니다: $ACTIVE_GPU"; exit 1; }
+ALLOW_RUSTDESK_PID="${BAEKGU_ALLOW_RUSTDESK_PID:-}"
+if [ -n "$ALLOW_RUSTDESK_PID" ] && [[ ! "$ALLOW_RUSTDESK_PID" =~ ^[0-9]+$ ]]; then
+  echo '중단: 허용할 RustDesk PID가 올바르지 않습니다.'
+  exit 1
+fi
+GPU_PIDS="$(nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)"
+ACTIVE_GPU=""
+for gpu_pid in $GPU_PIDS; do
+  gpu_exe="$(readlink -f "/proc/$gpu_pid/exe" 2>/dev/null || true)"
+  if [ "$gpu_pid" = "$ALLOW_RUSTDESK_PID" ] && [ "$gpu_exe" = '/usr/share/rustdesk/rustdesk' ]; then
+    echo "GPU_ALLOWLISTED: RustDesk PID $gpu_pid"
+  else
+    ACTIVE_GPU="${ACTIVE_GPU}${gpu_pid} "
+  fi
+done
+[ -z "$ACTIVE_GPU" ] || { echo "중단: 다른 GPU 계산 프로세스가 있습니다: $ACTIVE_GPU"; exit 1; }
+FREE_GPU_MB="$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits | tr -d '[:space:]')"
+if [[ ! "$FREE_GPU_MB" =~ ^[0-9]+$ ]] || [ "$FREE_GPU_MB" -lt 6000 ]; then
+  echo "중단: GPU 여유 메모리가 부족하거나 확인되지 않았습니다: $FREE_GPU_MB MiB"
+  exit 1
+fi
 AVAIL_KB="$(df -Pk "$HOME" | awk 'NR==2 {print $4}')"
 [ "$AVAIL_KB" -ge 10485760 ] || { echo '중단: 저장 공간이 10GiB보다 적습니다.'; exit 1; }
 
