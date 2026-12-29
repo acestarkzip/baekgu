@@ -40,7 +40,7 @@ Operator joystick/mobile → command arbiter (deadman, freshness, limits) → pe
 | 온보드 펌웨어 | 교정, 관절 제한, 시간 초과, 통신 시험. 승인 전에는 굽지 않음 | [원본 펌웨어](../yertle/software/README.md) (PWM 서보용) |
 | ROS 2 어댑터 | 토픽, launch, namespace, TF, odom, 안전 감시 | [원본 패키지](../yertle/ros2/README.md) |
 | 모방학습 | 시연 데이터와 BC | 없음 |
-| 군집 | leader/follower, 2대 시뮬레이션, 간격 유지, 충돌 회피, 통신 두절 시험, 여러 대 조종 중재 | [Isaac Lab 군집 환경](../isaac_lab/swarm/README.md) (점 로봇 학습과 Isaac 첫 점검, Isaac 학습 NOT_RUN) |
+| 군집 | leader/follower, 2대 시뮬레이션, 간격 유지, 충돌 회피, 통신 두절 시험, 여러 대 조종 중재 | [Isaac Lab 군집 환경과 MAPPO](../isaac_lab/swarm/README.md) (3대, G08 미달). [MuJoCo·ROS 2 기초 실험](../experiments/swarm-control/README.md)은 [Draft PR #157](https://github.com/acestarkzip/baekgu/pull/157) 진행 중. 실물 검증 없음 |
 
 ## 일정 (목표이며 확정 약속 아님, KST)
 
