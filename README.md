@@ -56,6 +56,9 @@
 |---|---|
 | 현재 진행과 검증 / Status and evidence | [실험 기록](docs/EXPERIMENTS.md) · [테스트 목록](experiments/README.md) · [검증대장](docs/VERIFICATION.md) · [요구사항](docs/REQUIREMENTS.md) |
 | 실물 백구와 하드웨어 / Physical BAEKGU | [하드웨어 안내](hardware/README.md) · [D2 다리 설계](hardware/d2/README.md) · [배포·휴대폰 조종](robot/deploy/README.md) · [STS 버스](robot/sts_bus/README.md) |
+| 사족보행·보행 학습 / Quadruped locomotion | [보행 학습·평가](experiments/gait-c018/README.md) · [Isaac Lab](isaac_lab/README.md) · [MuJoCo 교차 검증](mujoco_sim/README.md) |
+| 가상 군집제어 / Multi-robot coordination | [2대 추종·통신 실험](experiments/swarm-control/README.md) · [연구 계획](docs/QUAD-SWARM.md) · [진행 중 코드 PR #157](https://github.com/acestarkzip/baekgu/pull/157) |
+| ROS 2·SLAM·Nav2 | [가상 자율주행 시험](experiments/ros2-nav/README.md) · [MuJoCo ROS 2 안내](mujoco_sim/README.md) |
 | MuJoCo 시뮬레이션 | [모델과 실행 안내](mujoco_sim/README.md) · [저속 걸음 실험](experiments/low-speed-gait/README.md) |
 | Isaac Lab 시뮬레이션·학습 | [Isaac Lab 안내](isaac_lab/README.md) · [C018 보행 기록](experiments/gait-c018/README.md) |
 | Yertle 원본 자료 / Inherited Yertle | [원본 안내](yertle/README.md) · [CAD](yertle/design/README.md) · [펌웨어·UI](yertle/software/README.md) · [PyBullet 학습](yertle/learning/README.md) · [ROS 2](yertle/ros2/README.md) |
