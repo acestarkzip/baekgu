@@ -1,0 +1,290 @@
+#!/usr/bin/env python3
+"""Two robots in one MuJoCo world with ROS 2 messages. SIMULATION ONLY.
+
+The pose topics are simulator ground truth, not odometry/SLAM. Run only on an
+isolated ROS domain with real robot control disconnected. This is an integration
+smoke, not a collision-avoidance or hardware safety controller.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import math
+import os
+import sys
+import time
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import rclpy
+from geometry_msgs.msg import PoseStamped, TransformStamped, Twist
+from rclpy.executors import SingleThreadedExecutor
+from rclpy.node import Node
+from rosgraph_msgs.msg import Clock
+from tf2_ros import TransformBroadcaster
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "robot/deploy"))
+from crawl_gait import CrawlController, JOINTS  # noqa: E402
+from swarm_core import Sample, follower_command  # noqa: E402
+
+PREFIX = "/baekgu_swarm_sim_test"
+ROBOTS = ("baekgu", "hwanggu")
+DT = 0.02
+
+
+def stamp(msg, t):
+    ns = max(0, int(round(t * 1_000_000_000)))
+    msg.sec, msg.nanosec = divmod(ns, 1_000_000_000)
+
+
+class SharedWorld(Node):
+    def __init__(self, path):
+        super().__init__("shared_world", namespace=PREFIX)
+        self.model = mujoco.MjModel.from_xml_path(str(path))
+        self.data = mujoco.MjData(self.model)
+        if self.model.nu != 24:
+            raise ValueError(f"expected 24 actuators, got {self.model.nu}")
+        self.substeps = round(DT / self.model.opt.timestep)
+        if self.substeps < 1 or abs(self.substeps * self.model.opt.timestep - DT) > 1e-9:
+            raise ValueError("physics timestep is incompatible with 20ms control")
+        self.bases, self.ids, self.gait = {}, {}, {}
+        self.cmd = {n: 0.0 for n in ROBOTS}
+        self.cmd_at = {n: -1e9 for n in ROBOTS}
+        self.received = {n: 0 for n in ROBOTS}
+        self.follower_zero_after_loss = 0
+        self.pose_sent = {n: 0 for n in ROBOTS}
+        self.heights = {n: float("inf") for n in ROBOTS}
+        self.min_distance = float("inf")
+        self.cross_steps = 0
+        self.pubs = {}
+        self.subs = []
+        stand = {"shoulder": 0.0, "thigh": 0.35, "shin": -0.52}
+        for name, x in (("baekgu", 0.6), ("hwanggu", -0.6)):
+            self.bases[name] = self.model.body(f"{name}_base_link").id
+            free = self.model.joint(f"{name}_base").id
+            qadr = self.model.jnt_qposadr[free]
+            self.data.qpos[qadr:qadr + 2] = (x, 0.0)
+            self.ids[name], initial = [], []
+            for joint in JOINTS:
+                full = f"{name}_{joint}"
+                q = stand[joint.rsplit("_", 1)[1]]
+                jid, aid = self.model.joint(full).id, self.model.actuator(full).id
+                self.data.qpos[self.model.jnt_qposadr[jid]] = q
+                self.data.ctrl[aid] = q
+                self.ids[name].append(aid)
+                initial.append(q)
+            self.gait[name] = CrawlController(dt=DT)
+            self.gait[name].start_from(initial)
+            self.pubs[name] = self.create_publisher(PoseStamped, f"{PREFIX}/{name}/oracle_pose", 10)
+            self.subs.append(self.create_subscription(Twist, f"{PREFIX}/{name}/cmd_vel",
+                                lambda msg, n=name: self.on_command(n, msg), 10))
+        self.clock_pub = self.create_publisher(Clock, "/clock", 10)
+        self.transforms = TransformBroadcaster(self)
+        mujoco.mj_forward(self.model, self.data)
+
+    def on_command(self, name, msg):
+        vx = float(msg.linear.x)
+        self.cmd[name] = min(0.1, max(-0.1, vx)) if math.isfinite(vx) else 0.0
+        self.cmd_at[name] = float(self.data.time)
+        self.received[name] += 1
+        if name == "hwanggu" and self.data.time >= 11.4 and abs(self.cmd[name]) < 1e-9:
+            self.follower_zero_after_loss += 1
+
+    def publish_state(self, loss_start):
+        now = float(self.data.time)
+        c = Clock()
+        stamp(c.clock, now)
+        self.clock_pub.publish(c)
+        for name in ROBOTS:
+            bid = self.bases[name]
+            pos, quat = self.data.xpos[bid], self.data.xquat[bid]
+            if name != "baekgu" or now < loss_start:
+                p = PoseStamped()
+                stamp(p.header.stamp, now)
+                p.header.frame_id = "sim_world"
+                p.pose.position.x, p.pose.position.y, p.pose.position.z = map(float, pos)
+                p.pose.orientation.w, p.pose.orientation.x, p.pose.orientation.y, p.pose.orientation.z = map(float, quat)
+                self.pubs[name].publish(p)
+                self.pose_sent[name] += 1
+            # Simulation truth visualisation only, not odometry or localisation.
+            tf = TransformStamped()
+            stamp(tf.header.stamp, now)
+            tf.header.frame_id = "sim_world"
+            tf.child_frame_id = f"{name}/base_link"
+            tf.transform.translation.x, tf.transform.translation.y, tf.transform.translation.z = map(float, pos)
+            tf.transform.rotation.w, tf.transform.rotation.x, tf.transform.rotation.y, tf.transform.rotation.z = map(float, quat)
+            self.transforms.sendTransform(tf)
+
+    def step(self):
+        now = float(self.data.time)
+        for name in ROBOTS:
+            vx = self.cmd[name] if 0 <= now - self.cmd_at[name] <= 0.5 else 0.0
+            targets = self.gait[name].step((vx, 0.0, 0.0))
+            if len(targets) != 12 or not np.isfinite(targets).all():
+                raise RuntimeError("invalid simulated joint targets")
+            self.data.ctrl[self.ids[name]] = targets
+        for _ in range(self.substeps):
+            mujoco.mj_step(self.model, self.data)
+            if not np.isfinite(self.data.qpos).all():
+                raise RuntimeError("non-finite simulated position")
+            for name in ROBOTS:
+                self.heights[name] = min(self.heights[name], float(self.data.xpos[self.bases[name], 2]))
+            a, b = (self.data.xpos[self.bases[n], :2] for n in ROBOTS)
+            self.min_distance = min(self.min_distance, float(np.linalg.norm(a - b)))
+            roots = set(self.bases.values())
+            touching = False
+            for i in range(self.data.ncon):
+                c = self.data.contact[i]
+                ra = int(self.model.body_rootid[self.model.geom_bodyid[c.geom1]])
+                rb = int(self.model.body_rootid[self.model.geom_bodyid[c.geom2]])
+                if {ra, rb} == roots:
+                    touching = True
+                    break
+            self.cross_steps += int(touching)
+
+
+class Follower(Node):
+    def __init__(self):
+        super().__init__("follower", namespace=PREFIX)
+        self.samples = {n: None for n in ROBOTS}
+        self.received = {n: 0 for n in ROBOTS}
+        self.now = None
+        self.mode = "missing_clock"
+        self.subs = [self.create_subscription(Clock, "/clock", self.on_clock, 10)]
+        for name in ROBOTS:
+            self.subs.append(self.create_subscription(PoseStamped, f"{PREFIX}/{name}/oracle_pose",
+                             lambda msg, n=name: self.on_pose(n, msg), 10))
+        self.pub = self.create_publisher(Twist, f"{PREFIX}/hwanggu/cmd_vel", 10)
+
+    def on_clock(self, msg):
+        self.now = msg.clock.sec + msg.clock.nanosec * 1e-9
+
+    def on_pose(self, name, msg):
+        t = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        self.samples[name] = Sample(float(msg.pose.position.x), t)
+        self.received[name] += 1
+
+    def command(self, moving):
+        vx, self.mode = (0.0, "stand") if not moving else follower_command(
+            self.now if self.now is not None else float("nan"),
+            self.samples["baekgu"], self.samples["hwanggu"])
+        m = Twist()
+        m.linear.x = vx
+        self.pub.publish(m)
+        return vx
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--world", required=True, help="local generated shared_world.xml")
+    p.add_argument("--out", required=True, help="new, empty directory outside the repository")
+    args = p.parse_args()
+    if os.environ.get("ROS_DOMAIN_ID") != "215" or os.environ.get("ROS_LOCALHOST_ONLY") != "1":
+        raise SystemExit("use ROS_DOMAIN_ID=215 and ROS_LOCALHOST_ONLY=1 with hardware disconnected")
+    world = Path(args.world).resolve(strict=True)
+    out = Path(args.out).resolve()
+    repo = Path(__file__).resolve().parents[1]
+    if out == repo or repo in out.parents:
+        raise SystemExit("output must be outside repository")
+    out.mkdir(parents=True, exist_ok=False)
+    rclpy.init(args=[])
+    sim = follower = executor = None
+    try:
+        sim = SharedWorld(world)
+        follower = Follower()
+        leader_pub = sim.create_publisher(Twist, f"{PREFIX}/baekgu/cmd_vel", 10)
+        executor = SingleThreadedExecutor()
+        executor.add_node(sim)
+        executor.add_node(follower)
+        # DDS discovery is not instantaneous. Do not silently bypass ROS.
+        deadline = time.monotonic() + 12.0
+        while time.monotonic() < deadline:
+            executor.spin_once(timeout_sec=0.02)
+            if (sim.pubs["baekgu"].get_subscription_count() >= 1
+                and sim.pubs["hwanggu"].get_subscription_count() >= 1
+                and follower.pub.get_subscription_count() >= 1
+                and leader_pub.get_subscription_count() >= 1
+                and sim.clock_pub.get_subscription_count() >= 1):
+                break
+        else:
+            raise RuntimeError("ROS topic discovery timed out")
+        rows = []
+        follow_ticks = 0
+        first_stale = None
+        start = loss = after_stop = None
+        wall_start = time.monotonic()
+        for k in range(round(18 / DT)):
+            now = float(sim.data.time)
+            if k == round(3 / DT):
+                start = [sim.data.xpos[sim.bases[n], :2].copy() for n in ROBOTS]
+            if k == round(11 / DT):
+                loss = [sim.data.xpos[sim.bases[n], :2].copy() for n in ROBOTS]
+            if k == round(14 / DT):
+                after_stop = sim.data.xpos[sim.bases["hwanggu"], :2].copy()
+            sim.publish_state(loss_start=11.0)
+            # Process actual ROS subscriptions before calculating commands.
+            for _ in range(16):
+                executor.spin_once(timeout_sec=0.0)
+            v = follower.command(moving=now >= 3.0)
+            follow_ticks += int(follower.mode == "follow")
+            if now >= 11.0 and follower.mode == "stale_pose" and first_stale is None:
+                first_stale = now
+            lead = Twist()
+            lead.linear.x = 0.06 if 3.0 <= now < 17.0 else 0.0
+            leader_pub.publish(lead)
+            for _ in range(16):
+                executor.spin_once(timeout_sec=0.0)
+            if k % 5 == 0:
+                rows.append((now, float(sim.data.xpos[sim.bases["baekgu"], 0]),
+                             float(sim.data.xpos[sim.bases["hwanggu"], 0]),
+                             v, follower.mode))
+            sim.step()
+            # Keep DDS and the simulation clock near real time; do not share a
+            # host clock with any physical robot.
+            time.sleep(max(0.0, wall_start + (k + 1) * DT - time.monotonic()))
+        if start is None or loss is None or after_stop is None:
+            raise RuntimeError("missing evaluation snapshots")
+        leader_move = float(loss[0][0] - start[0][0])
+        follower_move = float(loss[1][0] - start[1][0])
+        drift = float(np.linalg.norm(sim.data.xpos[sim.bases["hwanggu"], :2] - after_stop))
+        with (out / "trajectory.csv").open("w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(("sim_time_s", "leader_oracle_x_m", "follower_oracle_x_m", "follower_cmd_mps", "mode"))
+            w.writerows(rows)
+        result = dict(world_sha256=hashlib.sha256(world.read_bytes()).hexdigest(),
+                      pose_source="simulator_ground_truth", ros_domain=215,
+                      position_dropout_s=11.0, timeout_s=0.30, leader_forward_m=leader_move,
+                      follower_forward_m=follower_move, follower_final_drift_m=drift,
+                      min_base_center_distance_m=sim.min_distance, cross_contact_physics_steps=sim.cross_steps,
+                      min_body_height_m=sim.heights, poses_sent=sim.pose_sent,
+                      poses_received=follower.received, command_messages_received=sim.received,
+                      follow_ticks=follow_ticks, first_stale_sim_s=first_stale,
+                      follower_zero_commands_received_after_loss=sim.follower_zero_after_loss,
+                      final_mode=follower.mode)
+        ok = (leader_move >= .05 and follower_move >= .05 and drift < .03
+              and sim.min_distance >= .6
+              and min(sim.heights.values()) >= .18 and sim.cross_steps == 0
+              and follower.mode == "stale_pose" and min(sim.received.values()) > 0
+              and min(follower.received.values()) > 0 and follow_ticks > 10
+              and first_stale is not None and 11.0 <= first_stale < 12.0
+              and sim.follower_zero_after_loss > 0)
+        result["smoke_pass"] = bool(ok)
+        (out / "result.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
+        print(json.dumps(result, indent=2, allow_nan=False), flush=True)
+        print("SWARM_ROS_SMOKE_OK" if ok else "SWARM_ROS_SMOKE_NEEDS_REVIEW", flush=True)
+        return 0 if ok else 1
+    finally:
+        if executor is not None:
+            executor.shutdown()
+        if follower is not None:
+            follower.destroy_node()
+        if sim is not None:
+            sim.destroy_node()
+        rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
