@@ -4,6 +4,10 @@
 
 Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
 
+## 2026-12-29 daily summary
+
+- **Third evaluation seed for the exported #6 and mjlab policy 4 (simulation)**: policy 4 again had fewer falls, but both exceeded the estimated rated load. Fixed missing STS bus module dependencies in the separate evaluation folder; checked completion and CSV rows. No retraining or hardware PASS. [Evidence and cumulative results](mujoco_sim/README.md#8-세-번째-시드로-정책-비교-재검증-2026-12-29).
+
 ## 2026-12-27 daily summary
 
 - **mjlab policy 4 also falls less than #6 in Isaac Lab, another physics engine (simulation)**: 9 / 7 against 60 / 60 falls with the servos that fit the logs (6 commands × 64 robots × 10 s, two seeds); with the original servo values both fall 0–1 times. Forward 0.18 of 0.30 m/s (#6 0.20), turning 0.54 of 0.80 rad/s (0.52). Servo load is no better: up to 124 % of rated (123 %). Evidence: [mujoco](mujoco_sim/README.md#7-4차-정책을-isaac-lab에서도-시험-2026-12-27-12-28).
