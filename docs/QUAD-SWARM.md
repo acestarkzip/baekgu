@@ -39,7 +39,7 @@ Operator joystick/mobile → command arbiter (deadman, freshness, limits) → pe
 | 로봇 모델 변형 | 백구 전용 URDF/USD와 검증 | [simulation](../simulation/README.md), 생성한 USD는 Git에 없음 |
 | 온보드 펌웨어 | 교정, 관절 제한, 시간 초과, 통신 시험. 승인 전에는 굽지 않음 | [원본 펌웨어](../yertle/software/README.md) (PWM 서보용) |
 | ROS 2 어댑터 | 토픽, launch, namespace, TF, odom, 안전 감시 | [원본 패키지](../yertle/ros2/README.md) |
-| 모방학습 | 시연 데이터와 BC | 없음 |
+| 모방학습 | 시연 데이터와 BC | [시뮬레이션 BC MVP](../mujoco_sim/imitation/README.md) (수집·GPU 학습·물리 평가 NOT_RUN; RL+IL 후속) |
 | 군집 | leader/follower, 2대 시뮬레이션, 간격 유지, 충돌 회피, 통신 두절 시험, 여러 대 조종 중재 | 없음 |
 
 ## 일정 (목표이며 확정 약속 아님, KST)
