@@ -1,65 +1,44 @@
-# ROS 2 integration
+# ROS 2 연결
 
-> **Scope:** The demos below exercise the inherited Yertle simulation and ROS 2 software interfaces. They do not establish operation of a physical BAEKGU robot. Current BAEKGU-specific evidence is indexed in [docs/EXPERIMENTS.md](../../docs/EXPERIMENTS.md).
+**한국어** · [English](README.en.md)
 
-A ROS 2 node that runs the learned locomotion policy on Yertle.
+> **범위:** 아래 시연은 물려받은 Yertle 시뮬레이션과 ROS 2 소프트웨어를 시험한 것이다. 실물 백구가 동작한다는 뜻이 아니다. 백구의 근거는 [실험 기록](../../docs/EXPERIMENTS.md)에 있다.
+
+학습한 보행 정책을 Yertle에서 실행하는 ROS 2 노드이다.
 
 ```
 ros2/
-    yertle_rl/                 ament_python package
-        yertle_rl/policy_node.py   the node (thin wrapper over learning/deploy.py)
-        package.xml, setup.py      package metadata
+    yertle_rl/                 ament_python 패키지
+        yertle_rl/policy_node.py   노드 (learning/deploy.py를 감싼 얇은 코드)
+        package.xml, setup.py      패키지 정보
 ```
 
-## What the node does
+## 노드가 하는 일
 
-`policy_node` subscribes to a velocity command and IMU (and optionally joint
-feedback), runs the trained policy at a fixed control rate, and publishes 12
-joint targets:
+`policy_node`는 속도 명령과 IMU(원하면 관절 값도)를 받아 정해진 주기로 정책을 실행하고, 관절 목표 12개를 내보낸다.
 
-| Direction | Topic | Type |
+| 방향 | 토픽 | 형식 |
 |-----------|-------|------|
-| sub | `/cmd_vel` | `geometry_msgs/Twist` |
-| sub | `/imu/data` | `sensor_msgs/Imu` |
-| sub | `/joint_states` (optional) | `sensor_msgs/JointState` |
-| pub | `/joint_commands` | `std_msgs/Float64MultiArray` (12 targets, rad) |
+| 받음 | `/cmd_vel` | `geometry_msgs/Twist` |
+| 받음 | `/imu/data` | `sensor_msgs/Imu` |
+| 받음 | `/joint_states` (선택) | `sensor_msgs/JointState` |
+| 보냄 | `/joint_commands` | `std_msgs/Float64MultiArray` (목표 12개, rad) |
 
-The heavy lifting (observation assembly, policy inference, joint limiting) lives
-in [`learning/deploy.py`](../learning/deploy.py), which is validated by the
-simulation self-check (`python -m learning.deploy --check`). The node is a thin
-ROS wrapper around that same tested core.
+관측 만들기, 정책 계산, 관절 제한은 [`learning/deploy.py`](../learning/deploy.py)에 있고, 시뮬레이션 자체 점검(`python -m learning.deploy --check`)으로 확인한다. 노드는 그 코드를 감싸기만 한다.
 
-## Status
+## 상태
 
-Built and run on **ROS 2 Humble**: the package compiles with `colcon`, and the
-node runs live — publishing a `/cmd_vel` and an `/imu` produces `/joint_commands`
-(12 joint targets) from the policy. It was validated on Windows with no WSL, via
-RoboStack (ROS 2 as conda packages), which is the quickest way to run it here.
+**ROS 2 Humble**에서 빌드하고 실행했다. `colcon`으로 빌드되고, `/cmd_vel`과 `/imu`를 보내면 정책이 `/joint_commands`(관절 목표 12개)를 낸다. WSL 없이 Windows에서 RoboStack(conda로 설치하는 ROS 2)으로 확인했으며, 여기서 가장 빨리 돌려 보는 방법이다.
 
-**Closed-loop demo.** `demo_ros2_loop.py` runs the full control loop over ROS 2
-topics: a PyBullet simulation node publishes `/joint_states` and `/imu/data` and
-applies `/joint_commands`, while `policy_node` runs the trained policy against a
-`/cmd_vel` command. With the trained PyBullet policy the robot walks
-(~0.5 m of base travel in 8 s at a 0.25 m/s command):
+**폐루프 시연.** `demo_ros2_loop.py`는 전체 제어 고리를 ROS 2 토픽으로 돌린다. PyBullet 시뮬레이션 노드가 `/joint_states`와 `/imu/data`를 보내고 `/joint_commands`를 적용하며, `policy_node`가 `/cmd_vel` 명령에 따라 정책을 실행한다. PyBullet에서 학습한 정책으로 로봇이 걷는다 (0.25 m/s 명령에서 8초에 약 0.5 m).
 
 ```bash
 conda run -n ros2 python ros2/demo_ros2_loop.py --policy learning/runs/ppo_walk2/policy.zip
 ```
 
-**Isaac Sim bridge (validated, bidirectional).** `isaac_lab/ros2_bridge.py`
-exposes the GPU simulation on ROS 2 topics through Isaac's
-`isaacsim.ros2.bridge` OmniGraph extension: it publishes `/joint_states` and
-`/clock` and subscribes to `/joint_command` (sensor_msgs/JointState). This was
-verified end to end across two separate ROS 2 installations: the RoboStack env
-receives all 12 Yertle joints on `/joint_states`, and commanding
-`/joint_command` from RoboStack moves the joints in Isaac (thigh commanded to
--1.2 rad, tracked exactly). Two Windows notes, handled by the launcher: the
-bridge needs `ROS_DISTRO=humble` and Isaac's bundled
-`isaacsim.ros2.bridge\humble\lib` on `PATH` before startup, and the sim loop
-must step with an app update (`sim.step(render=True)`) or the OmniGraph
-publishers never tick.
+**Isaac Sim 연결 (양방향 확인).** `isaac_lab/ros2_bridge.py`는 Isaac의 `isaacsim.ros2.bridge` OmniGraph 확장으로 GPU 시뮬레이션을 ROS 2 토픽에 연결한다. `/joint_states`와 `/clock`을 보내고 `/joint_command`(sensor_msgs/JointState)를 받는다. 서로 다른 ROS 2 설치 두 곳 사이에서 끝까지 확인했다. RoboStack 쪽은 `/joint_states`로 관절 12개를 모두 받고, RoboStack에서 `/joint_command`를 보내면 Isaac의 관절이 움직인다 (허벅지 -1.2 rad 명령을 그대로 따라감). Windows에서 주의할 점 두 가지는 실행 파일이 처리한다. 시작 전에 `ROS_DISTRO=humble`과 Isaac에 들어 있는 `isaacsim.ros2.bridge\humble\lib`이 `PATH`에 있어야 하고, 시뮬레이션 고리는 앱 갱신과 함께(`sim.step(render=True)`) 돌아야 한다. 그러지 않으면 OmniGraph가 토픽을 보내지 않는다.
 
-## Build and run — Linux (Ubuntu, ROS 2 Humble/Jazzy)
+## 빌드와 실행: 리눅스 (Ubuntu, ROS 2 Humble/Jazzy)
 
 ```bash
 # from a sourced ROS 2 workspace
@@ -74,7 +53,9 @@ PYTHONPATH=/path/to/yertle ros2 run yertle_rl policy_node \
     --ros-args -p policy_path:=/path/to/policy.zip
 ```
 
-## Build and run — Windows (no WSL, via RoboStack)
+위 명령에서 `learning` 패키지를 찾을 수 있도록 저장소 맨 위 폴더를 `PYTHONPATH`에 넣는다.
+
+## 빌드와 실행: Windows (WSL 없이 RoboStack)
 
 ```bat
 :: install Miniforge, then create a ROS 2 env
@@ -86,18 +67,13 @@ cd yertle\ros2
 conda run -n ros2 colcon build --base-paths . --build-base %USERPROFILE%\ros_ws\build --install-base %USERPROFILE%\ros_ws\install
 ```
 
-Before building, set your maintainer email in `package.xml` and `setup.py`
-(currently a placeholder). The node runs with no `policy_path` too, in which
-case it outputs the standing pose (handy for a plumbing check).
+빌드 전에 `package.xml`과 `setup.py`의 관리자 이메일을 바꾼다 (지금은 임시값). `policy_path` 없이도 실행되며, 그때는 서기 자세를 내보내 연결만 확인할 때 쓸 수 있다.
 
-## Wiring it to the robot
+## 로봇에 연결하기
 
-`/joint_commands` (target joint angles in radians) can be consumed by either:
+`/joint_commands`(관절 목표 각도, rad)는 다음 중 하나로 쓴다.
 
-* a `ros2_control` forward position controller in a Gazebo/RViz simulation, or
-* a small relay that reuses `learning.deploy.servo_command_string` to forward
-  the targets to the ESP32 firmware over UDP.
+* Gazebo/RViz 시뮬레이션의 `ros2_control` 위치 제어기
+* `learning.deploy.servo_command_string`으로 목표를 ESP32 펌웨어에 UDP로 넘기는 작은 중계 프로그램
 
-The IMU and joint feedback plumbing mirrors the sim-to-real notes in
-[`learning/README.md`](../learning/README.md): base linear velocity is a
-privileged term and is zero-filled on hardware.
+IMU와 관절 값 연결은 [PyBullet 학습 안내](../learning/README.md)의 sim-to-real 설명과 같다. 몸통 이동 속도는 실물에서 잴 수 없는 값이라 하드웨어에서는 0으로 채운다.
