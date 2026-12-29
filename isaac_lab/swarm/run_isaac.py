@@ -52,7 +52,7 @@ app = AppLauncher(a).app
 
 sys.path.insert(0, str(REPO))
 from isaac_lab.swarm import learn  # noqa: E402
-from isaac_lab.swarm.swarm_core import TaskCfg, rule  # noqa: E402
+from isaac_lab.swarm.swarm_core import TaskCfg, rule, rule_tuned  # noqa: E402
 from isaac_lab.swarm.swarm_env import SwarmEnv, make_cfg  # noqa: E402
 
 
@@ -96,7 +96,7 @@ def main():
     print(f"range: {[[round(float(x), 3) for x in r] for r in w.robot.data.joint_pos_limits[0]]}")
     print(f"mass per robot {[round(m, 3) for m in env.mass]} kg; policy step 0.02 s, command step {env.step_dt:.2f} s, device {env.device}", flush=True)
     commit = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    result, who = dict(simulator="Isaac Lab, PhysX", commit=commit, args=vars(a)), {"rule": rule}
+    result, who = dict(simulator="Isaac Lab, PhysX", commit=commit, args=vars(a)), {"rule": rule, "rule tuned": rule_tuned}
     if a.mode == "check":
         with torch.no_grad():
             commands(env, ((0, 0, 0), (0.15, 0, 0), (0.3, 0, 0), (-0.2, 0, 0), (0, 0.15, 0), (0, 0, 0.8)))

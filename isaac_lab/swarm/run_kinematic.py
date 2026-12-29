@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from isaac_lab.swarm import learn  # noqa: E402
 from isaac_lab.swarm.kinematic import KinematicSwarm  # noqa: E402
-from isaac_lab.swarm.swarm_core import TaskCfg, rule  # noqa: E402
+from isaac_lab.swarm.swarm_core import TaskCfg, rule, rule_tuned  # noqa: E402
 
 
 def main():
@@ -28,7 +28,7 @@ def main():
     a = p.parse_args()
     out = Path(a.out).resolve()
     out.mkdir(parents=True, exist_ok=False)
-    test, who = KinematicSwarm(TaskCfg(robots=a.robots), a.eval_envs, 0), {"rule": rule}
+    test, who = KinematicSwarm(TaskCfg(robots=a.robots), a.eval_envs, 0), {"rule": rule, "rule tuned": rule_tuned}
     if a.steps:
         env = KinematicSwarm(TaskCfg(robots=a.robots), a.num_envs, a.seed)
         runner = learn.make_runner(env, learn.agent_cfg(a.algorithm, a.steps, str(out), "run", a.seed))

@@ -46,6 +46,13 @@ class Test(unittest.TestCase):
         self.assertAlmostEqual(float(cmd[0, 1, 0]), 0.16, 4)
         self.assertLess(float(cmd[0, 1, 1:].abs().max()), 1e-5)
 
+    def test_slot_swings_when_the_leader_turns(self):
+        t, _ = task()
+        t.heard[0, 1, 5] = 0.2                              # neighbour turns left at 0.2 rad/s
+        side = core.rule(t.observe(), swing=0.8) - core.rule(t.observe())
+        self.assertAlmostEqual(float(side[0, 1, 1]) * core.HIGH[1], -0.16, 5)       # the slot 0.8 m behind goes right
+        self.assertEqual(float(side[0, 0].abs().max()), 0)
+
     def test_command_limits(self):
         t, _ = task()
         for a, want in ((9.0, core.HIGH), (-9.0, core.LOW)):
@@ -117,6 +124,8 @@ class Test(unittest.TestCase):
             self.skipTest("gymnasium is not installed")
         for robots in (2, 3):
             env = KinematicSwarm(core.TaskCfg(robots=robots), 20)
+            for row in compare(env, {"tuned": core.rule_tuned}, [1]):
+                self.assertEqual(row["ok"], 20, row)
             for row in compare(env, dict(rule=core.rule), [1]):
                 self.assertEqual(row["collisions"], 0, row)
                 if robots == 2:                             # with three the untuned rule misses the 0.20 m gate now and then

@@ -1,14 +1,14 @@
 """The same task with point robots instead of simulated legs: runs on a CPU in minutes, needs torch only.
 
 Each robot follows its velocity command with a delay and too slowly, by the amounts measured for mjlab policy 4 in Isaac Lab
-(issue 155: 75 % of the forward command, 87-100 % sideways, 94 % in the turn). It cannot fall, and there are no legs,
+(swarm_core.REACHED; until 2026-12-29 13:40 it was 0.80, 0.93, 0.90 from issue 155). It cannot fall, and there are no legs,
 servos or contacts. Use it to find mistakes in the task and to try trainings; a result here is not a walking result.
 """
 import torch
 
-from .swarm_core import OBS_DIM, SwarmTask, TaskCfg
+from .swarm_core import OBS_DIM, REACHED, SwarmTask, TaskCfg
 
-GAIN, SPREAD, LAG = (0.80, 0.93, 0.90), 0.15, 0.3        # share of the command reached, +- per robot, seconds
+GAIN, SPREAD, LAG = REACHED, 0.15, 0.3        # share of the command reached, +- per robot, seconds
 
 
 class KinematicSwarm:
