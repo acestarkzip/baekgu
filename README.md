@@ -51,7 +51,7 @@
 
 | 분야 | 바로가기 |
 |---|---|
-| 현재 진행과 검증 | [실험 기록](docs/EXPERIMENTS.md) · [테스트 목록](experiments/README.md) · [검증대장](docs/VERIFICATION.md) · [요구사항](docs/REQUIREMENTS.md) |
+| 현재 진행과 검증 | [실험 기록](docs/EXPERIMENTS.md) · [테스트 목록](experiments/README.md) · [검증대장](docs/VERIFICATION.md) · [요구사항](docs/REQUIREMENTS.md) · [변경 기록](CHANGELOG.ko.md) |
 | 실물 백구와 하드웨어 | [하드웨어 안내](hardware/README.md) · [D2 다리 설계](hardware/d2/README.md) · [배포·휴대폰 조종](robot/deploy/README.md) · [STS 버스](robot/sts_bus/README.md) |
 | 사족보행·보행 학습 | [보행 학습·평가](experiments/gait-c018/README.md) · [Isaac Lab](isaac_lab/README.md) · [MuJoCo 교차 검증](mujoco_sim/README.md) |
 | 가상 군집제어 | [Isaac Lab 3대 MAPPO](isaac_lab/swarm/README.md) · [2대 추종·통신 실험](experiments/swarm-control/README.md) · [연구 계획](docs/QUAD-SWARM.md) · [진행 중 코드 PR #157](https://github.com/acestarkzip/baekgu/pull/157) |
