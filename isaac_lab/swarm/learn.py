@@ -47,14 +47,15 @@ def learned(runner, names):
     return act
 
 
-def play(env, act, seed):
-    """One episode in every world. Returns the finished episodes."""
+def play(env, act, seed, started=lambda: None):
+    """One episode in every world. started() runs right after the reset. Returns the finished episodes."""
     base = env.unwrapped
     task, names = base.task, list(base.possible_agents)
     torch.manual_seed(seed)
     task.finished.clear()
     with torch.no_grad():
         obs, _ = env.reset()
+        started()
         for _ in range(round(task.cfg.seconds / task.cfg.dt) + 1):
             a = act(torch.stack([obs[k] for k in names], 1))
             obs = env.step({k: a[:, i] for i, k in enumerate(names)})[0]

@@ -148,6 +148,9 @@ class JointPositionAction:
     def reset(self, ids=None):
         self._raw_actions[ids] = 0.0
 
+    def apply_actions(self):
+        self._asset.set_joint_position_target(self._processed_actions, joint_ids=self._joint_ids)
+
 
 def install():
     def module(name, **kw):
@@ -198,7 +201,9 @@ def main():
         want = policy(Path(tmp))
         for robots in (2, 3):
             env = SwarmEnv(make_cfg(robots, Articulation.N, 0, 2.0), TaskCfg(robots=robots, seconds=2.0, drop=0.0, outage=0.0), "x.usd", tmp,
-                           servo_pairs=True, noise=False)
+                           off=("sensor", "strength", "zero"))
+            d = env.walkers[0].draws()
+            assert all(v.shape == (3,) for v in d.values()) and float(d["zero_error"].max()) == 0 and float(d["weakest"].min()) == 1
             names = env.possible_agents
             assert len({r.cfg.prim_path for r in env.scene.articulations.values()}) == robots
             assert all(abs(m - 2.3) < 1e-4 for m in env.mass)

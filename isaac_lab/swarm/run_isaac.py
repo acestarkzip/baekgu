@@ -20,7 +20,7 @@ from isaaclab.app import AppLauncher
 
 REPO = Path(__file__).resolve().parents[2]
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-p.add_argument("mode", choices=("check", "train", "eval"))
+p.add_argument("mode", choices=("check", "train", "eval", "falls"))
 p.add_argument("--policy", required=True, help="exported walking policy, e.g. mjlab policy 4")
 p.add_argument("--usd", required=True, help="robot USD with the knees bending back")
 p.add_argument("--out", default=None, help="new folder outside the repository for checkpoints and result.json")
@@ -30,6 +30,7 @@ p.add_argument("--leg", choices=("v03", "old"), default="v03", help="joint range
 p.add_argument("--stand", choices=("hold", "policy"), default="hold",
                help="with a zero command: fixed standing pose, or whatever the walking policy does")
 p.add_argument("--nominal", action="store_true", help="identical servos and no sensor noise in the walking policy")
+p.add_argument("--off", nargs="*", default=[], help="switch off: sensor delay accel strength zero pairs")
 p.add_argument("--algorithm", choices=("MAPPO", "IPPO"), default="MAPPO")
 p.add_argument("--steps", type=int, default=3200)
 p.add_argument("--seed", type=int, default=0)
@@ -48,12 +49,14 @@ if out:
     if REPO in (out, *out.parents):
         sys.exit("--out must be outside the repository: checkpoints stay private")
     out.mkdir(parents=True, exist_ok=False)
+if set(a.off) - {"sensor", "delay", "accel", "strength", "zero", "pairs"}:
+    sys.exit(f"unknown --off {a.off}")
 app = AppLauncher(a).app
 
 sys.path.insert(0, str(REPO))
 from isaac_lab.swarm import learn  # noqa: E402
 from isaac_lab.swarm.swarm_core import TaskCfg, rule, rule_tuned  # noqa: E402
-from isaac_lab.swarm.swarm_env import SwarmEnv, make_cfg  # noqa: E402
+from isaac_lab.swarm.swarm_env import OFF, SwarmEnv, make_cfg  # noqa: E402
 
 
 def commands(env, cases, seconds=5.0):
@@ -88,9 +91,30 @@ def falls(env, seeds):
               f"stiff {sum(j > middle for j in J)}; worlds {[(r['world'], r['seconds'], *r['who']) for r in rows]}", flush=True)
 
 
+def causes(env, seeds):
+    """Which robots fall? Compares what they were given and told with the robots that stayed up. The tuned rule steers."""
+    for seed in seeds:
+        got = {}
+        rows = learn.play(env, rule_tuned, seed, lambda: got.update({x: w.draws() for x, w in zip(env.possible_agents, env.walkers)}))
+        down = {(r["world"], x) for r in rows for x in r["who"]}
+        one = env.possible_agents
+        print(f"causes, seed {seed}, off {a.off or 'nothing'}, leg {a.leg}: worlds with a fall {sum(r['fall'] for r in rows)}/{len(rows)}, "
+              f"robots {len(down)}/{len(rows) * len(one)}", flush=True)
+        for key in got[one[0]]:
+            v = {(i, x): float(got[x][key][i]) for x in one for i in range(env.num_envs)}
+            f, s = [v[k] for k in v if k in down], [v[k] for k in v if k not in down]
+            if f and s:
+                print(f"causes   {key:11s} fell {sum(f) / len(f):.4f}   stayed up {sum(s) / len(s):.4f}")
+        told = torch.tensor([t for r in rows for t in r["told"]])
+        if len(told):
+            still = told.abs().sum(1) < 0.05
+            print(f"causes   last command of the fallen: standing {int(still.sum())}, forward {int((told[:, 0] > 0.05).sum())}, backward {int((told[:, 0] < -0.05).sum())}, "
+                  f"mean |vx vy yaw| {[round(float(x), 3) for x in told.abs().mean(0)]}", flush=True)
+
+
 def main():
     env = SwarmEnv(make_cfg(a.robots, a.num_envs, a.seed, 30.0), TaskCfg(robots=a.robots), a.usd, a.policy, a.leg,
-                   servo_pairs=not a.nominal, noise=not a.nominal, hold=a.stand == "hold")
+                   off=tuple(x for x in OFF if x != "accel") if a.nominal else tuple(a.off), hold=a.stand == "hold")
     w = env.walkers[0]
     print(f"joints: {w.robot.joint_names}")
     print(f"range: {[[round(float(x), 3) for x in r] for r in w.robot.data.joint_pos_limits[0]]}")
@@ -112,7 +136,10 @@ def main():
     if a.mode == "eval" and a.checkpoint:
         runner = learn.make_runner(env, learn.agent_cfg(a.algorithm, 32, "/tmp/baekgu_swarm_eval", "eval", a.seed), a.checkpoint)
         who[a.algorithm] = learn.learned(runner, env.possible_agents)
-    result["rows"] = learn.compare(env, who, a.eval_seeds)
+    if a.mode == "falls":
+        causes(env, a.eval_seeds)
+    else:
+        result["rows"] = learn.compare(env, who, a.eval_seeds)
     if out:
         (out / "result.json").write_text(json.dumps(result, indent=1, default=str))
     print(f"SWARM_{a.mode.upper()}_DONE {out or ''}")

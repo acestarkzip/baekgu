@@ -229,6 +229,7 @@ class SwarmTask:
             self.finished.append(dict(
                 world=i, seconds=round(float(self.t[i]), 2), fall=bool(fallen[i].any()), collision=bool(crash[i]),
                 who=[self.names[k] for k in fallen[i].nonzero().flatten().tolist()],
+                told=[[round(x, 2) for x in self.cmd[i, k].tolist()] for k in fallen[i].nonzero().flatten().tolist()],
                 gap_rmse=float(rms["gap"][i]), slot_rmse=float(rms["side"][i]), leader_rmse=float(rms["ref"][i]),
                 min_clearance=float(self.min_clear[i]), stop_time=float(self.stop_time[i]), moved_after_stop=float(moved[i]) if stopped else None))
 

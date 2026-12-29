@@ -80,6 +80,9 @@ def robot_cfg(name, usd, stand):
                                                velocity_limit_sim=10.0, stiffness=25.0, damping=0.5, armature=0.018)})
 
 
+OFF = ("sensor", "delay", "accel", "strength", "zero", "pairs")          # what can be switched off to look for the cause of falls
+
+
 class _WalkView:
     """What the servo and trot code reads from an environment, for one robot and in 0.02 s steps."""
 
@@ -97,7 +100,8 @@ class _WalkView:
 class Walker:
     """The frozen walking policy and the servos of one robot in every world."""
 
-    def __init__(self, env, name, folder, leg, noise, hold):
+    def __init__(self, env, name, folder, leg, off, hold):
+        noise = "sensor" not in off
         from policy_walk import JOINTS, leg_limits
         self.robot, self.view, self.noise = env.scene.articulations[name], _WalkView(env), noise
         self.policy, self.hold = BatchPolicy(folder, env.num_envs, env.device), hold
@@ -115,8 +119,9 @@ class Walker:
             self.robot.write_joint_position_limit_to_sim(hard.clone())
         cfg = servo_model.ServoLimitedTrotActionCfg(
             asset_name=name, joint_names=[".*_shoulder", ".*_thigh", ".*_shin"], linkage_csv=LINKAGE,
-            delay_min_steps=2, delay_steps=3, accel_limit=40.0, profile_linkage=True,
-            strength_range=0.2 if noise else 0.0, offset_range=0.03 if noise else 0.0)
+            delay_min_steps=2, delay_steps=2 if "delay" in off else 3,
+            accel_limit=0.0 if "accel" in off else 40.0, profile_linkage=True,
+            strength_range=0.0 if "strength" in off else 0.2, offset_range=0.0 if "zero" in off else 0.03)
         trot = meta["trot"]
         amplitudes = (trot["thigh_swing"], trot["shin_lift"])
         if getattr(gait_prior, "_swarm_amplitudes", amplitudes) != amplitudes:
@@ -140,6 +145,12 @@ class Walker:
         r.write_joint_damping_to_sim(kv)
         for act in r.actuators.values():
             act.armature[:], act.stiffness[:], act.damping[:] = (x[:, act.joint_indices] for x in (J, kp, kv))
+
+    def draws(self):
+        """What this robot got for the current episode, one value per world."""
+        s = self.servos
+        return dict(inertia=self.inertia, weakest=s._strength.min(1).values.cpu(), zero_error=s._zero_err.abs().max(1).values.cpu(),
+                    zero_twist=(s._zero_err ** 2).mean(1).sqrt().cpu(), delay=s._delay.float().cpu())
 
     def set_mass(self, total):
         """Bring the robot to `total` kg by changing the body."""
@@ -177,16 +188,16 @@ class Walker:
 class SwarmEnv(DirectMARLEnv):
     cfg: SwarmEnvCfg
 
-    def __init__(self, cfg, task_cfg: TaskCfg, usd, policy, leg="v03", servo_pairs=True, noise=True, hold=True, render_mode=None):
+    def __init__(self, cfg, task_cfg: TaskCfg, usd, policy, leg="v03", off=(), hold=True, render_mode=None):
         import json
         self._usd = usd
         meta = json.loads((Path(policy) / "policy.json").read_text())
         self._stand = dict(zip(meta["obs_joint_names"], meta["obs_default_joint_pos"]))
         super().__init__(cfg, render_mode)
         self.task = SwarmTask(task_cfg, self.num_envs, self.device)
-        self.walkers = [Walker(self, a, policy, leg, noise, hold) for a in cfg.possible_agents]
+        self.walkers = [Walker(self, a, policy, leg, off, hold) for a in cfg.possible_agents]
         self.mass = [w.set_mass(TOTAL_KG) for w in self.walkers]
-        if servo_pairs:
+        if "pairs" not in off:
             for i, w in enumerate(self.walkers):
                 w.draw_servos(1000 * (cfg.seed or 0) + i)
         self._tick = 0
