@@ -19,6 +19,7 @@ The first milestone is a physical BAEKGU quadruped that stands, walks, turns and
 
 ## 문서 언어 / Language of documents
 
+- main에 병합하는 PR은 `CHANGELOG.ko.md`의 그날 요약에 한 줄을 더하고, `CHANGELOG.md`에도 같은 내용을 영어로 적는다. 문서만 바꾼 PR도 적는다.
 - 사람이 읽는 페이지는 한글을 먼저 보여 준다 (Ace, 2026-12-29). `README.md` 같은 기본 이름에는 한글만 쓰고, 영어는 같은 폴더의 `*.en.md`에 따로 둔다. 두 페이지 맨 위에서 서로 연결한다. 한 페이지에 두 언어를 번갈아 적지 않는다.
 - 새 문서는 한글로 쓴다. 영어 페이지는 필요할 때 만든다. 짝이 되는 영어 페이지가 있으면 수치를 바꿀 때 함께 고친다.
 

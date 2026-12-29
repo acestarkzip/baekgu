@@ -2,12 +2,26 @@
 
 **English** | [한국어](CHANGELOG.ko.md)
 
-Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
+Changes merged into main; the Korean page is the main one. Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
 
 ## 2026-12-29 daily summary
 
+- **Korean first in the documents**: nine pages that opened in English from Korean links, and the mixed-language front page, hardware, swarm, Ubuntu and attribution pages, are now Korean; English moved to `*.en.md`. Numbers and gate states unchanged ([PR 163](https://github.com/acestarkzip/baekgu/pull/163)).
+- **Entry page for the multi-robot experiments**: [results, limits and code in progress](experiments/swarm-control/README.en.md) in one place, linked from the README ([PR 159](https://github.com/acestarkzip/baekgu/pull/159)).
 - **Multi-robot environment for Isaac Lab and a first MAPPO training (simulation)**: the walking policy is frozen and only each robot's velocity command is learned. Three walking robots, 1,024 runs of 30 s: MAPPO succeeds in 853, the hand-written rule in 649; falls 132 against 232. One training seed, and the rule is not tuned in Isaac Lab yet. Holding a fixed pose without a command raises the safe stops after a message loss from 18 to 118 of 128. G08 and hardware NOT_RUN. [Record](isaac_lab/swarm/README.md).
 - **Third evaluation seed for the exported #6 and mjlab policy 4 (simulation)**: policy 4 again had fewer falls, but both exceeded the estimated rated load. Fixed missing STS bus module dependencies in the separate evaluation folder; checked completion and CSV rows. No retraining or hardware PASS. [Evidence and cumulative results](mujoco_sim/README.md#8-세-번째-시드로-정책-비교-재검증-2026-12-29).
+
+**In progress (open PRs, not on main; all simulation, no G07, G08 or hardware pass)**
+
+- **Falls, rule tuning and MAPPO/IPPO in the formation task** ([PR 160](https://github.com/acestarkzip/baekgu/pull/160), [PR 161](https://github.com/acestarkzip/baekgu/pull/161)): three walking robots, 1,024 runs each with one evaluation code. Following succeeds in 678 (rule tuned with walking robots), 811 and 839 (MAPPO), 845 and 798 (IPPO). Falls are similar at 159–181. Two training seeds per method, so no ranking.
+- **Two robots over ROS 2** ([PR 157](https://github.com/acestarkzip/baekgu/pull/157), [PR 162](https://github.com/acestarkzip/baekgu/pull/162)): HWANGGU follows BAEKGU in one MuJoCo world and stops 0.30 s after the position messages end (earlier commit, one 18 s run, no contact). The integration test of the latest code, with the clock watchdog and joint/gyro pose estimate, is NOT_RUN.
+- **First imitation learning trial** ([PR 154](https://github.com/acestarkzip/baekgu/pull/154)): trained on 50 crawl demonstrations. 0 falls in 12 evaluation runs (1 for the demonstrating controller), but strict success is 0/12 for both, so it does not pass. Joints leaving their range is an open problem.
+
+## 2026-12-28 daily summary
+
+- **AWS cloud environment recorded (specification only, no training speed measured)**: `g6e.4xlarge`, NVIDIA L40S with about 45 GiB, Isaac Sim 4.5.0-rc.36, Isaac Lab commit `dca126ac` and the Python package list. [Record (Korean)](docs/CLOUD_ENVIRONMENT.md).
+- **Ubuntu laptop environment checked again**: driver 580.196.07, Isaac Lab v2.3.2, PyTorch CUDA 12.8, package list added. The disk is 87 % full with 53 GiB free. [Record (Korean)](docs/DEVELOPMENT_MACHINES.md).
+- **Korean wording**: one word for the teacher in teacher-student distillation; numbers and conclusions unchanged ([PR 152](https://github.com/acestarkzip/baekgu/pull/152)).
 
 ## 2026-12-27 daily summary
 
@@ -18,12 +32,23 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 - **mjlab runs 5–7, trained on the measured servos, all failed to walk (simulation)**: 48 / 27 and 354 / 311 falls in 192 runs (5, 6), or standing still (7, forward 0.00). Cause for run 7: the training lacked the measured acceleration limit, so even policy 4 fell 136 times inside it (0 with the limit), and standing earned more reward than walking. Both are fixed in the new `Baekgu-Velocity-C018-Free-Accel`; its training is NOT_RUN. Policy 4 stays the candidate. Evidence: [mujoco](mujoco_sim/README.md#5-새-다리-범위와-실측-서보-2026-12-27).
 - **mjlab policy 4, retrained with the servo delay, falls less than #6 (simulation, hardware NOT_RUN)**: a gait found without the trot reference. With servo values that fit the measured logs 11 / 24 falls in 192 runs (#6: 149 / 148); with the original servo values 1 / 1 in 96 (#6: 7 / 3). Forward speed is similar (0.20–0.22), turning slower (0.45, #6 0.63) and the feet stay low (4–7 mm). Policy 3, with the trot reference, is worse (94 / 11). Evidence: [mujoco](mujoco_sim/README.md#4-mjlab-학습-2026-12-24-12-27).
 - **Policy #6 still walks within the joint range of the new front leg v0.3 (simulation, hardware NOT_RUN)**: 4 / 3 falls in 96 runs each (old range 7 / 3), same speeds. The right side and the rear legs are assumed to have the same range. With the servo values that fit the measured no-load logs it falls 149 / 148 times in 192 runs → two mjlab tasks that learn on these servos are ready; their training is NOT_RUN. Evidence: [mujoco](mujoco_sim/README.md#5-새-다리-범위와-실측-서보-2026-12-27).
+- **MacBook hardware and Python environment checked again**: M2 Pro (10 CPU cores, 16 GPU cores), 32 GB memory, 261 GiB free on the SSD, macOS 26.7.3. [Record (Korean)](docs/DEVELOPMENT_MACHINES.md).
+
+## 2026-12-26 daily summary
+
+- **First printable left front leg and front shoulder box v0.3 (designed 2026-12-25, CAD calculations only, hardware NOT_RUN)**: link plane position recovered from the original assembly STEP and kept; adapted to three C018 servos and the D2 linkage. The leg mounts on the front shoulder box and has hard stops on all three joints. Calculated crank stress 7.7 MPa (was 18.3); no overlap in 304 leg poses and 160 poses against the body. [Record](hardware/d2/leg_lf/)
+
+## 2026-12-25 daily summary
+
+- **BAEKGU logo and README front page**: walking Jindo dog logo as SVG for light and dark mode, with a reworked foreleg in the final version. Current stage, teleoperation clip and quick links moved to the top.
 
 ## 2026-12-24 daily summary
 
 Overnight simulation on the Ubuntu laptop (finished 23:04 KST 12-23, backup made); morning re-evaluation. First features that use what the smart servos report.
 
-- **First printable left front leg and front shoulder box v0.3 (CAD calculations only, hardware NOT_RUN)**: link plane position recovered from the original assembly STEP and kept; adapted to three C018 servos and the D2 linkage. The leg mounts on the front shoulder box and has hard stops on all three joints. Calculated crank stress 7.7 MPa (was 18.3); no overlap in 304 leg poses and 160 poses against the body. [Record](hardware/d2/leg_lf/)
+- **Retraining with rotor inertia fixed at 0.005 failed (simulation)**: the recipe of #6 with another inertia, to have a policy ready once the C018 inertia is measured on a leg. It falls 345 times even at its own inertia (64 robots × 6 commands × 10 s, restarting after a fall). #6 stays. Evidence: [gait-c018 (Korean)](experiments/gait-c018/README.md).
+- **Options for the weak knee crank compared (GPT calculation, printing on hold)**: the printed crank reaches a calculated 18.31 MPa against a 10 MPa target. Two links, other filaments, an aluminium plate and metal inserts were compared without a decision to print. Follows Ace's decision to keep the original Yertle design and change only what C018 needs; continued in the v0.3 design. [Record (Korean)](hardware/d2/README.md).
+- **Build log moved to the website**: the build-log material was taken out of the repository; the README links to the articles on www.sssrobotics.com.
 - **Printed fit coupons arrived (hardware, by hand)**: on the Bambu A1 / PLA+ coupons the splined servo horn is very tight at 0.10 mm per-side clearance (sits slightly proud) and slides in at 0.20 mm but falls out when turned over; the 0.30 coupon lost all four thin walls (0.4 mm = one nozzle line). The SO-ARM100 Gauge_0 (near-zero clearance) takes the C018 body only when forced and the servo stays stuck. At 0.20 the horn wobbles very slightly and sometimes falls out; the four screw holes line up. Pulling the servo out of the gauge scraped its paint, mostly at the stepped corners. Proposed (not final, midpoint not tested): 0.15 mm horn seat and a 25.0 × 35.3 mm servo frame with corner relief, to be checked with a second coupon. Evidence: [print_I](hardware/d2/print_I/README.md).
 - **Repository folders reorganized**: code for the real robot in `robot/`, parts and leg design in `hardware/`, test records in `experiments/`, MuJoCo in `mujoco_sim/`, original Yertle material in `yertle/`. `dev/` and seven README-only folders are gone; their plans are in the long-term roadmap. The MuJoCo model is split into the robot (`baekgu.xml`) and its surroundings (`scene.xml`). Why: the same folder names existed twice (top level and `dev/`) and the front page did not lead to MuJoCo. `isaac_lab/` and `simulation/` stay, because the training scripts and runs use those paths. Gait, safety and servo calculations are unchanged. `dev/...` paths written as text in older entries are the paths of that time.
 - **MuJoCo ROS 2, SLAM and Nav2 simulation (RoboStack Jazzy, Linux CPU; hardware NOT_RUN)**: connected the MuJoCo BAEKGU to `/scan`, leg-derived `/odom`, `/imu/data`, `/joint_states`, `/clock` and tf; added slam_toolbox, Nav2, collision_monitor and an automated drive check. The handoff records the crawl gait (0.1 m/s) as `DRIVE_TEST_OK` for seeds 0–2: 9/9 goals reached, 0.1–3.7 cm SLAM position error, stopped 5–6 cm from the wall, `/stop` and `/resume` worked, and zero falls. Policy #6 is NOT_RUN; lidar and IMU values remain unselected assumptions. [Experiment record](experiments/ros2-nav/README.md).
