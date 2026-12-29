@@ -62,13 +62,17 @@ def play(env, act, seed, started=lambda: None):
     return core.first_episodes(task.finished, base.num_envs)
 
 
-def compare(env, controllers, seeds, loss_at=15.0):
+def compare(env, controllers, seeds, loss_at=15.0, episode_rows=None):
     """Every controller on the same seeds, once with the usual message losses and once with total loss at loss_at."""
     task, rows = env.unwrapped.task, []
     for name, act in controllers.items():
         for case, when in (("follow", None), ("messages lost", loss_at)):
             task.cfg.loss_at = when
             for seed in seeds:
-                rows.append(core.report(f"{name}, {case}", play(env, act, seed), task.cfg) | dict(controller=name, seed=seed))
+                episodes = play(env, act, seed)
+                if episode_rows is not None:
+                    episode_rows.extend(dict(row, controller=name, seed=seed, scenario=case) for row in episodes)
+                rows.append(core.report(f"{name}, {case}", episodes, task.cfg) | dict(controller=name, seed=seed))
     task.cfg.loss_at = None
     return rows
+
