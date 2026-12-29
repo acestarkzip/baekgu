@@ -38,7 +38,7 @@ colcon test-result --verbose
 
 ## 검증 상태
 
-- 단순 모델 3대 launch 및 ROS 2 통합: CI/Ubuntu 실행 결과를 확인하기 전까지 **NOT_RUN**.
+- 단순 모델 3대 launch 및 ROS 2 통합: GitHub Actions의 Ubuntu 24.04 / ROS 2 Jazzy 환경에서 빌드, gtest 8개와 launch 통합 시험 1개 통과 ([실행 기록](https://github.com/acestarkzip/baekgu/actions/runs/52621715405), 커밋 `88e6747`). 사용자의 우분투 장비에서는 **NOT_RUN**.
 - 교차로·좁은 길, 10대, 지연·유실 성능 비교: **NOT_RUN**.
 - Isaac Sim 물리 시뮬레이션에서 걷는 로봇 연결: **NOT_RUN**.
 - 실물 로봇 및 안전성: **NOT_RUN**. 실물 서보 시험은 사용자 승인 후에만 진행한다.

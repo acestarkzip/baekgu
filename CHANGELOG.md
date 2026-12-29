@@ -4,6 +4,10 @@
 
 Changes merged into main; the Korean page is the main one. Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
 
+## 2026-12-30 daily summary
+
+- **C++ ROS 2 distributed swarm prototype (simple simulation)**: per-robot nodes use a CBF distance constraint and stop on missing or stale neighbor state. A three-robot kinematic launch and Jazzy tests are included. Isaac Sim walking and hardware are NOT_RUN. [Details](robot/swarm_ros2/README.md).
+
 ## 2026-12-29 daily summary
 
 - **Servo wording corrected**: the STS3215-C018 is made by Feetech in China and bought in Korea, so "domestic servo" now reads "sourced in Korea". Numbers and conclusions unchanged.
