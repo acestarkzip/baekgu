@@ -6,7 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2026-12-30 daily summary
 
-- **Partial overnight swarm record (Isaac Lab simulation)**: the user-supplied status list shows 12 training, 32 evaluation, 8 fall-diagnosis and 3 single-gait stages completed. Only a subset of metrics was supplied; remaining metrics and hardware are unverified. [Record (Korean)](experiments/swarm-control/night_20261230.md).
+- **Overnight swarm record (Isaac Lab simulation)**: user-supplied status lists 12 training, 32 evaluation, 8 fall-diagnosis and 3 single-gait stages completed. The 32 policy evaluations include success, fall and collision totals; diagnosis and gait details and hardware remain unverified. [Record (Korean)](experiments/swarm-control/night_20261230.md).
 
 ## 2026-12-29 daily summary
 
