@@ -103,7 +103,7 @@ Checked items were carried out within the scope in parentheses. Pass/fail is tra
 | Topic | Links |
 |---|---|
 | Status and evidence | [Experiment index](docs/EXPERIMENTS.en.md) · [Test list (Korean)](experiments/README.md) · [Verification ledger (Korean)](docs/VERIFICATION.md) · [Requirements (Korean)](docs/REQUIREMENTS.md) · [Changelog](CHANGELOG.md) |
-| Physical BAEKGU | [Hardware](hardware/README.en.md) · [D2 leg design (Korean)](hardware/d2/README.md) · [Deploy and phone control (Korean)](robot/deploy/README.md) · [STS bus tools (Korean)](robot/sts_bus/README.md) |
+| Physical BAEKGU | [Hardware](hardware/README.en.md) · [D2 leg design (Korean)](hardware/d2/README.md) · [Deploy and phone control (Korean)](robot/deploy/README.md) · [C++ ROS 2 command guard (Korean)](robot/ros2/README.md) · [STS bus tools (Korean)](robot/sts_bus/README.md) |
 | Quadruped locomotion | [Gait training and evaluation (Korean)](experiments/gait-c018/README.md) · [Isaac Lab](isaac_lab/README.en.md) · [MuJoCo cross-check (Korean)](mujoco_sim/README.md) |
 | Multi-robot coordination | [Three robots with MAPPO in Isaac Lab (Korean)](isaac_lab/swarm/README.md) · [Two-robot following](experiments/swarm-control/README.en.md) · [Research plan (Korean)](docs/QUAD-SWARM.md) · [Code in progress, PR #157](https://github.com/acestarkzip/baekgu/pull/157) |
 | ROS 2, SLAM, Nav2 | [Simulated navigation trial](experiments/ros2-nav/README.en.md) · [MuJoCo ROS 2 guide (Korean)](mujoco_sim/README.md) |

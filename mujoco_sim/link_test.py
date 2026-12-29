@@ -2,19 +2,21 @@
 """Two simulated BAEKGU over ROS 2 with a bad command link, recorded with rosbag2 and judged from the recording. Simulation only.
 
     colcon build --base-paths robot/ros2 && source install/setup.bash     # ROS 2 Jazzy, plus: pip install mujoco numpy
-    python3 mujoco_sim/link_test.py run --out /tmp/link --trials 10       # real time, about 25 minutes
+    python3 mujoco_sim/link_test.py run --out /tmp/link --trials 10       # about 25 minutes
     python3 mujoco_sim/link_test.py report /tmp/link                      # reads the bag, writes /tmp/link/result.csv
 
 /baekgu and /hwanggu each have their own MuJoCo world, C++ command guard, clock and TF frames, so they cannot touch each other:
 this tests the command link and the names, not formation or collision. The operator sends 20 commands per second, and the
 delay and loss are made here, before publishing. It is not a radio and not a DDS network test.
 
+All times are simulated time, so a computer that cannot keep up does not change the result.
 One trial: 8 s walking command (forward, next time backward), then silence for 3 s. A trial passes when the robot
-  walked  at least 80 % of the mean distance with a perfect link in that direction (simulator truth, used for judging only)
+  walked  at least 80 % of what the same robot walked with a perfect link in the same round (simulator truth, for judging only)
   halted  the guard put out zero within 0.65 s after the last command was sent (0.3 s timeout + 0.2 s ramp + 0.15 s margin)
   upright never tilted beyond 0.5 rad and the guard did not latch a stop (10 s without a usable command makes it sit down)
 """
 import argparse
+import bisect
 import csv
 import json
 import math
@@ -30,7 +32,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROBOTS = "baekgu", "hwanggu"
 RATE, WALK, SILENCE, REST, SPEED = 20, 8.0, 3.0, 1.5, 0.1
-LINKS = [(0, 0), (100, 0), (200, 0), (400, 0), (0, 10), (0, 30), (0, 50), (0, 80), (200, 30)]        # delay ms, loss %
+# delay ms, loss %. Perfect first: it is what the others are compared with. 400 ms last: the robots sit down, and standing up again
+# draws new servo strengths and calibration errors, so every round of LINKS is walked by two new robots
+LINKS = [(0, 0), (100, 0), (200, 0), (0, 10), (0, 30), (0, 50), (0, 80), (200, 30), (400, 0)]
 HALT, FAR, TILT = 0.65, 0.8, 0.5
 
 
@@ -62,35 +66,42 @@ def run(a):
     clock, seen, state, wait = {}, {}, {}, []
     pub = {r: n.create_publisher(TwistStamped, f"/{r}/cmd_vel_in", 1) for r in ROBOTS}
     event = n.create_publisher(String, "/link_test/event", 10)
-    keep = [n.create_subscription(Clock, f"/{r}/clock", lambda m, r=r: clock.update({r: (m.clock, time.monotonic())}), 1) for r in ROBOTS]
+    keep = [n.create_subscription(Clock, f"/{r}/clock", lambda m, r=r: clock.update({r: (m.clock,)}), 1) for r in ROBOTS]
     keep += [n.create_subscription(PoseStamped, f"/{r}/ground_truth", lambda m, r=r: seen.update({r: True}), 1) for r in ROBOTS]
     latched = QoSProfile(depth=10, durability=DurabilityPolicy.TRANSIENT_LOCAL)
     keep += [n.create_subscription(String, f"/{r}/guard/state", lambda m, r=r: state.update({r: m.data}), latched) for r in ROBOTS]
 
-    def spin(until):
-        while time.monotonic() < until:
-            rclpy.spin_once(n, timeout_sec=0.002)
-            while wait and wait[0][0] <= time.monotonic():
-                _, r, m = wait.pop(0)
-                pub[r].publish(m)
+    def sim(r):
+        c = clock[r][0]
+        return c.sec + c.nanosec * 1e-9
+
+    def turn():
+        rclpy.spin_once(n, timeout_sec=0.002)
+        while wait and any(sim(w[1]) >= w[0] for w in wait):
+            w = next(w for w in wait if sim(w[1]) >= w[0])
+            wait.remove(w)
+            pub[w[1]].publish(w[2])
 
     def tell(**kw):
         event.publish(String(data=json.dumps(kw)))
 
-    def walk(links, seconds, v):
-        """links: robot -> (delay ms, loss %)."""
-        begin = time.monotonic()
-        for k in range(round(seconds * RATE)):
-            spin(begin + k / RATE)
-            for r, (delay, loss) in links.items():
+    def send(seconds, v=0.0, link=(0, 0), silent=False):
+        """20 commands per simulated second to both robots, until both have lived through these seconds.
+        v = 0 is a phone that is held but not touched: it keeps sending, otherwise the robots sit down after 10 s."""
+        delay, loss = link
+        begin, count = {r: sim(r) for r in ROBOTS}, dict.fromkeys(ROBOTS, 0)
+        while any(sim(r) - begin[r] < seconds for r in ROBOTS):
+            turn()
+            for r in ROBOTS:
+                if silent or sim(r) - begin[r] < count[r] / RATE or count[r] >= seconds * RATE:
+                    continue
+                count[r] += 1
                 if rng.random() * 100 < loss:
                     continue
                 m = TwistStamped()
                 m.header.stamp = clock[r][0]                      # when it was sent, on the clock of that robot
                 m.twist.linear.x = v
-                wait.append((time.monotonic() + delay / 1000, r, m))
-            wait.sort(key=lambda x: x[0])
-        spin(begin + seconds)
+                wait.append((sim(r) + delay / 1000, r, m))
 
     def call(name):
         c = n.create_client(Trigger, name)
@@ -98,46 +109,46 @@ def run(a):
             raise RuntimeError(f"no service {name}")
         f = c.call_async(Trigger.Request())
         while not f.done():
-            spin(time.monotonic() + 0.01)
+            send(0.05)
 
     def person(robots):
         """Clears a latched stop, so that one trial cannot fail the next ones. The robot stands up again."""
         for r in robots:
             call(f"/{r}/resume")
             call(f"/{r}/guard/reset")
-        spin(time.monotonic() + 4)
+        send(4)
 
     try:
         end = time.monotonic() + 60
         while len(clock) < 2 or len(seen) < 2 or event.get_subscription_count() < 1 or any(p.get_subscription_count() < 2 for p in pub.values()):
             if time.monotonic() > end or any(p.poll() is not None for p in procs):
                 raise RuntimeError(f"not everything started, see {a.out}/nodes.log")
-            spin(time.monotonic() + 0.1)
-        spin(time.monotonic() + 6)                                # stand up
+            rclpy.spin_once(n, timeout_sec=0.1)
+        send(6)                                # stand up
         plan = [(link, k) for k in range(a.trials) for link in LINKS]        # all links in turn, so slow drift hits them equally
         for i, (link, k) in enumerate(plan):
             v = SPEED * (1 if k % 2 == 0 else -1)
             tell(kind="walk", trial=i, delay=link[0], loss=link[1], v=v)
-            walk(dict.fromkeys(ROBOTS, link), WALK, v)
+            send(WALK, v, link)
             tell(kind="silence", trial=i)
-            spin(time.monotonic() + SILENCE)
+            send(SILENCE, silent=True)
             tell(kind="end", trial=i)
-            spin(time.monotonic() + REST)
+            send(REST)
             down = [r for r in ROBOTS if state[r].startswith(("SIT", "STOP"))]
             if down:
-                spin(time.monotonic() + 3)                        # let it finish sitting down
+                send(3)                        # let it finish sitting down
                 person(down)
             print(f"{i + 1}/{len(plan)} delay {link[0]} ms, loss {link[1]} %, {v:+.1f} m/s", flush=True)
         for k in range(a.stops):                                  # stop one robot while both get commands
             r = ROBOTS[k % 2]
             v = SPEED * (1 if k // 2 % 2 == 0 else -1)
             tell(kind="stop_one", robot=r, trial=k, v=v)
-            walk(dict.fromkeys(ROBOTS, (0, 0)), 3, v)
+            send(3, v)
             call(f"/{r}/guard/stop")
             tell(kind="stopped", robot=r, trial=k)
-            walk(dict.fromkeys(ROBOTS, (0, 0)), 5, v)
+            send(5, v)
             tell(kind="stop_end", trial=k)
-            spin(time.monotonic() + 1)
+            send(1)
             person([r])
             print(f"stop only {r} {k + 1}/{a.stops}", flush=True)
     finally:
@@ -177,6 +188,13 @@ def tilt(m):
     return math.acos(max(-1.0, min(1.0, 1 - 2 * (q.x * q.x + q.y * q.y))))
 
 
+def to_sim(bag, r):
+    """Bag time -> simulated time of robot r: a slow computer must not look like a slow guard."""
+    c = [(t, m.clock.sec + m.clock.nanosec * 1e-9) for t, m in bag[f"/{r}/clock"]]
+    times = [t for t, _ in c]
+    return lambda t: c[max(0, bisect.bisect_right(times, t) - 1)][1]
+
+
 def moved(rows, a, b):
     p = [m.pose.position for m in between(rows, a, b)]
     return math.dist((p[0].x, p[0].y), (p[-1].x, p[-1].y))
@@ -191,47 +209,45 @@ def wilson(k, n):
 def report(a):
     bag = read(a.out / "bag")
     events = [(t, json.loads(m.data)) for t, m in bag["/link_test/event"]]
-    rows, stops = [], []
+    rows, stops, now = [], [], {r: to_sim(bag, r) for r in ROBOTS}
     for (t0, e), (t1, _), (t2, _) in zip(events, events[1:], events[2:]):
         if e["kind"] == "walk":
             for r in ROBOTS:
-                sent = [t for t, _ in bag[f"/{r}/cmd_vel_in"] if t0 <= t <= t2]
-                last_sent = max(sent) - e["delay"] / 1000 if sent else t0          # the bag sees it after the delay
+                sent = [m.header.stamp for t, m in bag[f"/{r}/cmd_vel_in"] if t0 <= t <= t2 and m.twist.linear.x != 0]
+                last_sent = max(t.sec + t.nanosec * 1e-9 for t in sent)
                 moving = [t for t, m in bag[f"/{r}/cmd_vel"] if t0 <= t <= t2 and m.linear.x != 0]
                 state = [m.data for m in between(bag[f"/{r}/guard/state"], t0, t2)]
                 rows.append({"robot": r, "trial": e["trial"], "delay_ms": e["delay"], "loss_pct": e["loss"], "v": e["v"],
                              "received": len(sent), "distance_m": moved(bag[f"/{r}/ground_truth"], t0, t2),
-                             "halt_s": max(moving) + 0.02 - last_sent if moving else 0.0,
+                             "halt_s": now[r](max(moving)) + 0.02 - last_sent if moving else 0.0,
                              "tilt_rad": max(map(tilt, between(bag[f"/{r}/imu/data"], t0, t2))),
                              "stalls": sum(s.startswith("STAND") for s in state) - 1 if moving else 0,
                              "latched": any(s.startswith(("SIT", "STOP")) for s in state)})
         if e["kind"] == "stop_one":
             other = ROBOTS[1 - ROBOTS.index(e["robot"])]
             zero = [t for t, m in bag[f"/{e['robot']}/cmd_vel"] if t1 <= t <= t2 and m.linear.x != 0]
-            stops.append({"robot": e["robot"], "zero_s": max(zero) + 0.02 - t1 if zero else 0.0,
+            stops.append({"robot": e["robot"], "zero_s": now[e["robot"]](max(zero)) + 0.02 - now[e["robot"]](t1) if zero else 0.0,
                           "crept_m": moved(bag[f"/{e['robot']}/ground_truth"], t2 - 1.5, t2), "other_m": moved(bag[f"/{other}/ground_truth"], t1, t2),
-                          "other_state": sorted({m.data for m in between(bag[f"/{other}/guard/state"], t1, t2)})})
-    good = {}
-    for v in {x["v"] for x in rows}:
-        d = [x["distance_m"] for x in rows if x["v"] == v and not x["delay_ms"] and not x["loss_pct"]]
-        good[v] = sum(d) / len(d)
+                          "other_state": [m.data for t, m in bag[f"/{other}/guard/state"] if t <= t2][-1]})
+    good = {(x["robot"], x["trial"] // len(LINKS)): x["distance_m"] for x in rows if not x["delay_ms"] and not x["loss_pct"]}
     for x in rows:
-        x["walked"], x["halted"] = x["distance_m"] >= FAR * good[x["v"]], x["halt_s"] <= HALT
+        x["share"] = x["distance_m"] / good[x["robot"], x["trial"] // len(LINKS)]
+        x["walked"], x["halted"] = x["share"] >= FAR, x["halt_s"] <= HALT
         x["upright"] = x["tilt_rad"] < TILT and not x["latched"]
         x["pass"] = x["walked"] and x["halted"] and x["upright"]
     with open(a.out / "result.csv", "w", newline="") as f:
         w = csv.DictWriter(f, rows[0].keys())
         w.writeheader()
         w.writerows([{k: round(v, 4) if isinstance(v, float) else v for k, v in x.items()} for x in rows])
-    print("mean distance with a perfect link: " + ", ".join(f"{v:+.1f} m/s: {d:.3f} m" for v, d in sorted(good.items())))
-    print("| delay ms | loss % | pass | 95 % | walked | halted | upright | mean distance | stalls per trial | worst halt s |\n|" + "---:|" * 10)
+    print(f"perfect link: {min(good.values()):.2f} to {max(good.values()):.2f} m in {WALK:.0f} s")
+    print("| delay ms | loss % | pass | 95 % | walked | halted | upright | mean share of the perfect distance | stalls per trial | worst halt s |\n|" + "---:|" * 10)
     for link in LINKS:
         x = [y for y in rows if (y["delay_ms"], y["loss_pct"]) == link]
         if x:
             n, k = len(x), sum(y["pass"] for y in x)
             lo, hi = wilson(k, n)
             print(f"| {link[0]} | {link[1]} | {k}/{n} | {lo:.0%}-{hi:.0%} | " + " | ".join(str(sum(y[c] for y in x)) for c in ("walked", "halted", "upright"))
-                  + f" | {sum(y['distance_m'] for y in x) / n:.2f} m | {sum(y['stalls'] for y in x) / n:.1f} | {max(y['halt_s'] for y in x):.2f} |")
+                  + f" | {sum(y['share'] for y in x) / n:.0%} | {sum(y['stalls'] for y in x) / n:.1f} | {max(y['halt_s'] for y in x):.2f} |")
     for s in stops:
         print("stop one:", {k: round(v, 3) if isinstance(v, float) else v for k, v in s.items()})
     parents = defaultdict(set)

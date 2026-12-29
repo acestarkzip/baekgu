@@ -15,6 +15,7 @@ BAEKGU prioritizes one physical walking robot while exploring multi-robot coordi
 |---|---|---|
 | Three-robot formation with MAPPO in Isaac Lab | Three walking robots, 1,024 runs of 30 s: MAPPO succeeds in 853, the hand-written rule in 649 (one training seed) | [Record and code (Korean)](../../isaac_lab/swarm/README.md). The rule is not tuned in Isaac Lab yet, below G08 (90 %), poses are simulator truth plus noise. |
 | ROS 2 command isolation | Separate MuJoCo worlds, command to BAEKGU only: BAEKGU moved 0.5091 m, HWANGGU 0 m | [Test record](https://github.com/acestarkzip/baekgu/issues/156#issuecomment-8172869982). Different worlds, so not a collision or formation test. |
+| C++ command guard, two robots, bad link | 20 runs per condition: 20/20 up to 200 ms delay or 50 % loss, 4/20 at 80 % loss, sits down at 400 ms delay | [Record and code (Korean)](../../robot/ros2/README.md). Separate MuJoCo worlds: no formation or collision test, and not a real Wi-Fi test. |
 | Shared-world following | Position messages stopped in one MuJoCo world: the follower changed to stop, no contact between robots. One 18 s smoke run | [Result and code PR](https://github.com/acestarkzip/baekgu/pull/157). Straight-line test with the simulator's true positions, not sensor-based estimation. |
 | Simulated navigation | Drive to goals with ROS 2, SLAM and Nav2 | [SLAM/Nav2 record](../ros2-nav/README.en.md). One virtual robot with the crawl gait, not validated on hardware. |
 
