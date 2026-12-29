@@ -1,6 +1,6 @@
 # BAEKGU simulation imitation learning MVP / 모방학습
 
-**Status / 상태: 구현 단계, 실제 수집·GPU 학습·MuJoCo 평가 NOT_RUN.** G07 NOT_RUN, 실물 BLOCKED. 이 실험은 교사-학생 증류와 별개이며 실물 제어 코드를 바꾸지 않는다.
+**Status / 상태: CPU 통합 smoke 완료. 본 수집(50개), GPU 학습 및 정식 MuJoCo 성능 평가 NOT_RUN.** G07 NOT_RUN, 실물 BLOCKED. 이 실험은 교사-학생 증류와 별개이며 실물 제어 코드를 바꾸지 않는다.
 
 ## 무엇을 / What
 
@@ -21,7 +21,7 @@
 python -c 'import mujoco, numpy, torch; print(mujoco.__version__, torch.__version__, torch.cuda.is_available())'
 ```
 
-먼저 pipeline smoke (NOT_RUN; 실제 연구 성능으로 해석하지 않음):
+먼저 사용자 노트북의 CUDA pipeline smoke (NOT_RUN; 실제 연구 성능으로 해석하지 않음):
 
 ```bash
 RUN="$HOME/BAEKGU/il_runs/smoke_$(date +%Y%m%d_%H%M%S)"
@@ -44,6 +44,10 @@ python mujoco_sim/imitation/bc.py eval --model "$RUN/bc_0" --episodes-per-case 2
 ```
 
 같은 방식으로 다른 seed의 학습 모델도 평가한다. 4차 전문가 실험은 다른 RUN에 `collect --expert policy4 --policy "$HOME/policy_mjlab4"`를 사용하며 평가 시에도 동일 `--policy`를 지정해야 한다 (파일 해시 확인). 위 명령은 구현된 CLI이며 실제 GPU 실행 성공은 아직 확인하지 않았다. `--device cpu`는 CPU smoke에만 사용. 새 폴더를 생성하는 명령은 existing output을 거부한다.
+
+## CPU 통합 smoke (2026-12-29)
+
+[CI 52419316884](https://github.com/acestarkzip/baekgu/actions/runs/52419316884): crawl 전문가, v0.3 가정, 10개 × 3초 / 1,500 sample 수집(낙상 0), CPU BC 2 epoch, test 목표각 RMSE 0.31462 rad, NumPy parity 2.38e-07 rad. 별도 6개 × 3초 평가에서 전문가 낙상 0, BC 낙상 12회(누적), 두 방법 모두 strict_success 0/6. 2초 초기 정지 포함 매우 짧은 통합 검사로 학습 품질 평가가 아니며 실패도 보존한다. 모델/데이터는 CI 임시 보관 후 폐기하고 공개 업로드하지 않음. **파이프라인 실행 완료, 보행 성능/실물/G07 PASS 는 아님.** 전체 CUDA 학습 및 정식 held-out 평가 필요.
 
 ## 평가 기준 / Limits
 
