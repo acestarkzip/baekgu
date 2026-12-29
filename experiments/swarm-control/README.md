@@ -14,13 +14,14 @@ BAEKGU prioritizes one physical walking robot while exploring multi-robot coordi
 
 | 실험 / Experiment | 관찰 결과 / Observed result | 근거 및 한계 / Evidence and limits |
 |---|---|---|
+| Isaac Lab 3대 대형 유지, 다중 로봇 학습 / Three-robot formation with MAPPO | 걷는 3대, 30초씩 1,024회: MAPPO 853, 규칙 649 성공 (학습 시드 1개) | [기록과 코드](../../isaac_lab/swarm/README.md). 규칙은 Isaac Lab에서 조정 전, G08(90 %) 미달, 위치는 시뮬레이터 정답 + 잡음. |
 | ROS 2 명령 분리 / Command isolation | 별도 MuJoCo 세계에서 백구에만 명령: 백구 0.5091 m, 황구 0 m | [시험 기록](https://github.com/acestarkzip/baekgu/issues/156#issuecomment-8172869982). 서로 다른 세계이므로 충돌·대형 검증 아님. |
 | 공유 세계 추종 / Shared-world following | 한 MuJoCo 세계에서 위치 메시지 중단을 모사: 정지 상태로 전환, 로봇 간 접촉 0. 18초·1회 smoke | [결과 및 코드 PR](https://github.com/acestarkzip/baekgu/pull/157). 시뮬레이터 정답 위치를 사용한 직선 시험이며 센서 기반 추정 아님. |
 | 가상 자율주행 / Simulated navigation | ROS 2·SLAM·Nav2로 목표 위치 이동 시험 | [SLAM/Nav2 기록](../ros2-nav/README.md). 단일 가상 로봇·네박자 걸음, 실물 미검증. |
 
-**현재 코드 상태:** 공유 세계 ROS 2 추종 코드는 [Draft PR #157](https://github.com/acestarkzip/baekgu/pull/157)에 있으며 **main에 아직 병합되지 않았습니다**. 기존 버전의 Ubuntu 통합 smoke는 통과했고, 시계 중단 감시를 추가한 최신 버전의 Ubuntu 통합 시험은 아직 확인되지 않았습니다. 자세한 실험별 조건과 업데이트는 [Issue #156](https://github.com/acestarkzip/baekgu/issues/156)을 확인하세요.
+**현재 코드 상태:** Isaac Lab 군집 코드는 main의 [isaac_lab/swarm](../../isaac_lab/swarm/README.md)에 있습니다. 공유 세계 ROS 2 추종 코드는 [Draft PR #157](https://github.com/acestarkzip/baekgu/pull/157)에 있으며 **main에 아직 병합되지 않았습니다**. 기존 버전의 Ubuntu 통합 smoke는 통과했고, 시계 중단 감시를 추가한 최신 버전의 Ubuntu 통합 시험은 아직 확인되지 않았습니다. 자세한 실험별 조건과 업데이트는 [Issue #156](https://github.com/acestarkzip/baekgu/issues/156)을 확인하세요.
 
-**Code status:** shared-world ROS 2 following is in [draft PR #157](https://github.com/acestarkzip/baekgu/pull/157), not yet merged into main. An earlier version passed an Ubuntu integration smoke; the updated clock-watchdog version still needs an Ubuntu integration run.
+**Code status:** the Isaac Lab formation code is on main in [isaac_lab/swarm](../../isaac_lab/swarm/README.md); shared-world ROS 2 following is in [draft PR #157](https://github.com/acestarkzip/baekgu/pull/157), not yet merged into main. An earlier version passed an Ubuntu integration smoke; the updated clock-watchdog version still needs an Ubuntu integration run.
 
 ## 다음 검증 / Next checks
 

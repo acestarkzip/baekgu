@@ -6,6 +6,7 @@ Entries are grouped by date, newest first. Each day's summary comes before its d
 
 ## 2026-12-29 daily summary
 
+- **Multi-robot environment for Isaac Lab and a first MAPPO training (simulation)**: the walking policy is frozen and only each robot's velocity command is learned. Three walking robots, 1,024 runs of 30 s: MAPPO succeeds in 853, the hand-written rule in 649; falls 132 against 232. One training seed, and the rule is not tuned in Isaac Lab yet. Holding a fixed pose without a command raises the safe stops after a message loss from 18 to 118 of 128. G08 and hardware NOT_RUN. [Record](isaac_lab/swarm/README.md).
 - **Third evaluation seed for the exported #6 and mjlab policy 4 (simulation)**: policy 4 again had fewer falls, but both exceeded the estimated rated load. Fixed missing STS bus module dependencies in the separate evaluation folder; checked completion and CSV rows. No retraining or hardware PASS. [Evidence and cumulative results](mujoco_sim/README.md#8-세-번째-시드로-정책-비교-재검증-2026-12-29).
 
 ## 2026-12-27 daily summary
