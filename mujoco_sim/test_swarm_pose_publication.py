@@ -138,6 +138,20 @@ class PublicationTest(unittest.TestCase):
         self.assertIn("/baekgu_swarm_sim_test/hwanggu/estimated_pose", follower.subscribed)
         self.assertFalse(any("oracle_pose" in topic for topic in follower.subscribed))
 
+    def test_declared_initial_gap_and_invalid_values(self):
+        self.assertEqual(self.module.initial_positions(1.2), (("baekgu", 0.6), ("hwanggu", -0.6)))
+        self.assertEqual(self.module.initial_positions(0.9), (("baekgu", 0.45), ("hwanggu", -0.45)))
+        for gap in (float("nan"), float("inf"), 0.6, 2.1):
+            with self.subTest(gap=gap), self.assertRaises(ValueError):
+                self.module.initial_positions(gap)
+
+    def test_unsaturated_gap_can_change_follower_command(self):
+        from swarm_core import Sample, follower_command
+        exact, _ = follower_command(1.0, Sample(0.45, 1.0), Sample(-0.45, 1.0))
+        shifted, _ = follower_command(1.0, Sample(0.44, 1.0), Sample(-0.45, 1.0))
+        self.assertLess(exact, 0.10)
+        self.assertLess(shifted, exact)
+
 
 if __name__ == "__main__":
     unittest.main()
