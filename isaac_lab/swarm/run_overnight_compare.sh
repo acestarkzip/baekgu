@@ -7,6 +7,9 @@ EXPECTED_COMMIT="fc1df2e09a30f7b94baf7bd0c0e7c4a695d3b092"
 LAB="$HOME/nvidia_dli/IsaacLab"
 POLICY="$HOME/policy_mjlab4"
 USD="$HOME/baekgu-repo/simulation/usd/yertle.usd"
+WALK_REPO="$HOME/baekgu-repo"
+WALK_EVAL="$HOME/BAEKGU/eval_c20b9e8/experiments/servo-c018/eval_walk_load.py"
+WALK_LINK="$WALK_REPO/isaac_lab/linkage_D2.csv"
 
 export PYTHONDONTWRITEBYTECODE=1
 export OMNI_KIT_ACCEPT_EULA=YES
@@ -55,6 +58,7 @@ echo "NIGHT_ROOT: $NIGHT_ROOT"
 echo "마감: $(TZ=Asia/Seoul date -d "@$DEADLINE" '+%F %T %Z'); 30분 전부터 새 작업을 시작하지 않습니다."
 printf '%s\n' "$EXPECTED_COMMIT" > "$NIGHT_ROOT/commit.txt"
 sha256sum "$POLICY/policy.json" "$POLICY/policy.npz" "$USD" "$OLD_MAPPO_0" "$OLD_MAPPO_1" "$OLD_IPPO_0" "$OLD_IPPO_1" > "$NIGHT_ROOT/input_hashes.txt"
+git -C "$WALK_REPO" status --short > "$NIGHT_ROOT/walk_repo_status.txt"
 printf 'stage\tstatus\ttime_KST\n' > "$NIGHT_ROOT/status.tsv"
 nvidia-smi --query-gpu=timestamp,utilization.gpu,memory.used,temperature.gpu,power.draw --format=csv -l 30 > "$NIGHT_ROOT/gpu.csv" 2>&1 &
 MON_PID=$!
@@ -138,6 +142,91 @@ evaluate_existing() {
   done
 }
 
+diagnose_falls() {
+  # "pairs off" is an older model for diagnosis, not a recommended servo.
+  local condition env_seed stage out log code
+  for condition in all_on zero pairs delay; do
+    for env_seed in 7 11; do
+      stage="falls_${condition}_env${env_seed}"
+      out="$NIGHT_ROOT/$stage"
+      log="$NIGHT_ROOT/$stage.log"
+      start_stage "$stage"
+      local -a off_args=()
+      if [ "$condition" != all_on ]; then off_args=(--off "$condition"); fi
+      if timeout --signal=INT --kill-after=30s "${STAGE_SECONDS}s" \
+          "$LAB/isaaclab.sh" -p isaac_lab/swarm/run_isaac.py falls \
+          --headless --policy "$POLICY" --usd "$USD" --out "$out" --stand hold \
+          --robots 3 --num_envs 256 --seed "$env_seed" --eval_seeds 703 704 \
+          "${off_args[@]}" > "$log" 2>&1; then
+        :
+      else
+        code=$?
+        fail_stage "$stage" "$log" "$code"
+      fi
+      if ! grep -q '^SWARM_FALLS_DONE' "$log" || [ ! -s "$out/result.json" ] || [ "$(grep -c '^causes, seed ' "$log" || true)" -ne 2 ]; then
+        fail_stage "$stage" "$log" 'missing-fall-summary'
+      fi
+      grep -E '^(causes, seed |SWARM_FALLS_DONE)' "$log" || true
+      finish_stage "$stage"
+    done
+  done
+}
+
+evaluate_single_walk() {
+  # This user-owned evaluator imports a dirty local repo. Only run it when all
+  # previously reported inputs match; otherwise skip without changing files.
+  local seed stage log csv code
+  if [ ! -f "$WALK_EVAL" ] || [ ! -f "$WALK_LINK" ]; then
+    echo 'WALK_SKIPPED: 이전 단일 보행 평가 파일이 없습니다.'
+    return
+  fi
+  if [ -n "${BAEKGU_USD_PATH:-}" ] && [ "$BAEKGU_USD_PATH" != "$USD" ]; then
+    echo 'WALK_SKIPPED: USD 환경 변수가 기존 평가와 다릅니다.'
+    return
+  fi
+  if ! printf '%s  %s\n' \
+      '2365511f838271466fa8382bea6963a4db79f43d9fe7cd7477dab4f67f89425c' "$WALK_REPO/isaac_lab/flat_env_cfg.py" \
+      '3330f1eb9048c3639e5464be9d43e0485286d66504cda57f7ed71f67657f87e8' "$WALK_REPO/isaac_lab/yertle_cfg.py" \
+      '04d588f79afd5cc507ada68381ba5b70928920737757ad6864a3a0bd8de28818' "$WALK_REPO/isaac_lab/gait_prior.py" \
+      '13ec7b96dd63fafec347d62ea3f1d86c22a6ec817af50f8698cb02ded59377a1' "$WALK_REPO/isaac_lab/servo_model.py" \
+      'dc602c09ae1ba77c323889219b1b4a83151b9b70c9ab9ff0ee3b7aaddc978153' "$WALK_LINK" \
+      '5bd68bd28ddc04cce2b87020d0061f61f03777d1161bbfb0859ada8f6835b961' "$WALK_REPO/simulation/yertle.urdf" | sha256sum -c -; then
+    echo 'WALK_SKIPPED: 단일 보행 설정이 이전 확인 시점과 다릅니다.'
+    return
+  fi
+  sha256sum "$WALK_EVAL" "$WALK_LINK" > "$NIGHT_ROOT/walk_input_hashes.txt"
+  for seed in 710 711 712; do
+    stage="walk_policy_mjlab4_seed${seed}"
+    log="$NIGHT_ROOT/$stage.log"
+    csv="$NIGHT_ROOT/$stage.csv"
+    start_stage "$stage"
+    if (cd "$WALK_REPO" && timeout --signal=INT --kill-after=30s "${STAGE_SECONDS}s" \
+        "$LAB/isaaclab.sh" -p "$WALK_EVAL" --headless --policy "$POLICY" \
+        --num_envs 64 --seconds 10 --seed "$seed" --servo_pairs --linkage "$WALK_LINK" \
+        --extra_mass 0.15 --accel 0 --delay_min 1 --delay_max 2 --label "$stage" --csv "$csv") > "$log" 2>&1; then
+      :
+    else
+      code=$?
+      fail_stage "$stage" "$log" "$code"
+    fi
+    if ! python3 - "$csv" <<'PY'
+import csv
+import sys
+from pathlib import Path
+
+with Path(sys.argv[1]).open(newline="") as stream:
+    rows = list(csv.DictReader(stream))
+if len(rows) != 36 or {r.get("case") for r in rows} != {"stop", "forward", "backward", "left", "right", "turn"}:
+    raise SystemExit(f"단일 보행 결과 구조 확인 필요: {len(rows)} rows")
+print(f"WALK_ROWS_OK: {len(rows)}")
+PY
+    then
+      fail_stage "$stage" "$log" 'invalid-walk-csv'
+    fi
+    finish_stage "$stage"
+  done
+}
+
 # Interleave algorithms so both get results if the deadline arrives early.
 for TRAIN_SEED in 2 3 4 5 6 7; do
   for ALG in MAPPO IPPO; do
@@ -167,7 +256,11 @@ for TRAIN_SEED in 2 3 4 5 6 7; do
   done
   # Start with new training, then evaluate the existing reference early enough
   # that a partial overnight run remains comparable.
-  if [ "$TRAIN_SEED" = 2 ]; then evaluate_existing; fi
+  if [ "$TRAIN_SEED" = 2 ]; then
+    evaluate_existing
+    diagnose_falls
+    evaluate_single_walk
+  fi
 done
 
 echo "ALL_NIGHT_RUNS_DONE: $NIGHT_ROOT"
