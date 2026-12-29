@@ -227,40 +227,67 @@ PY
   done
 }
 
-# Interleave algorithms so both get results if the deadline arrives early.
-for TRAIN_SEED in 2 3 4 5 6 7; do
-  for ALG in MAPPO IPPO; do
-    JOB="${ALG}_${TRAIN_SEED}"
-    STAGE="train_$JOB"
-    TRAIN_DIR="$NIGHT_ROOT/$STAGE"
-    TRAIN_LOG="$NIGHT_ROOT/$STAGE.log"
-    start_stage "$STAGE"
-    if timeout --signal=INT --kill-after=30s "${STAGE_SECONDS}s" \
-        "$LAB/isaaclab.sh" -p isaac_lab/swarm/run_isaac.py train \
-        --headless --policy "$POLICY" --usd "$USD" --out "$TRAIN_DIR" \
-        --stand hold --robots 3 --num_envs 512 --steps 6400 \
-        --algorithm "$ALG" --seed "$TRAIN_SEED" --eval_seeds 201 202 > "$TRAIN_LOG" 2>&1; then
-      :
-    else
-      code=$?
-      fail_stage "$STAGE" "$TRAIN_LOG" "$code"
-    fi
-    CHECKPOINT="$TRAIN_DIR/run/checkpoints/agent_6400.pt"
-    if ! grep -q '^SWARM_TRAIN_DONE' "$TRAIN_LOG" || [ ! -s "$CHECKPOINT" ] || [ ! -s "$TRAIN_DIR/result.json" ]; then
-      fail_stage "$STAGE" "$TRAIN_LOG" 'missing-result'
-    fi
-    sha256sum "$CHECKPOINT" >> "$NIGHT_ROOT/checkpoint_hashes.txt"
-    grep -E '^(trained |MAPPO,|IPPO,|SWARM_TRAIN_DONE)' "$TRAIN_LOG" || true
-    finish_stage "$STAGE"
-    for ENV_SEED in 7 11; do evaluate "$JOB" "$ALG" "$CHECKPOINT" "$ENV_SEED"; done
-  done
-  # Start with new training, then evaluate the existing reference early enough
-  # that a partial overnight run remains comparable.
-  if [ "$TRAIN_SEED" = 2 ]; then
-    evaluate_existing
-    diagnose_falls
-    evaluate_single_walk
+train_and_evaluate() {
+  local alg="$1" seed="$2" condition="$3" job stage train_dir train_log checkpoint code env_seed
+  local -a off_args=()
+  job="${alg}_${seed}_${condition}"
+  stage="train_$job"
+  train_dir="$NIGHT_ROOT/$stage"
+  train_log="$NIGHT_ROOT/$stage.log"
+  if [ "$condition" != all_on ]; then off_args=(--off "$condition"); fi
+  start_stage "$stage"
+  if timeout --signal=INT --kill-after=30s "${STAGE_SECONDS}s" \
+      "$LAB/isaaclab.sh" -p isaac_lab/swarm/run_isaac.py train \
+      --headless --policy "$POLICY" --usd "$USD" --out "$train_dir" \
+      --stand hold --robots 3 --num_envs 512 --steps 6400 \
+      --algorithm "$alg" --seed "$seed" --eval_seeds 201 202 \
+      "${off_args[@]}" > "$train_log" 2>&1; then
+    :
+  else
+    code=$?
+    fail_stage "$stage" "$train_log" "$code"
   fi
+  checkpoint="$train_dir/run/checkpoints/agent_6400.pt"
+  if ! grep -q '^SWARM_TRAIN_DONE' "$train_log" || [ ! -s "$checkpoint" ] || [ ! -s "$train_dir/result.json" ]; then
+    fail_stage "$stage" "$train_log" 'missing-result'
+  fi
+  if ! python3 - "$train_dir/result.json" "$alg" "$seed" "$condition" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+data = json.loads(Path(sys.argv[1]).read_text())
+args = data.get("args", {})
+expected_off = [] if sys.argv[4] == "all_on" else [sys.argv[4]]
+if args.get("algorithm") != sys.argv[2] or args.get("seed") != int(sys.argv[3]) or args.get("off") != expected_off:
+    raise SystemExit(f"학습 설정 불일치: {args}")
+print("TRAIN_CONFIG_OK:", args["algorithm"], args["seed"], args["off"])
+PY
+  then
+    fail_stage "$stage" "$train_log" 'invalid-train-config'
+  fi
+  sha256sum "$checkpoint" >> "$NIGHT_ROOT/checkpoint_hashes.txt"
+  grep -E '^(trained |MAPPO,|IPPO,|SWARM_TRAIN_DONE)' "$train_log" || true
+  finish_stage "$stage"
+  # Every policy, including ablations, is assessed under the full default
+  # disturbance model: the simplified training settings do not carry over.
+  for env_seed in 7 11; do evaluate "$job" "$alg" "$checkpoint" "$env_seed"; done
+}
+
+# Start both algorithms with realistic-model defaults, then establish the
+# existing references and run the independent gait/actuator diagnostics.
+for ALG in MAPPO IPPO; do train_and_evaluate "$ALG" 2 all_on; done
+evaluate_existing
+diagnose_falls
+evaluate_single_walk
+for ALG in MAPPO IPPO; do train_and_evaluate "$ALG" 3 all_on; done
+
+# Controlled training ablations, not new missions or physically validated
+# settings. Evaluation above keeps all default disturbances enabled.
+for CONDITION in zero delay; do
+  for TRAIN_SEED in 2 3; do
+    for ALG in MAPPO IPPO; do train_and_evaluate "$ALG" "$TRAIN_SEED" "$CONDITION"; done
+  done
 done
 
 echo "ALL_NIGHT_RUNS_DONE: $NIGHT_ROOT"
