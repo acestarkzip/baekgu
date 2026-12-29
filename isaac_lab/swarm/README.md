@@ -1,13 +1,17 @@
 # Isaac Lab 군집 / Multi-robot formation
 
-**Isaac Lab(PhysX) 실행: NOT_RUN.** 아래 수치는 다리와 접촉이 없는 점 로봇(CPU)의 결과이며 보행이나 G08 결과가 아니다. 실물 NOT_RUN.
+**Isaac Lab(PhysX)에서 첫 점검만 했다. 학습은 NOT_RUN, 실물 NOT_RUN, G08 아님.**
+
+- 걷는 로봇 2대, 규칙 제어기, 30초씩 16회 1시드 (Isaac Lab, 2026-12-29): 성공 13/16, 넘어짐 2, 충돌 0, 간격 RMSE 중앙값 0.098 m
+
+다리와 접촉이 없는 점 로봇(CPU):
 
 - 3대 대형 유지, 30초씩 300회: 규칙 제어기 286/300, MAPPO 300/300 성공 (학습 시드 2개 모두). 성공은 충돌 없음 + 간격 RMSE 0.20 m 이하
 - 2대: 규칙과 MAPPO 모두 300/300. 2대만으로는 학습이 필요하다는 근거가 없다
 - 메시지를 모두 끊으면 마지막 메시지 0.3초 뒤 정지 명령: 300/300
 
 *Two to four robots keep a formation. A frozen walking policy moves the legs; MAPPO or IPPO only chooses each robot's
-velocity command. The numbers above come from point robots on a CPU. Isaac Lab itself has not been run yet.*
+velocity command. In Isaac Lab only a first check with the hand-written rule has run (13/16); no training yet.*
 
 ## 1. 무엇을 만들었나
 
@@ -25,6 +29,7 @@ velocity command. The numbers above come from point robots on a CPU. Isaac Lab i
 | `swarm_core.py` | 과제: 기준 경로, 메시지 끊김, 관측, 보상, 채점, 규칙 제어기 |
 | `swarm_env.py` | Isaac Lab 환경 (`DirectMARLEnv`) |
 | `run_isaac.py` | 점검, 학습, 비교 |
+| `run_ubuntu.sh` | 서기 비교, 3대, 짧은 학습을 차례로 실행 |
 | `kinematic.py`, `run_kinematic.py` | 같은 과제의 점 로봇판 (CPU) |
 | `learn.py` | skrl 설정과 평가 |
 
@@ -42,10 +47,10 @@ S="$LAB/isaaclab.sh -p isaac_lab/swarm/run_isaac.py --headless --policy $HOME/po
 $S check --num_envs 16 2>&1 | tee ~/BAEKGU/logs/swarm_check.log
 ```
 
-`check`가 끝나고 넘어짐이 드물 때만 짧은 학습으로 넘어간다.
+이어서 서기 방식 비교, 3대, 짧은 학습(저장과 GPU 메모리 확인용)을 한 번에 돌린다. 결과는 `~/BAEKGU/logs/swarm_<시각>`에 남는다.
 
 ```bash
-$S train --num_envs 64 --steps 320 --out ~/BAEKGU/rl_runs/swarm_smoke     # 저장과 GPU 메모리 확인용. 성능은 보지 않는다
+bash isaac_lab/swarm/run_ubuntu.sh
 ```
 
 본 학습은 `--num_envs 512 --steps 6400`에서 시작해 `nvidia-smi`의 메모리를 보고 정한다. 체크포인트와 로그는 공개하지 않는다.
@@ -74,10 +79,30 @@ pip install torch skrl==1.4.3 gymnasium
 python3 isaac_lab/swarm/run_kinematic.py --robots 3 --steps 6400 --out /tmp/swarm3
 ```
 
-## 4. 확인한 것과 하지 않은 것
+## 4. Isaac Lab 첫 점검 (2026-12-29, 커밋 `61c2186`, 2대 × 16개 세계, 시드 1개)
 
-- 통과: `test_swarm_core.py` (과제 9개), `test_swarm_env.py` (관절 순서, 주기, 관절 범위, 질량, 재시작). 두 번째는 Isaac Lab을 흉내 낸 모듈로 우리 코드의 연결만 본다.
-- NOT_RUN: Isaac Lab 실행, GPU 메모리, 걷는 로봇의 학습과 평가, ROS 2, MuJoCo 교차 확인, 실물.
+mjlab 4차, 다리 v0.3 범위, 실측과 맞는 서보, 2.3 kg. 우분투 RTX 5070 Ti Laptop.
+
+| 명령 (5초) | 잰 속도 (백구 / 황구) | 넘어짐이나 상자 겹침이 있던 세계 |
+|---|---|---:|
+| 정지 | 회전 -0.02 / +0.06 rad/s | 2/16 |
+| 전진 0.15 m/s | 0.10 / 0.12 | 3/16 |
+| 전진 0.30 m/s | 0.22 / 0.18 | 3/16 |
+| 후진 0.20 m/s | 0.14 / 0.14 | 0/16 |
+| 옆 0.15 m/s | 0.12 / 0.09 | 1/16 |
+| 회전 0.80 rad/s | 0.49 / 0.53 | 0/16 |
+
+규칙 제어기 추종: 13/16 (넘어짐 2, 간격 초과 1). 15초에 메시지를 끊은 시험: 넘어짐 1, 충돌 1.
+
+1. **문제:** 메시지가 끊겨 명령이 0이 된 뒤 최대 1.129 m 움직였다고 나왔다.
+2. **원인:** 채점 오류를 확인했다. 정지 전에 넘어진 세계는 정지 위치 대신 원점에서 잰 거리가 들어갔다. 1.129 m가 그 값인지는 세계별 기록이 없어 미확인이다. 정지 명령에도 넘어지고 도는 것은 걷기 정책이 명령 0에서 가만히 서지 않기 때문으로 추정한다 (#6에서는 [확인됨](../../mujoco_sim/README.md#2-1-서-있을-때-제자리걸음-ace가-창에서-발견-2026-12-24)).
+3. **개선:** 정지 전에 끝난 세계는 이동 거리에서 뺀다. 정지 뒤 0.15 m 넘게 움직이면 실패로 센다. 명령이 0이면 고정된 서기 자세로 옮긴다 (`--stand hold`, 끄기 `--stand policy`). 넘어진 로봇, 시각, 서보를 기록한다.
+4. **전후:** 서기 방식 비교는 NOT_RUN.
+
+## 5. 확인한 것과 하지 않은 것
+
+- 통과: `test_swarm_core.py` (과제 10개), `test_swarm_env.py` (관절 순서, 주기, 관절 범위, 질량, 재시작). 두 번째는 Isaac Lab을 흉내 낸 모듈로 우리 코드의 연결만 본다.
+- NOT_RUN: 걷는 로봇의 학습, 3대, GPU 메모리, ROS 2, MuJoCo 교차 확인, 실물.
 - 위치는 시뮬레이터 정답에 잡음을 더한 값이다. SLAM이나 센서가 아니다.
 - 충돌은 몸과 다리를 감싼 0.40 × 0.26 m 상자가 겹치면 센다. 실물 안전거리가 아니다.
 - 걷기 정책의 넘어짐과 서보 과부하(#155, #156)는 그대로다. 넘어짐은 충돌과 따로 센다.

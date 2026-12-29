@@ -63,6 +63,19 @@ class Test(unittest.TestCase):
         self.assertTrue(bool(over) and not bool(failed))
         self.assertTrue(core.safe_stop(t.finished[0], t.cfg))
         self.assertAlmostEqual(t.finished[0]["stop_time"], 0.3, 4)
+        self.assertEqual(t.finished[0]["moved_after_stop"], 0)
+
+    def test_moving_after_the_stop(self):
+        t, p = task(poses=((5.0, 0, 0), (4.2, 0, 0)), loss_at=0.5, seconds=2.0)
+        for k in range(20):
+            stay(t, p + torch.tensor([0.02 * max(0, k - 9), 0, 0]))
+        self.assertAlmostEqual(t.finished[0]["moved_after_stop"], 0.2, 4)
+        self.assertFalse(core.safe_stop(t.finished[0], t.cfg))
+        t, p = task(poses=((5.0, 0, 0), (4.2, 0, 0)), loss_at=1.0)
+        stay(t, p, down=True)                               # fell before the stop: no distance (was 5 m from the origin)
+        self.assertIsNone(t.finished[0]["moved_after_stop"])
+        self.assertEqual(t.finished[0]["who"], ["baekgu", "hwanggu"])
+        core.report("fell first", t.finished, t.cfg)
 
     def test_message_comes_back(self):
         t, p = task()

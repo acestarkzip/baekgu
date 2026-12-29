@@ -37,6 +37,7 @@ class TaskCfg:
     half_size: tuple = (0.20, 0.13)      # m, box around body and legs (standing model: 0.19 x 0.09, plus room for stepping)
     settle: float = 5.0                  # s at the start that are not scored
     max_rmse: float = 0.20               # m, gate G08 for the distance between neighbours
+    max_creep: float = 0.15              # m a robot may still move once it was told to stop for lack of messages
     loss_at: float | None = None         # evaluation only: from this second on nobody hears anything
 
 
@@ -151,7 +152,7 @@ class SwarmTask:
         self._score(dist, clear, slot, err)
         done = (failed | over).nonzero().flatten()
         if len(done):
-            self._finish(done, crash, down)
+            self._finish(done, crash, fallen)
         return reward, failed, over & ~failed
 
     def _move_reference(self):
@@ -219,15 +220,17 @@ class SwarmTask:
             self.stop_time = torch.where(now, self.t - c.loss_at + c.dt, self.stop_time)     # message due at loss_at was the first one lost
             self.at_stop = torch.where(now.view(-1, 1, 1), self.pose[..., :2], self.at_stop)
 
-    def _finish(self, ids, crash, down):
+    def _finish(self, ids, crash, fallen):
         n = self.sums["n"].clamp(min=1)
         rms = {k: (self.sums[k + "_sq"] / n).sqrt() for k in ("gap", "ref", "side")}
         moved = (self.pose[..., :2] - self.at_stop).norm(dim=-1).max(-1).values
         for i in ids.tolist():
+            stopped = float(self.stop_time[i]) >= 0                 # not if the episode ended before the stop
             self.finished.append(dict(
-                world=i, seconds=round(float(self.t[i]), 2), fall=bool(down[i]), collision=bool(crash[i]),
+                world=i, seconds=round(float(self.t[i]), 2), fall=bool(fallen[i].any()), collision=bool(crash[i]),
+                who=[self.names[k] for k in fallen[i].nonzero().flatten().tolist()],
                 gap_rmse=float(rms["gap"][i]), slot_rmse=float(rms["side"][i]), leader_rmse=float(rms["ref"][i]),
-                min_clearance=float(self.min_clear[i]), stop_time=float(self.stop_time[i]), moved_after_stop=float(moved[i])))
+                min_clearance=float(self.min_clear[i]), stop_time=float(self.stop_time[i]), moved_after_stop=float(moved[i]) if stopped else None))
 
 
 def success(row, cfg):
@@ -236,8 +239,9 @@ def success(row, cfg):
 
 
 def safe_stop(row, cfg):
-    """Total message loss: every robot was told to stop in time and nobody fell or touched another robot."""
-    return not row["fall"] and not row["collision"] and row["seconds"] >= cfg.seconds - 1e-3 and 0 <= row["stop_time"] <= cfg.timeout + 1e-3
+    """Total message loss: every robot was told to stop in time, stayed there, and nobody fell or touched another."""
+    return not row["fall"] and not row["collision"] and row["seconds"] >= cfg.seconds - 1e-3 and (
+        0 <= row["stop_time"] <= cfg.timeout + 1e-3 and row["moved_after_stop"] <= cfg.max_creep)
 
 
 def rule(obs):
@@ -265,9 +269,13 @@ def report(name, rows, cfg):
                gap_rmse_median=q("gap_rmse")[n // 2], gap_rmse_max=q("gap_rmse")[-1], slot_rmse_median=q("slot_rmse")[n // 2],
                leader_rmse_median=q("leader_rmse")[n // 2], min_clearance=q("min_clearance")[0])
     if cfg.loss_at is not None:
-        out.update(stop_time_max=q("stop_time")[-1], moved_after_stop_max=q("moved_after_stop")[-1])
+        stopped = [r for r in rows if r["moved_after_stop"] is not None]
+        moved = sorted(r["moved_after_stop"] for r in stopped) or [float("nan")]
+        out.update(reached_stop=len(stopped), stop_time_max=q("stop_time")[-1], moved_after_stop_median=moved[len(moved) // 2],
+                   moved_after_stop_max=moved[-1], failed_after_stop=sum(r["fall"] or r["collision"] for r in stopped))
     print(f"{name:22s} ok {ok}/{n}  falls {out['falls']}  collisions {out['collisions']}  "
           f"gap RMSE median {out['gap_rmse_median']:.3f} max {out['gap_rmse_max']:.3f} m  slot {out['slot_rmse_median']:.3f} m  "
           f"leader {out['leader_rmse_median']:.3f} m  smallest clearance {out['min_clearance']:+.3f} m"
-          + (f"  stop after {out['stop_time_max']:.1f} s, then moved up to {out['moved_after_stop_max']:.3f} m" if cfg.loss_at is not None else ""), flush=True)
+          + (f"  stop after {out['stop_time_max']:.1f} s in {out['reached_stop']}, then moved median {out['moved_after_stop_median']:.3f} "
+             f"max {out['moved_after_stop_max']:.3f} m, {out['failed_after_stop']} fell or collided after it" if cfg.loss_at is not None else ""), flush=True)
     return out

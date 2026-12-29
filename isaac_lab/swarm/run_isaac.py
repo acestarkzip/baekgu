@@ -27,6 +27,8 @@ p.add_argument("--out", default=None, help="new folder outside the repository fo
 p.add_argument("--robots", type=int, default=2)
 p.add_argument("--num_envs", type=int, default=16)
 p.add_argument("--leg", choices=("v03", "old"), default="v03", help="joint range: printed leg v0.3 or the older, wider one")
+p.add_argument("--stand", choices=("hold", "policy"), default="hold",
+               help="with a zero command: fixed standing pose, or whatever the walking policy does")
 p.add_argument("--nominal", action="store_true", help="identical servos and no sensor noise in the walking policy")
 p.add_argument("--algorithm", choices=("MAPPO", "IPPO"), default="MAPPO")
 p.add_argument("--steps", type=int, default=3200)
@@ -56,27 +58,39 @@ from isaac_lab.swarm.swarm_env import SwarmEnv, make_cfg  # noqa: E402
 
 def commands(env, cases, seconds=5.0):
     """Every robot walks alone with a fixed command: what does the walking policy make of it?"""
-    print("command vx vy yaw      robot     measured vx vy yaw      worlds with a fall or box overlap")
+    print("command vx vy yaw      robot     measured vx vy yaw      worlds where it fell / where boxes overlapped")
     for cmd in cases:
         env.reset()
         want = torch.tensor(cmd, device=env.device)
-        bad, total, n = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device), 0.0, 0
+        total, n = 0.0, 0
+        env.task.finished.clear()
         steps = round(seconds / 0.1)
         for k in range(steps):
             env.task.age[:] = 0.0                                   # no message losses here
             env.task.outage[:] = 0.0
-            _, _, failed, _, _ = env.step({x: (want / env.task.high).expand(env.num_envs, 3) for x in env.possible_agents})
-            bad |= failed[env.possible_agents[0]]
+            env.step({x: (want / env.task.high).expand(env.num_envs, 3) for x in env.possible_agents})
             if k >= steps // 3:
                 total, n = total + env.task.vel, n + 1
         v = (total / n).mean(0)
         for i, name in enumerate(env.possible_agents):
-            print(f"{cmd[0]:+.2f} {cmd[1]:+.2f} {cmd[2]:+.2f}      {name:8s}  {v[i, 0]:+.2f} {v[i, 1]:+.2f} {v[i, 2]:+.2f}      {int(bad.sum())}/{env.num_envs}", flush=True)
+            print(f"{cmd[0]:+.2f} {cmd[1]:+.2f} {cmd[2]:+.2f}      {name:8s}  {v[i, 0]:+.2f} {v[i, 1]:+.2f} {v[i, 2]:+.2f}      "
+                  f"{len({r['world'] for r in env.task.finished if name in r['who']})} / "
+                  f"{len({r['world'] for r in env.task.finished if r['collision']})} of {env.num_envs}", flush=True)
+
+
+def falls(env, seeds):
+    """When and with which servos do robots fall? Follow the rule once more and look at the first episode of each world."""
+    middle = torch.cat([w.inertia for w in env.walkers]).median()
+    for seed in seeds:
+        rows = [r for r in learn.play(env, rule, seed) if r["fall"]]
+        J = [float(env.walkers[env.possible_agents.index(x)].inertia[r["world"]]) for r in rows for x in r["who"]]
+        print(f"falls, seed {seed}: {len(rows)}; in the first 2 s {sum(r['seconds'] <= 2 for r in rows)}; soft servos {sum(j <= middle for j in J)}, "
+              f"stiff {sum(j > middle for j in J)}; worlds {[(r['world'], r['seconds'], *r['who']) for r in rows]}", flush=True)
 
 
 def main():
     env = SwarmEnv(make_cfg(a.robots, a.num_envs, a.seed, 30.0), TaskCfg(robots=a.robots), a.usd, a.policy, a.leg,
-                   servo_pairs=not a.nominal, noise=not a.nominal)
+                   servo_pairs=not a.nominal, noise=not a.nominal, hold=a.stand == "hold")
     w = env.walkers[0]
     print(f"joints: {w.robot.joint_names}")
     print(f"range: {[[round(float(x), 3) for x in r] for r in w.robot.data.joint_pos_limits[0]]}")
@@ -86,6 +100,7 @@ def main():
     if a.mode == "check":
         with torch.no_grad():
             commands(env, ((0, 0, 0), (0.15, 0, 0), (0.3, 0, 0), (-0.2, 0, 0), (0, 0.15, 0), (0, 0, 0.8)))
+        falls(env, a.eval_seeds)
     if a.mode == "train":
         t0 = time.time()
         runner = learn.make_runner(env, learn.agent_cfg(a.algorithm, a.steps, str(out), "run", a.seed), a.checkpoint)

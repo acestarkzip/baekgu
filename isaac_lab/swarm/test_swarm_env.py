@@ -225,6 +225,15 @@ def main():
             for _ in range(16):
                 _, _, dead, late, _ = env.step({n: torch.zeros(3, 3) for n in names})
             assert late["baekgu"].tolist() == [True, False, True]
+            assert env.task.finished[0]["who"] == ["hwanggu"]
+            # no command for 0.4 s: plain standing pose; with a command the policy is back at once
+            env.reset()
+            for _ in range(8):
+                env.step({n: torch.zeros(3, 3) for n in names})
+            assert torch.allclose(r.goal, start.expand(3, -1), atol=1e-4)
+            for _ in range(5):
+                env.step({n: torch.ones(3, 3) for n in names})
+            assert torch.allclose(r.goal, goal.expand(3, -1), atol=1e-4)
             print(f"{robots} robots: joint order, servo start, clocks, limits, mass, reset ok")
     print("SWARM_ENV_WIRING_OK (no physics)")
 

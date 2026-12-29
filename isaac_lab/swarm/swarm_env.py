@@ -97,10 +97,12 @@ class _WalkView:
 class Walker:
     """The frozen walking policy and the servos of one robot in every world."""
 
-    def __init__(self, env, name, folder, leg, noise):
+    def __init__(self, env, name, folder, leg, noise, hold):
         from policy_walk import JOINTS, leg_limits
         self.robot, self.view, self.noise = env.scene.articulations[name], _WalkView(env), noise
-        self.policy = BatchPolicy(folder, env.num_envs, env.device)
+        self.policy, self.hold = BatchPolicy(folder, env.num_envs, env.device), hold
+        self.still = torch.zeros(env.num_envs, 1, device=env.device)      # 0 = policy, 1 = plain standing pose
+        self.inertia = torch.full((env.num_envs,), 0.018)
         meta, names = self.policy.meta, list(self.robot.joint_names)
         lim = self.robot.data.joint_pos_limits[0]
         if any(float(lim[names.index(j), 1]) > 0 for j in names if j.endswith("_shin")):
@@ -132,6 +134,7 @@ class Walker:
         r = self.robot
         u = torch.rand(2, r.num_instances, 1, generator=torch.Generator().manual_seed(seed))
         J, kp, kv = (x.expand(-1, r.num_joints).clone().to(r.device) for x in servo_pair(u[0], u[1]))
+        self.inertia = J[:, 0].cpu()
         r.write_joint_armature_to_sim(J)
         r.write_joint_stiffness_to_sim(kp)
         r.write_joint_damping_to_sim(kv)
@@ -156,11 +159,17 @@ class Walker:
         self.policy.reset(ids)
         self.view.episode_length_buf[ids] = 0
         self.view.cmd[ids] = 0.0
+        self.still[ids] = 0.0
 
     def think(self):
         d, v = self.robot.data, self.view
         raw = self.policy.act(d.root_ang_vel_b, d.projected_gravity_b, v.cmd, d.joint_pos[:, self.seen], d.joint_vel[:, self.seen],
                               v.episode_length_buf * v.step_dt, noise=self.noise)
+        if self.hold:
+            # as in mujoco_sim/policy_walk.py: without a command slide to the standing pose in 0.4 s, back to the policy in 0.1 s
+            moving = v.cmd[:, :2].norm(dim=1) + v.cmd[:, 2].abs() > self.policy.meta["trot"]["stand_cmd"]
+            self.still = (self.still + torch.where(moving, -0.2, 0.05).unsqueeze(1)).clamp(0, 1)
+            raw = (1 - self.still) * raw                                  # raw 0 = the pose; the policy still sees its own output
         self.servos.process_actions(raw[:, self.sent])
         v.episode_length_buf += 1
 
@@ -168,14 +177,14 @@ class Walker:
 class SwarmEnv(DirectMARLEnv):
     cfg: SwarmEnvCfg
 
-    def __init__(self, cfg, task_cfg: TaskCfg, usd, policy, leg="v03", servo_pairs=True, noise=True, render_mode=None):
+    def __init__(self, cfg, task_cfg: TaskCfg, usd, policy, leg="v03", servo_pairs=True, noise=True, hold=True, render_mode=None):
         import json
         self._usd = usd
         meta = json.loads((Path(policy) / "policy.json").read_text())
         self._stand = dict(zip(meta["obs_joint_names"], meta["obs_default_joint_pos"]))
         super().__init__(cfg, render_mode)
         self.task = SwarmTask(task_cfg, self.num_envs, self.device)
-        self.walkers = [Walker(self, a, policy, leg, noise) for a in cfg.possible_agents]
+        self.walkers = [Walker(self, a, policy, leg, noise, hold) for a in cfg.possible_agents]
         self.mass = [w.set_mass(TOTAL_KG) for w in self.walkers]
         if servo_pairs:
             for i, w in enumerate(self.walkers):
