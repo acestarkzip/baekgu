@@ -145,6 +145,13 @@ class PublicationTest(unittest.TestCase):
             with self.subTest(gap=gap), self.assertRaises(ValueError):
                 self.module.initial_positions(gap)
 
+    def test_sensor_seeds_keep_previous_defaults_and_reject_invalid(self):
+        self.assertEqual(self.module.sensor_seeds(10), {"baekgu": 10, "hwanggu": 11})
+        self.assertEqual(self.module.sensor_seeds(20), {"baekgu": 20, "hwanggu": 21})
+        for seed in (-1, 2**32 - 1):
+            with self.subTest(seed=seed), self.assertRaises(ValueError):
+                self.module.sensor_seeds(seed)
+
     def test_unsaturated_gap_can_change_follower_command(self):
         from swarm_core import Sample, follower_command
         exact, _ = follower_command(1.0, Sample(0.45, 1.0), Sample(-0.45, 1.0))
