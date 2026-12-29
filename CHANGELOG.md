@@ -6,6 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2026-12-29 daily summary
 
+- **Servo wording corrected**: the STS3215-C018 is made by Feetech in China and bought in Korea, so "domestic servo" now reads "sourced in Korea". Numbers and conclusions unchanged.
 - **Korean first in the documents**: nine pages that opened in English from Korean links, and the mixed-language front page, hardware, swarm, Ubuntu and attribution pages, are now Korean; English moved to `*.en.md`. Numbers and gate states unchanged ([PR 163](https://github.com/acestarkzip/baekgu/pull/163)).
 - **Entry page for the multi-robot experiments**: [results, limits and code in progress](experiments/swarm-control/README.en.md) in one place, linked from the README ([PR 159](https://github.com/acestarkzip/baekgu/pull/159)).
 - **Multi-robot environment for Isaac Lab and a first MAPPO training (simulation)**: the walking policy is frozen and only each robot's velocity command is learned. Three walking robots, 1,024 runs of 30 s: MAPPO succeeds in 853, the hand-written rule in 649; falls 132 against 232. One training seed, and the rule is not tuned in Isaac Lab yet. Holding a fixed pose without a command raises the safe stops after a message loss from 18 to 118 of 128. G08 and hardware NOT_RUN. [Record](isaac_lab/swarm/README.md).
@@ -217,7 +218,7 @@ Results before the servos arrived in the evening are simulation/offline. Hardwar
 - Label inherited Yertle simulation/ROS 2 demonstrations separately from BAEKGU physical validation and correct the Isaac Lab guide's claim that a generated USD is tracked.
 - Surface existing simulation media with captions that identify their scope. No runtime behavior changed and no new experiment was run.
 
-## 2026-12-21 — domestic servo evaluation (simulation evidence only)
+## 2026-12-21 — evaluation of servos sourced in Korea (simulation evidence only)
 
 - Record STS3215-C018 (12V 1:345) selection versus 7.4V variants and alternatives, with spec sources, in dev/tests/servo-c018/.
 - Add PyBullet headless and Isaac Lab servo-limit scripts, a bench test script for STS bus servos, and a local-only patch script for C018 Isaac settings.
