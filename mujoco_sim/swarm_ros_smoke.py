@@ -44,15 +44,23 @@ def initial_positions(gap):
     return (("baekgu", gap / 2), ("hwanggu", -gap / 2))
 
 
+def sensor_seeds(seed):
+    """Use independent, reproducible synthetic noise streams per robot."""
+    if not isinstance(seed, int) or not 0 <= seed <= 2**32 - 2:
+        raise ValueError("sensor seed must be between 0 and 4294967294")
+    return {"baekgu": seed, "hwanggu": seed + 1}
+
+
 def stamp(msg, t):
     ns = max(0, int(round(t * 1_000_000_000)))
     msg.sec, msg.nanosec = divmod(ns, 1_000_000_000)
 
 
 class SharedWorld(Node):
-    def __init__(self, path, pose_source="oracle", initial_gap=1.2):
+    def __init__(self, path, pose_source="oracle", initial_gap=1.2, sensor_seed=10):
         super().__init__("shared_world", namespace=PREFIX)
         starts = initial_positions(initial_gap)
+        seeds = sensor_seeds(sensor_seed)
         self.model = mujoco.MjModel.from_xml_path(str(path))
         self.data = mujoco.MjData(self.model)
         if self.model.nu != 24:
@@ -104,7 +112,7 @@ class SharedWorld(Node):
                 # localization measurement. No simulator position enters odom.
                 from nav_sim import LegOdometry
                 self.estimators[name] = AlignedLegOdometry(
-                    LegOdometry(), (x, 0.0, 0.0), seed=10 if name == "baekgu" else 11, dt=DT)
+                    LegOdometry(), (x, 0.0, 0.0), seed=seeds[name], dt=DT)
             self.pubs[name] = self.create_publisher(PoseStamped, f"{PREFIX}/{name}/{self.pose_topic}", 10)
             self.subs.append(self.create_subscription(Twist, f"{PREFIX}/{name}/cmd_vel",
                                 lambda msg, n=name: self.on_command(n, msg), 10))
@@ -250,9 +258,12 @@ def main():
                    help="ground truth baseline or aligned simulated leg odometry")
     p.add_argument("--initial-gap", type=float, default=1.2,
                    help="initial centre-to-centre x gap in metres (0.7 to 2.0; default 1.2)")
+    p.add_argument("--sensor-seed", type=int, default=10,
+                   help="synthetic sensor noise base seed (default 10; second robot uses seed + 1)")
     args = p.parse_args()
     try:
         initial_positions(args.initial_gap)
+        sensor_seeds(args.sensor_seed)
     except ValueError as exc:
         p.error(str(exc))
     if os.environ.get("ROS_DOMAIN_ID") != "215" or os.environ.get("ROS_LOCALHOST_ONLY") != "1":
@@ -266,7 +277,8 @@ def main():
     rclpy.init(args=[])
     sim = follower = executor = None
     try:
-        sim = SharedWorld(world, pose_source=args.pose_source, initial_gap=args.initial_gap)
+        sim = SharedWorld(world, pose_source=args.pose_source, initial_gap=args.initial_gap,
+                          sensor_seed=args.sensor_seed)
         follower = Follower(pose_topic=sim.pose_topic)
         leader_pub = sim.create_publisher(Twist, f"{PREFIX}/baekgu/cmd_vel", 10)
         executor = SingleThreadedExecutor()
@@ -348,6 +360,7 @@ def main():
         result = dict(world_sha256=hashlib.sha256(world.read_bytes()).hexdigest(),
                       pose_source="simulator_ground_truth" if args.pose_source == "oracle" else "simulated_leg_odom_assumed_initial_alignment",
                       pose_topic=sim.pose_topic, ros_domain=215, initial_gap_m=args.initial_gap,
+                      sensor_seeds=sensor_seeds(args.sensor_seed) if args.pose_source == "leg_odom" else None,
                       fault=args.fault, fault_start_sim_s=11.0, timeout_s=0.30, leader_forward_m=leader_move,
                       follower_forward_m=follower_move, follower_final_drift_m=drift,
                       min_base_center_distance_m=sim.min_distance, cross_contact_physics_steps=sim.cross_steps,
