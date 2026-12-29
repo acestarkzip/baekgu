@@ -1,0 +1,110 @@
+"""Several BAEKGU in Isaac Lab: check the setup, train, compare. Simulation only.
+
+    P="$LAB/isaaclab.sh -p isaac_lab/swarm/run_isaac.py --headless --policy ~/policy_mjlab4 --usd <yertle.usd>"
+    $P check --num_envs 16                                     # stand, walk alone, then follow with the hand-written rule
+    $P train --num_envs 512 --steps 3200 --out <new folder>    # MAPPO; --algorithm IPPO for critics that see one robot only
+    $P eval  --num_envs 64 --checkpoint <agent_*.pt>           # rule and learned policy on the same seeds
+
+--steps counts control steps of 0.1 s in every world. Needs Isaac Lab 2.3.2 with skrl 1.4.3. The walking policy is an
+exported folder (policy.json, policy.npz) and stays private. Nothing here talks to hardware.
+"""
+import argparse
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import torch  # noqa: F401  (import order: before the Kit app, as in isaac_lab/train.py)
+from isaaclab.app import AppLauncher
+
+REPO = Path(__file__).resolve().parents[2]
+p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("mode", choices=("check", "train", "eval"))
+p.add_argument("--policy", required=True, help="exported walking policy, e.g. mjlab policy 4")
+p.add_argument("--usd", required=True, help="robot USD with the knees bending back")
+p.add_argument("--out", default=None, help="new folder outside the repository for checkpoints and result.json")
+p.add_argument("--robots", type=int, default=2)
+p.add_argument("--num_envs", type=int, default=16)
+p.add_argument("--leg", choices=("v03", "old"), default="v03", help="joint range: printed leg v0.3 or the older, wider one")
+p.add_argument("--nominal", action="store_true", help="identical servos and no sensor noise in the walking policy")
+p.add_argument("--algorithm", choices=("MAPPO", "IPPO"), default="MAPPO")
+p.add_argument("--steps", type=int, default=3200)
+p.add_argument("--seed", type=int, default=0)
+p.add_argument("--checkpoint", default=None)
+p.add_argument("--eval_seeds", type=int, nargs="+", default=[101])
+AppLauncher.add_app_launcher_args(p)
+a = p.parse_args()
+for f in (Path(a.policy) / "policy.json", Path(a.policy) / "policy.npz", Path(a.usd)):
+    if not f.expanduser().exists():
+        sys.exit(f"not found: {f}")
+a.policy, a.usd = str(Path(a.policy).expanduser().resolve()), str(Path(a.usd).expanduser().resolve())
+if a.mode == "train" and not a.out:
+    sys.exit("train needs --out")
+out = Path(a.out).expanduser().resolve() if a.out else None
+if out:
+    if REPO in (out, *out.parents):
+        sys.exit("--out must be outside the repository: checkpoints stay private")
+    out.mkdir(parents=True, exist_ok=False)
+app = AppLauncher(a).app
+
+sys.path.insert(0, str(REPO))
+from isaac_lab.swarm import learn  # noqa: E402
+from isaac_lab.swarm.swarm_core import TaskCfg, rule  # noqa: E402
+from isaac_lab.swarm.swarm_env import SwarmEnv, make_cfg  # noqa: E402
+
+
+def commands(env, cases, seconds=5.0):
+    """Every robot walks alone with a fixed command: what does the walking policy make of it?"""
+    print("command vx vy yaw      robot     measured vx vy yaw      worlds with a fall or box overlap")
+    for cmd in cases:
+        env.reset()
+        want = torch.tensor(cmd, device=env.device)
+        bad, total, n = torch.zeros(env.num_envs, dtype=torch.bool, device=env.device), 0.0, 0
+        steps = round(seconds / 0.1)
+        for k in range(steps):
+            env.task.age[:] = 0.0                                   # no message losses here
+            env.task.outage[:] = 0.0
+            _, _, failed, _, _ = env.step({x: (want / env.task.high).expand(env.num_envs, 3) for x in env.possible_agents})
+            bad |= failed[env.possible_agents[0]]
+            if k >= steps // 3:
+                total, n = total + env.task.vel, n + 1
+        v = (total / n).mean(0)
+        for i, name in enumerate(env.possible_agents):
+            print(f"{cmd[0]:+.2f} {cmd[1]:+.2f} {cmd[2]:+.2f}      {name:8s}  {v[i, 0]:+.2f} {v[i, 1]:+.2f} {v[i, 2]:+.2f}      {int(bad.sum())}/{env.num_envs}", flush=True)
+
+
+def main():
+    env = SwarmEnv(make_cfg(a.robots, a.num_envs, a.seed, 30.0), TaskCfg(robots=a.robots), a.usd, a.policy, a.leg,
+                   servo_pairs=not a.nominal, noise=not a.nominal)
+    w = env.walkers[0]
+    print(f"joints: {w.robot.joint_names}")
+    print(f"range: {[[round(float(x), 3) for x in r] for r in w.robot.data.joint_pos_limits[0]]}")
+    print(f"mass per robot {[round(m, 3) for m in env.mass]} kg; policy step 0.02 s, command step {env.step_dt:.2f} s, device {env.device}", flush=True)
+    commit = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    result, who = dict(simulator="Isaac Lab, PhysX", commit=commit, args=vars(a)), {"rule": rule}
+    if a.mode == "check":
+        with torch.no_grad():
+            commands(env, ((0, 0, 0), (0.15, 0, 0), (0.3, 0, 0), (-0.2, 0, 0), (0, 0.15, 0), (0, 0, 0.8)))
+    if a.mode == "train":
+        t0 = time.time()
+        runner = learn.make_runner(env, learn.agent_cfg(a.algorithm, a.steps, str(out), "run", a.seed), a.checkpoint)
+        runner.run()
+        s = time.time() - t0
+        print(f"trained {a.steps} steps x {a.num_envs} worlds in {s:.0f} s; GPU memory of torch {torch.cuda.max_memory_allocated() / 2**30:.1f} GB "
+              "(PhysX not included, see nvidia-smi)" if torch.cuda.is_available() else f"trained in {s:.0f} s", flush=True)
+        who[a.algorithm] = learn.learned(runner, env.possible_agents)
+    if a.mode == "eval" and a.checkpoint:
+        runner = learn.make_runner(env, learn.agent_cfg(a.algorithm, 32, "/tmp/baekgu_swarm_eval", "eval", a.seed), a.checkpoint)
+        who[a.algorithm] = learn.learned(runner, env.possible_agents)
+    result["rows"] = learn.compare(env, who, a.eval_seeds)
+    if out:
+        (out / "result.json").write_text(json.dumps(result, indent=1, default=str))
+    print(f"SWARM_{a.mode.upper()}_DONE {out or ''}")
+    sys.stdout.flush()                       # app.close() can end the process and drop what is still buffered
+    env.close()
+    app.close()
+
+
+if __name__ == "__main__":
+    main()
