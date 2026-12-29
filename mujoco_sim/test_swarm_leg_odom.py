@@ -50,6 +50,17 @@ class TestAlignedLegOdometry(unittest.TestCase):
         with self.assertRaises(ValueError):
             AlignedLegOdometry(FakeOdometry(), (0, float('inf'), 0), seed=1)
 
+    def test_seed_reproducibility_and_variation(self):
+        one = AlignedLegOdometry(FakeOdometry(), (0, 0, 0), seed=10)
+        same = AlignedLegOdometry(FakeOdometry(), (0, 0, 0), seed=10)
+        other = AlignedLegOdometry(FakeOdometry(), (0, 0, 0), seed=20)
+        np.testing.assert_array_equal(one.joint_zero, same.joint_zero)
+        self.assertFalse(np.array_equal(one.joint_zero, other.joint_zero))
+        for est in (one, same, other):
+            est.update(np.zeros(12), (1, 0, 0, 0), (0, 0, 0))
+        np.testing.assert_array_equal(one.odom.calls[0][0], same.odom.calls[0][0])
+        self.assertEqual(one.odom.calls[0][3], same.odom.calls[0][3])
+
     def test_real_leg_odometry_remains_finite_on_fixed_joints(self):
         # nav_sim's unrelated policy/ROS functionality is stubbed; its actual
         # LegOdometry implementation and crawl leg geometry are retained.
