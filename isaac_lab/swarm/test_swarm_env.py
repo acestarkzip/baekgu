@@ -195,7 +195,7 @@ def policy(folder):
 
 def main():
     install()
-    from isaac_lab.swarm.swarm_core import OBS_DIM, TaskCfg, rule
+    from isaac_lab.swarm.swarm_core import OBS_DIM, TaskCfg
     from isaac_lab.swarm.swarm_env import SwarmEnv, make_cfg
     with tempfile.TemporaryDirectory() as tmp:
         want = policy(Path(tmp))
@@ -212,7 +212,7 @@ def main():
             w, r = env.walkers[1], env.walkers[1].robot
             start = r.data.default_joint_pos[0]
             for _ in range(3):
-                obs, reward, dead, late, _ = env.step({n: rule(torch.stack([obs[k] for k in names], 1))[:, i] for i, n in enumerate(names)})
+                obs, reward, dead, late, _ = env.step({n: torch.ones(3, 3) for n in names})        # a clear command, or the robots stand still
             # the body does not move, but every joint must have reached the target meant for the joint of that NAME
             goal = torch.tensor([want[j] for j in SIM_JOINTS], dtype=torch.float32)
             assert torch.allclose(r.goal, goal.expand(3, -1), atol=1e-4), (r.goal[0], goal)

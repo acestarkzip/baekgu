@@ -248,22 +248,22 @@ def safe_stop(row, cfg):
 REACHED = (0.67, 0.73, 0.68)         # share of the command that mjlab policy 4 reached in Isaac Lab (2026-12-29, 3 x 64 robots)
 
 
-def rule(obs, pull=0.8, turn_pull=1.0, swing=0.0):
+def rule(obs, pull=0.8, turn_pull=1.0, swing=0.0, feed=1.0):
     """Hand-written controller on the same observation: speed of the slot plus a pull towards it. Returns actions.
 
-    swing: m, the slot lies this far behind the neighbour and moves sideways when that one turns."""
+    Gains are numbers, or tensors (n, 1) to give every world its own.
+    feed: share of the slot's speed that is passed on. swing: m, the slot lies this far behind the neighbour and moves sideways when that one turns."""
     err, turn = obs[..., 0:2], torch.atan2(obs[..., 2], obs[..., 3])
-    v = obs[..., 4:6] + pull * err
-    if swing:                                       # not for robot 0: its slot is the reference itself
-        side = torch.zeros_like(err)
-        side[:, 1:, 1] = -swing * obs[:, 1:, 6]
-        v = v + to_world(side, turn)                # from the neighbour's frame into mine
-    w = obs[..., 6] + turn_pull * turn
+    pull, turn_pull, swing, feed = (torch.as_tensor(x, dtype=obs.dtype, device=obs.device) for x in (pull, turn_pull, swing, feed))
+    side = torch.zeros_like(err)
+    side[:, 1:, 1] = -swing * obs[:, 1:, 6]         # not for robot 0: its slot is the reference itself
+    v = feed.unsqueeze(-1) * (obs[..., 4:6] + to_world(side, turn)) + pull.unsqueeze(-1) * err        # side: the neighbour's frame into mine
+    w = feed * obs[..., 6] + turn_pull * turn
     return torch.cat([v, w.unsqueeze(-1)], -1) / torch.tensor(HIGH, device=obs.device)
 
 
 def rule_tuned(obs):
-    """The best of a small search with 3 point robots (seed 11, 200 worlds; pull 0.5-2.5, turn 0.25-2, swing 0-0.8), pull one step lower."""
+    """Good for point robots, worse than rule() for walking ones (README section 4). The best of a small search with 3 point robots (seed 11, 200 worlds; pull 0.5-2.5, turn 0.25-2, swing 0-0.8), pull one step lower."""
     return rule(obs, pull=1.8, turn_pull=0.25, swing=0.8)
 
 

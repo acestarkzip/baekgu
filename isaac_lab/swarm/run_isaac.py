@@ -20,7 +20,7 @@ from isaaclab.app import AppLauncher
 
 REPO = Path(__file__).resolve().parents[2]
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-p.add_argument("mode", choices=("check", "train", "eval", "falls"))
+p.add_argument("mode", choices=("check", "train", "eval", "falls", "tune"))
 p.add_argument("--policy", required=True, help="exported walking policy, e.g. mjlab policy 4")
 p.add_argument("--usd", required=True, help="robot USD with the knees bending back")
 p.add_argument("--out", default=None, help="new folder outside the repository for checkpoints and result.json")
@@ -55,7 +55,7 @@ app = AppLauncher(a).app
 
 sys.path.insert(0, str(REPO))
 from isaac_lab.swarm import learn  # noqa: E402
-from isaac_lab.swarm.swarm_core import TaskCfg, rule, rule_tuned  # noqa: E402
+from isaac_lab.swarm.swarm_core import TaskCfg, rule, rule_tuned, success  # noqa: E402
 from isaac_lab.swarm.swarm_env import OFF, SwarmEnv, make_cfg  # noqa: E402
 
 
@@ -112,6 +112,27 @@ def causes(env, seeds):
                   f"mean |vx vy yaw| {[round(float(x), 3) for x in told.abs().mean(0)]}", flush=True)
 
 
+def tune(env, seeds):
+    """Look for the best gains of the rule with walking robots. Every world gets its own gains, so one run tries them all."""
+    sets = [dict(pull=x, turn_pull=t, swing=s, feed=f) for x in (0.5, 0.8, 1.2, 1.8) for t in (0.5, 1.0, 1.5, 2.5) for s in (0.0, 0.8) for f in (0.5, 1.0)]
+    if env.num_envs < len(sets):
+        sys.exit(f"tune needs at least {len(sets)} worlds")
+    half = len(seeds) // 2
+    for part, keep in ((seeds[:half], 8), (seeds[half:], 1)):
+        mine = [i % len(sets) for i in range(env.num_envs)]
+        g = {k: torch.tensor([sets[i][k] for i in mine], device=env.device).unsqueeze(1) for k in sets[0]}
+        ok, down, n = [0] * len(sets), [0] * len(sets), [0] * len(sets)
+        for seed in part:
+            for r in learn.play(env, lambda o: rule(o, **g), seed):
+                i = mine[r["world"]]
+                ok[i], down[i], n[i] = ok[i] + success(r, env.task.cfg), down[i] + r["fall"], n[i] + 1
+        best = sorted(range(len(sets)), key=lambda i: -ok[i] / n[i])
+        for i in best[:8]:
+            print(f"tune {len(sets)} sets, seeds {part}: ok {ok[i]}/{n[i]}  falls {down[i]}  {sets[i]}", flush=True)
+        sets = [sets[i] for i in best[:keep]]
+    return sets[0]
+
+
 def main():
     env = SwarmEnv(make_cfg(a.robots, a.num_envs, a.seed, 30.0), TaskCfg(robots=a.robots), a.usd, a.policy, a.leg,
                    off=tuple(x for x in OFF if x != "accel") if a.nominal else tuple(a.off), hold=a.stand == "hold")
@@ -136,6 +157,11 @@ def main():
     if a.mode == "eval" and a.checkpoint:
         runner = learn.make_runner(env, learn.agent_cfg(a.algorithm, 32, "/tmp/baekgu_swarm_eval", "eval", a.seed), a.checkpoint)
         who[a.algorithm] = learn.learned(runner, env.possible_agents)
+    if a.mode == "train":                       # the rules on the same seeds come from the tune mode
+        who = {a.algorithm: who[a.algorithm]}
+    if a.mode == "tune":
+        best = result["gains"] = tune(env, [401, 402, 403, 404, 405, 406, 407, 408])
+        who = {"rule": rule, "rule Isaac": lambda o: rule(o, **best)}
     if a.mode == "falls":
         causes(env, a.eval_seeds)
     else:

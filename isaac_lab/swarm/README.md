@@ -1,14 +1,14 @@
 # Isaac Lab 군집 / Multi-robot formation
 
-**Isaac Lab(PhysX)에서 규칙 제어기 점검과 58초짜리 시험 학습만 했다. 본 학습 NOT_RUN, 실물 NOT_RUN, G08 아님.**
+**시뮬레이션만. 실물 NOT_RUN, G08 아님.**
 
-- Isaac Lab, 걷는 3대, 조정 전 규칙, 30초씩 512회 1시드 (2026-12-29): 성공 331/512, 넘어짐 111, 충돌 0
-- 점 로봇(CPU, 다리 없음) 3대, 300회: 조정한 규칙 300/300, MAPPO 300/300과 299/300 (학습 시드 2개). 성공률로는 학습의 이득이 없다
-- 같은 시험의 자리 오차 중앙값: 조정한 규칙 0.10~0.11 m, MAPPO 0.04~0.06 m
+- Isaac Lab, 걷는 3대, 30초씩 1,024회 (2026-12-29): MAPPO 853 (83 %), 규칙 649 (63 %) 성공. 학습 시드 1개
+- 넘어짐: MAPPO 132, 규칙 232. G08 기준 90 %에 못 미치는 주된 이유
+- 규칙의 이득은 아직 Isaac Lab에서 조정하지 않았다. 조정한 규칙과 비교하기 전에는 학습이 낫다고 결론짓지 않는다
 
 *Two to four robots keep a formation. A frozen walking policy moves the legs; MAPPO or IPPO only chooses each robot's
-velocity command. In Isaac Lab the hand-written rule reached 331/512 with three walking robots;
-only a 58 s trial training has run there. With point robots a tuned rule succeeds as often as MAPPO.*
+velocity command. With three walking robots in Isaac Lab MAPPO succeeds in 853 of
+1,024 runs and the hand-written rule in 649; one training seed, and the rule is not tuned there yet.*
 
 ## 1. 무엇을 만들었나
 
@@ -50,10 +50,12 @@ $S check --num_envs 16 2>&1 | tee ~/BAEKGU/logs/swarm_check.log
 bash isaac_lab/swarm/run_ubuntu.sh
 ```
 
-본 학습 (3대, 512개 세계 × 6400 step). 학습과 조정에 쓰지 않은 시드 201, 202로 규칙, 조정한 규칙, 학습한 정책을 비교한다. 체크포인트와 로그는 공개하지 않는다.
+본 학습 (3대, 512개 세계 × 6400 step), 규칙 조정, 넘어짐 원인 찾기. 평가는 학습과 조정에 쓰지 않은 시드 201, 202. 체크포인트와 로그는 공개하지 않는다.
 
 ```bash
-JOBS=MAPPO_0 bash isaac_lab/swarm/run_ubuntu.sh train     # 하나만. JOBS 없이 돌리면 MAPPO와 IPPO를 시드 2개씩
+bash isaac_lab/swarm/run_ubuntu.sh falls
+bash isaac_lab/swarm/run_ubuntu.sh tune
+JOBS=MAPPO_1 bash isaac_lab/swarm/run_ubuntu.sh train     # JOBS 없이 돌리면 MAPPO와 IPPO를 시드 2개씩
 ```
 
 ## 3. 점 로봇 결과 (CPU, 2026-12-29)
@@ -124,10 +126,27 @@ mjlab 4차, 다리 v0.3 범위, 실측과 맞는 서보, 2.3 kg. 우분투 RTX 5
 - 512회 기준 넘어짐이 22 %라, 간격 실패를 모두 없애도 최대 78 %다. G08의 90 %에는 걷기 안정성이 필요하다.
 - 58초 학습은 저장과 메모리 확인용이다. GPU 메모리 최대 2,947 MiB (다른 프로그램 포함).
 
+### 본 학습 MAPPO, 학습 시드 0 (2026-12-29, 커밋 `40ef03a`)
+
+3대, 512개 세계 × 640초, 학습 1,140초. 평가는 시드 201, 202 × 512개 세계 × 30초. GPU 메모리 최대 3,103 MiB (다른 프로그램 포함).
+
+| 제어기 | 추종 성공 | 넘어짐 | 충돌 | 그 밖의 실패 (간격) | 간격 RMSE 중앙값 | 자리 오차 중앙값 | 통신 끊김 안전 정지 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 규칙, 조정 전 | 649/1024 | 232 | 0 | 143 | 0.11 m | 0.29 m | 864/1024 |
+| 규칙, 점 로봇에서 조정 | 511/1024 | 215 | 36 | 262 | 0.15 m | 0.33~0.35 m | 873/1024 |
+| **MAPPO** | **853/1024** | **132** | **2** | **37** | **0.055 m** | **0.16 m** | **929/1024** |
+
+1. **문제:** 점 로봇에서 300/300이던 조정한 규칙이 걷는 로봇에서는 조정 전보다 나쁘다.
+2. **원인:** 미확인. 걷는 로봇의 속도는 걸음마다 흔들리는데 점 로봇에는 그 흔들림이 없다. 큰 이득과 낮은 회전 이득이 여기에 맞지 않는 것으로 추정한다.
+3. **개선:** 규칙의 이득 64가지를 걷는 로봇으로 찾는 `run_ubuntu.sh tune`을 추가했다.
+4. **전후:** NOT_RUN. 점 로봇 결과로 제어기를 고르면 안 된다는 것만 확인됐다.
+
+"그 밖의 실패"는 전체에서 성공, 넘어짐, 충돌을 뺀 값이다.
+
 ## 5. 확인한 것과 하지 않은 것
 
-- 통과: `test_swarm_core.py` (과제 11개), `test_swarm_env.py` (관절 순서, 주기, 관절 범위, 질량, 재시작). 두 번째는 Isaac Lab을 흉내 낸 모듈로 우리 코드의 연결만 본다.
-- NOT_RUN: 걷는 로봇의 본 학습, 조정한 규칙의 Isaac 평가, ROS 2, MuJoCo 교차 확인, 실물.
+- 통과: `test_swarm_core.py` (과제 12개), `test_swarm_env.py` (관절 순서, 주기, 관절 범위, 질량, 재시작). 두 번째는 Isaac Lab을 흉내 낸 모듈로 우리 코드의 연결만 본다.
+- NOT_RUN: 두 번째 학습 시드, IPPO, Isaac Lab에서 조정한 규칙, ROS 2, MuJoCo 교차 확인, 실물.
 - 위치는 시뮬레이터 정답에 잡음을 더한 값이다. SLAM이나 센서가 아니다.
 - 충돌은 몸과 다리를 감싼 0.40 × 0.26 m 상자가 겹치면 센다. 실물 안전거리가 아니다.
 - 걷기 정책의 넘어짐과 서보 과부하(#155, #156)는 그대로다. 넘어짐은 충돌과 따로 센다.

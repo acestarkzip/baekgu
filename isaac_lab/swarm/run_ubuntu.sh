@@ -3,6 +3,7 @@
 #   bash isaac_lab/swarm/run_ubuntu.sh
 #   bash isaac_lab/swarm/run_ubuntu.sh train  Three robots: MAPPO and IPPO, two training seeds each. JOBS="MAPPO_0" for one.
 #   bash isaac_lab/swarm/run_ubuntu.sh falls  Three robots, tuned rule: switch off one disturbance after the other and count falls.
+#   bash isaac_lab/swarm/run_ubuntu.sh tune   Three robots: gains of the rule with walking robots, then its result on the seeds of train.
 # Simulation only. Changes nothing in the repository. Needs $LAB (Isaac Lab folder).
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
 export OMNI_KIT_ACCEPT_EULA=YES
@@ -18,15 +19,17 @@ run() {
   echo "== $name"
   before=$(wc -l < "$OUT/gpu.txt")
   "$LAB/isaaclab.sh" -p isaac_lab/swarm/run_isaac.py "$@" --headless --policy "$POLICY" --usd "$USD" --out "$OUT/$name" > "$OUT/$name.log" 2>&1
-  grep -E "^(command|[+-][0-9]\.|falls,|rule|MAPPO,|IPPO,|trained|causes|SWARM_)" "$OUT/$name.log"
+  grep -E "^(command|[+-][0-9]\.|falls,|rule|MAPPO,|IPPO,|trained|causes|tune|SWARM_)" "$OUT/$name.log"
   grep -q "^SWARM_" "$OUT/$name.log" || { echo "no result, last lines:"; tail -25 "$OUT/$name.log"; }
   echo "GPU memory, largest: $(tail -n +$((before + 1)) "$OUT/gpu.txt" | sort -n | tail -1) MiB"
 }
 if [ "$1" = train ]; then
-  # one after the other on one GPU; rule, tuned rule and learned policy on two seeds nobody trained or tuned on
+  # one after the other on one GPU; two evaluation seeds nobody trained or tuned on
   for job in ${JOBS:-MAPPO_0 MAPPO_1 IPPO_0 IPPO_1}; do
     run "$job" train --stand hold --robots 3 --num_envs "${ENVS:-512}" --steps "${STEPS:-6400}" --algorithm "${job%_*}" --seed "${job#*_}" --eval_seeds 201 202
   done
+elif [ "$1" = tune ]; then
+  run tune tune --robots 3 --num_envs 512 --eval_seeds 201 202
 elif [ "$1" = falls ]; then
   F=(falls --robots 3 --num_envs 256 --eval_seeds 301)
   run all_on "${F[@]}"

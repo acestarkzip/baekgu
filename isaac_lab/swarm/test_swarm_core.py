@@ -53,6 +53,15 @@ class Test(unittest.TestCase):
         self.assertAlmostEqual(float(side[0, 1, 1]) * core.HIGH[1], -0.16, 5)       # the slot 0.8 m behind goes right
         self.assertEqual(float(side[0, 0].abs().max()), 0)
 
+    def test_gains_per_world(self):
+        t, _ = task(n=3)
+        t.pose[:, 1, 0] -= 0.1
+        t.heard[:, 1, 5] = 0.2
+        o, g = t.observe(), dict(pull=[0.5, 0.8, 1.2], turn_pull=[0.5, 1, 2], swing=[0.0, 0.4, 0.8], feed=[1.0, 0.5, 1.0])
+        many = core.rule(o, **{k: torch.tensor(v).unsqueeze(1) for k, v in g.items()})
+        for i in range(3):
+            self.assertTrue(torch.allclose(many[i], core.rule(o[i:i + 1], **{k: v[i] for k, v in g.items()})[0]))
+
     def test_command_limits(self):
         t, _ = task()
         for a, want in ((9.0, core.HIGH), (-9.0, core.LOW)):
