@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Two robots in one MuJoCo world with ROS 2 messages. SIMULATION ONLY.
 
-The pose topics are simulator ground truth, not odometry/SLAM. Run only on an
-isolated ROS domain with real robot control disconnected. This is an integration
-smoke, not a collision-avoidance or hardware safety controller.
+Default pose topics are simulator ground truth. An optional leg-odometry proxy
+uses simulated proprioception and a declared initial alignment; it is not SLAM
+or a real sensor. Run only on an isolated ROS domain with hardware disconnected.
+This is not a collision-avoidance or hardware safety controller.
 """
 from __future__ import annotations
 
@@ -29,10 +30,25 @@ from tf2_ros import TransformBroadcaster
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "robot/deploy"))
 from crawl_gait import CrawlController, JOINTS  # noqa: E402
 from swarm_core import ClockProgressWatchdog, Sample, guarded_follower_command  # noqa: E402
+from swarm_leg_odom import AlignedLegOdometry  # noqa: E402
 
 PREFIX = "/baekgu_swarm_sim_test"
 ROBOTS = ("baekgu", "hwanggu")
 DT = 0.02
+
+
+def initial_positions(gap):
+    """Declared symmetric start frame for simulation, in metres."""
+    if not math.isfinite(gap) or not 0.7 <= gap <= 2.0:
+        raise ValueError("initial gap must be finite and between 0.7 and 2.0 m")
+    return (("baekgu", gap / 2), ("hwanggu", -gap / 2))
+
+
+def sensor_seeds(seed):
+    """Use independent, reproducible synthetic noise streams per robot."""
+    if not isinstance(seed, int) or not 0 <= seed <= 2**32 - 2:
+        raise ValueError("sensor seed must be between 0 and 4294967294")
+    return {"baekgu": seed, "hwanggu": seed + 1}
 
 
 def stamp(msg, t):
@@ -41,8 +57,10 @@ def stamp(msg, t):
 
 
 class SharedWorld(Node):
-    def __init__(self, path):
+    def __init__(self, path, pose_source="oracle", initial_gap=1.2, sensor_seed=10):
         super().__init__("shared_world", namespace=PREFIX)
+        starts = initial_positions(initial_gap)
+        seeds = sensor_seeds(sensor_seed)
         self.model = mujoco.MjModel.from_xml_path(str(path))
         self.data = mujoco.MjData(self.model)
         if self.model.nu != 24:
@@ -50,7 +68,16 @@ class SharedWorld(Node):
         self.substeps = round(DT / self.model.opt.timestep)
         if self.substeps < 1 or abs(self.substeps * self.model.opt.timestep - DT) > 1e-9:
             raise ValueError("physics timestep is incompatible with 20ms control")
-        self.bases, self.ids, self.gait = {}, {}, {}
+        self.bases, self.ids, self.qids, self.gait = {}, {}, {}, {}
+        self.pose_source = pose_source
+        if pose_source not in ("oracle", "leg_odom"):
+            raise ValueError("unknown pose source")
+        self.pose_topic = "oracle_pose" if pose_source == "oracle" else "estimated_pose"
+        self.estimators, self.estimates = {}, {}
+        self.odom_error_sq = {n: 0.0 for n in ROBOTS}
+        self.odom_error_max = {n: 0.0 for n in ROBOTS}
+        self.odom_count = 0
+        self.gap_error_sq = 0.0
         self.cmd = {n: 0.0 for n in ROBOTS}
         self.cmd_at = {n: -1e9 for n in ROBOTS}
         self.received = {n: 0 for n in ROBOTS}
@@ -63,12 +90,12 @@ class SharedWorld(Node):
         self.pubs = {}
         self.subs = []
         stand = {"shoulder": 0.0, "thigh": 0.35, "shin": -0.52}
-        for name, x in (("baekgu", 0.6), ("hwanggu", -0.6)):
+        for name, x in starts:
             self.bases[name] = self.model.body(f"{name}_base_link").id
             free = self.model.joint(f"{name}_base").id
             qadr = self.model.jnt_qposadr[free]
             self.data.qpos[qadr:qadr + 2] = (x, 0.0)
-            self.ids[name], initial = [], []
+            self.ids[name], self.qids[name], initial = [], [], []
             for joint in JOINTS:
                 full = f"{name}_{joint}"
                 q = stand[joint.rsplit("_", 1)[1]]
@@ -76,15 +103,31 @@ class SharedWorld(Node):
                 self.data.qpos[self.model.jnt_qposadr[jid]] = q
                 self.data.ctrl[aid] = q
                 self.ids[name].append(aid)
+                self.qids[name].append(int(self.model.jnt_qposadr[jid]))
                 initial.append(q)
             self.gait[name] = CrawlController(dt=DT)
             self.gait[name].start_from(initial)
-            self.pubs[name] = self.create_publisher(PoseStamped, f"{PREFIX}/{name}/oracle_pose", 10)
+            if pose_source == "leg_odom":
+                # Known starting x/y/yaw is an experiment assumption, not a
+                # localization measurement. No simulator position enters odom.
+                from nav_sim import LegOdometry
+                self.estimators[name] = AlignedLegOdometry(
+                    LegOdometry(), (x, 0.0, 0.0), seed=seeds[name], dt=DT)
+            self.pubs[name] = self.create_publisher(PoseStamped, f"{PREFIX}/{name}/{self.pose_topic}", 10)
             self.subs.append(self.create_subscription(Twist, f"{PREFIX}/{name}/cmd_vel",
                                 lambda msg, n=name: self.on_command(n, msg), 10))
         self.clock_pub = self.create_publisher(Clock, "/clock", 10)
         self.transforms = TransformBroadcaster(self)
         mujoco.mj_forward(self.model, self.data)
+        if pose_source == "leg_odom":
+            # Verify, using simulation truth only as a setup check, that this
+            # particular world matches the explicitly assumed initial frame.
+            for name, x in starts:
+                bid = self.bases[name]
+                w, qx, qy, qz = self.data.xquat[bid]
+                yaw = math.atan2(2 * (w * qz + qx * qy), 1 - 2 * (qy * qy + qz * qz))
+                if np.linalg.norm(self.data.xpos[bid, :2] - np.array([x, 0.0])) > 1e-3 or abs(yaw) > 1e-3:
+                    raise ValueError(f"{name} world does not match assumed initial x/y/yaw")
 
     def on_command(self, name, msg):
         vx = float(msg.linear.x)
@@ -101,6 +144,21 @@ class SharedWorld(Node):
             stamp(c.clock, now)
             self.clock_pub.publish(c)
             self.clock_sent += 1
+        if self.pose_source == "leg_odom":
+            for name in ROBOTS:
+                velocity = np.zeros(6, dtype=float)
+                mujoco.mj_objectVelocity(self.model, self.data, mujoco.mjtObj.mjOBJ_BODY,
+                                         self.bases[name], velocity, 1)
+                self.estimates[name] = self.estimators[name].update(
+                    self.data.qpos[self.qids[name]], self.data.xquat[self.bases[name]], velocity[:3])
+                # Ground truth is read solely for evaluation, not the pose topic.
+                error = float(np.linalg.norm(self.estimates[name][:2] - self.data.xpos[self.bases[name], :2]))
+                self.odom_error_sq[name] += error * error
+                self.odom_error_max[name] = max(self.odom_error_max[name], error)
+            true_gap = float(self.data.xpos[self.bases["baekgu"], 0] - self.data.xpos[self.bases["hwanggu"], 0])
+            est_gap = float(self.estimates["baekgu"][0] - self.estimates["hwanggu"][0])
+            self.gap_error_sq += (true_gap - est_gap) ** 2
+            self.odom_count += 1
         for name in ROBOTS:
             bid = self.bases[name]
             pos, quat = self.data.xpos[bid], self.data.xquat[bid]
@@ -108,8 +166,13 @@ class SharedWorld(Node):
                 p = PoseStamped()
                 stamp(p.header.stamp, now)
                 p.header.frame_id = "sim_world"
-                p.pose.position.x, p.pose.position.y, p.pose.position.z = map(float, pos)
-                p.pose.orientation.w, p.pose.orientation.x, p.pose.orientation.y, p.pose.orientation.z = map(float, quat)
+                if self.pose_source == "leg_odom":
+                    x, y, yaw = self.estimates[name]
+                    p.pose.position.x, p.pose.position.y, p.pose.position.z = float(x), float(y), 0.0
+                    p.pose.orientation.w, p.pose.orientation.z = math.cos(yaw / 2), math.sin(yaw / 2)
+                else:
+                    p.pose.position.x, p.pose.position.y, p.pose.position.z = map(float, pos)
+                    p.pose.orientation.w, p.pose.orientation.x, p.pose.orientation.y, p.pose.orientation.z = map(float, quat)
                 self.pubs[name].publish(p)
                 self.pose_sent[name] += 1
             # Simulation truth visualisation only, not odometry or localisation.
@@ -150,7 +213,7 @@ class SharedWorld(Node):
 
 
 class Follower(Node):
-    def __init__(self):
+    def __init__(self, pose_topic="oracle_pose"):
         super().__init__("follower", namespace=PREFIX)
         self.samples = {n: None for n in ROBOTS}
         self.received = {n: 0 for n in ROBOTS}
@@ -160,7 +223,7 @@ class Follower(Node):
         self.watchdog = ClockProgressWatchdog(timeout=0.30)
         self.subs = [self.create_subscription(Clock, "/clock", self.on_clock, 10)]
         for name in ROBOTS:
-            self.subs.append(self.create_subscription(PoseStamped, f"{PREFIX}/{name}/oracle_pose",
+            self.subs.append(self.create_subscription(PoseStamped, f"{PREFIX}/{name}/{pose_topic}",
                              lambda msg, n=name: self.on_pose(n, msg), 10))
         self.pub = self.create_publisher(Twist, f"{PREFIX}/hwanggu/cmd_vel", 10)
 
@@ -190,8 +253,19 @@ def main():
     p.add_argument("--world", required=True, help="local generated shared_world.xml")
     p.add_argument("--out", required=True, help="new, empty directory outside the repository")
     p.add_argument("--fault", choices=("pose", "clock"), default="pose",
-                   help="drop leader oracle pose or the clock topic after 11 simulated seconds")
+                   help="drop the selected leader pose or the clock topic after 11 simulated seconds")
+    p.add_argument("--pose-source", choices=("oracle", "leg_odom"), default="oracle",
+                   help="ground truth baseline or aligned simulated leg odometry")
+    p.add_argument("--initial-gap", type=float, default=1.2,
+                   help="initial centre-to-centre x gap in metres (0.7 to 2.0; default 1.2)")
+    p.add_argument("--sensor-seed", type=int, default=10,
+                   help="synthetic sensor noise base seed (default 10; second robot uses seed + 1)")
     args = p.parse_args()
+    try:
+        initial_positions(args.initial_gap)
+        sensor_seeds(args.sensor_seed)
+    except ValueError as exc:
+        p.error(str(exc))
     if os.environ.get("ROS_DOMAIN_ID") != "215" or os.environ.get("ROS_LOCALHOST_ONLY") != "1":
         raise SystemExit("use ROS_DOMAIN_ID=215 and ROS_LOCALHOST_ONLY=1 with hardware disconnected")
     world = Path(args.world).resolve(strict=True)
@@ -203,8 +277,9 @@ def main():
     rclpy.init(args=[])
     sim = follower = executor = None
     try:
-        sim = SharedWorld(world)
-        follower = Follower()
+        sim = SharedWorld(world, pose_source=args.pose_source, initial_gap=args.initial_gap,
+                          sensor_seed=args.sensor_seed)
+        follower = Follower(pose_topic=sim.pose_topic)
         leader_pub = sim.create_publisher(Twist, f"{PREFIX}/baekgu/cmd_vel", 10)
         executor = SingleThreadedExecutor()
         executor.add_node(sim)
@@ -261,9 +336,11 @@ def main():
             for _ in range(16):
                 executor.spin_once(timeout_sec=0.0)
             if k % 5 == 0:
-                rows.append((now, float(sim.data.xpos[sim.bases["baekgu"], 0]),
-                             float(sim.data.xpos[sim.bases["hwanggu"], 0]),
-                             v, follower.mode))
+                row = (now, float(sim.data.xpos[sim.bases["baekgu"], 0]),
+                       float(sim.data.xpos[sim.bases["hwanggu"], 0]), v, follower.mode)
+                if args.pose_source == "leg_odom":
+                    row += (float(sim.estimates["baekgu"][0]), float(sim.estimates["hwanggu"][0]))
+                rows.append(row)
             sim.step()
             # Keep DDS and the simulation clock near real time; do not share a
             # host clock with any physical robot.
@@ -275,10 +352,15 @@ def main():
         drift = float(np.linalg.norm(sim.data.xpos[sim.bases["hwanggu"], :2] - after_stop))
         with (out / "trajectory.csv").open("w", newline="") as f:
             w = csv.writer(f)
-            w.writerow(("sim_time_s", "leader_oracle_x_m", "follower_oracle_x_m", "follower_cmd_mps", "mode"))
+            header = ("sim_time_s", "leader_oracle_x_m", "follower_oracle_x_m", "follower_cmd_mps", "mode")
+            if args.pose_source == "leg_odom":
+                header += ("leader_est_x_m", "follower_est_x_m")
+            w.writerow(header)
             w.writerows(rows)
         result = dict(world_sha256=hashlib.sha256(world.read_bytes()).hexdigest(),
-                      pose_source="simulator_ground_truth", ros_domain=215,
+                      pose_source="simulator_ground_truth" if args.pose_source == "oracle" else "simulated_leg_odom_assumed_initial_alignment",
+                      pose_topic=sim.pose_topic, ros_domain=215, initial_gap_m=args.initial_gap,
+                      sensor_seeds=sensor_seeds(args.sensor_seed) if args.pose_source == "leg_odom" else None,
                       fault=args.fault, fault_start_sim_s=11.0, timeout_s=0.30, leader_forward_m=leader_move,
                       follower_forward_m=follower_move, follower_final_drift_m=drift,
                       min_base_center_distance_m=sim.min_distance, cross_contact_physics_steps=sim.cross_steps,
@@ -291,6 +373,20 @@ def main():
                       clock_faults_before_injection=clock_faults_before_injection,
                       follower_zero_commands_received_after_loss=sim.follower_zero_after_loss,
                       final_mode=follower.mode)
+        if args.pose_source == "leg_odom":
+            if sim.odom_count == 0:
+                raise RuntimeError("no odometry samples")
+            result["odometry"] = {
+                "sample_count": sim.odom_count,
+                "position_rmse_m": {n: math.sqrt(sim.odom_error_sq[n] / sim.odom_count) for n in ROBOTS},
+                "position_error_max_m": sim.odom_error_max,
+                "x_gap_error_rmse_m": math.sqrt(sim.gap_error_sq / sim.odom_count),
+                "initial_alignment": "known simulation start pose; no localization",
+                "orientation_source": "simulator roll/pitch + noise; yaw integrated from simulated angular velocity",
+                "joint_source": "simulated joint position + fixed synthetic zero error and quantization",
+                "bias_calibration": "disabled; no real contact-based stationary detection",
+                "quality_gate": "NOT_APPLIED; smoke_pass covers scenario checks, not odometry accuracy",
+            }
         # Verify that the intended channel actually stopped while the other
         # kind of message continued; merely changing mode is not enough.
         fault_exercised = (
@@ -328,3 +424,4 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
