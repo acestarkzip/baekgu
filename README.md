@@ -52,7 +52,7 @@
 | 분야 | 바로가기 |
 |---|---|
 | 현재 진행과 검증 | [실험 기록](docs/EXPERIMENTS.md) · [테스트 목록](experiments/README.md) · [검증대장](docs/VERIFICATION.md) · [요구사항](docs/REQUIREMENTS.md) · [변경 기록](CHANGELOG.ko.md) |
-| 실물 백구와 하드웨어 | [하드웨어 안내](hardware/README.md) · [D2 다리 설계](hardware/d2/README.md) · [배포·휴대폰 조종](robot/deploy/README.md) · [STS 버스](robot/sts_bus/README.md) |
+| 실물 백구와 하드웨어 | [하드웨어 안내](hardware/README.md) · [D2 다리 설계](hardware/d2/README.md) · [배포·휴대폰 조종](robot/deploy/README.md) · [C++ ROS 2 안전 노드](robot/ros2/README.md) · [STS 버스](robot/sts_bus/README.md) |
 | 사족보행·보행 학습 | [보행 학습·평가](experiments/gait-c018/README.md) · [Isaac Lab](isaac_lab/README.md) · [MuJoCo 교차 검증](mujoco_sim/README.md) |
 | 가상 군집제어 | [Isaac Lab 3대 MAPPO](isaac_lab/swarm/README.md) · [2대 추종·통신 실험](experiments/swarm-control/README.md) · [연구 계획](docs/QUAD-SWARM.md) · [진행 중 코드 PR #157](https://github.com/acestarkzip/baekgu/pull/157) |
 | ROS 2·SLAM·Nav2 | [가상 자율주행 시험](experiments/ros2-nav/README.md) · [MuJoCo ROS 2 안내](mujoco_sim/README.md) |
@@ -135,7 +135,7 @@
 
 | 폴더 | 들어 있는 것 |
 |---|---|
-| [robot/](robot/) | 실제 로봇에서 쓸 코드: [서보 버스 도구](robot/sts_bus/README.md), [걸음·안전 감시·휴대폰 조종](robot/deploy/README.md) |
+| [robot/](robot/) | 실제 로봇에서 쓸 코드: [서보 버스 도구](robot/sts_bus/README.md), [걸음·안전 감시·휴대폰 조종](robot/deploy/README.md), [C++ ROS 2 안전 노드](robot/ros2/README.md) |
 | [hardware/](hardware/README.md) | 구매 내역, [D2 다리 설계와 출력 시험편](hardware/d2/README.md) |
 | [simulation/](simulation/README.md) | 로봇 모델 원본: URDF(백구·황구·흑구·Yertle)와 메시. 아래 두 시뮬레이터가 함께 씀 |
 | [isaac_lab/](isaac_lab/README.md) | Isaac Sim / Isaac Lab: GPU 보행 학습 |

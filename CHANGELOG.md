@@ -6,6 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2026-12-29 daily summary
 
+- **C++ ROS 2 command guard and a bad-link test with two robots (simulation, hardware NOT_RUN)**: the command and stop rules of the Python safety code, now in C++, give equal results over 252,500 steps. Two simulated robots with separate namespaces and TF frames pass 20/20 up to 200 ms delay or 50 % loss, 4/20 at 80 % loss, and sit down instead of walking at 400 ms delay. Judged from rosbag recordings. The servo rules stay in Python. Evidence: [robot/ros2 (Korean)](robot/ros2/README.md).
 - **Servo wording corrected**: the STS3215-C018 is made by Feetech in China and bought in Korea, so "domestic servo" now reads "sourced in Korea". Numbers and conclusions unchanged.
 - **Korean first in the documents**: nine pages that opened in English from Korean links, and the mixed-language front page, hardware, swarm, Ubuntu and attribution pages, are now Korean; English moved to `*.en.md`. Numbers and gate states unchanged ([PR 163](https://github.com/acestarkzip/baekgu/pull/163)).
 - **Entry page for the multi-robot experiments**: [results, limits and code in progress](experiments/swarm-control/README.en.md) in one place, linked from the README ([PR 159](https://github.com/acestarkzip/baekgu/pull/159)).
