@@ -170,6 +170,18 @@ class TestGuardedSwarm(unittest.TestCase):
               flush=True)
         self.assertLess(request_elapsed, 1.0)
         self.assertLess(zero_elapsed, 0.8)
+
+        # An early manual reset must not defeat an ongoing stale-data fault.
+        early_reset = node.create_client(Trigger, f'{PREFIX}/baekgu/guard/reset')
+        until(early_reset.service_is_ready, 3, 'early reset service')
+        reply = early_reset.call_async(Trigger.Request())
+        until(reply.done, 3, 'early reset')
+        self.assertTrue(reply.result().success)
+        spin_for(0.4)
+        self.assertEqual(statuses.get('baekgu'), 'STOP cut')
+        self.assertTrue(zero('baekgu'))
+        handles.append(early_reset)
+
         request = SetBool.Request()
         request.data = True
         response = fault_client.call_async(request)
