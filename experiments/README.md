@@ -9,3 +9,4 @@
 - [ros2-nav](ros2-nav/README.md): 2026-12-24 MuJoCo에서 ROS 2 SLAM·Nav2로 방 안 주행 (CPU 시뮬레이션, 실물 NOT_RUN)
 
 - [swarm-control](swarm-control/README.md): 백구·황구 가상 군집제어 시험과 진행 중 코드 안내. 실물 군집 및 정식 관문은 미검증
+- [모방학습](../mujoco_sim/imitation/README.md)에서 네박자 걸음 시연으로 행동 복제 모델을 학습했습니다. MuJoCo 폐루프 성능 기준은 충족하지 못했습니다.

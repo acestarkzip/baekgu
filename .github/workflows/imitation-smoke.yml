@@ -1,0 +1,38 @@
+# Small CPU simulation smoke only; not a performance/hardware gate.
+name: imitation simulation smoke
+on:
+  pull_request:
+    paths:
+      - 'mujoco_sim/imitation/**'
+      - 'mujoco_sim/policy_walk.py'
+      - 'mujoco_sim/*check.py'
+      - 'mujoco_sim/baekgu/**'
+      - 'robot/deploy/**'
+      - 'robot/sts_bus/**'
+      - 'experiments/gait-c018/linkage/step_d/linkage_sweep_D2.csv'
+      - '.github/workflows/imitation-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy mujoco
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Collect, train and evaluate a tiny crawl dataset
+        env:
+          OMP_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+        run: |
+          set -eu
+          RUN="$RUNNER_TEMP/baekgu-il-smoke"
+          python -c 'import mujoco, torch; print(mujoco.__version__, torch.__version__)'
+          python mujoco_sim/imitation/bc.py collect --expert crawl --episodes 10 --seconds 3 --out "$RUN/data"
+          python mujoco_sim/imitation/bc.py train --data "$RUN/data" --device cpu --epochs 2 --out "$RUN/bc"
+          python mujoco_sim/imitation/bc.py eval --model "$RUN/bc" --episodes-per-case 1 --seconds 3 --out "$RUN/eval"
+          test -s "$RUN/eval/evaluation.json"

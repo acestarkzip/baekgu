@@ -10,6 +10,8 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 - Added [opt-in GPU experiments](isaac_lab/swarm/RISK.md) from 16:00 to 22:00 KST for the requested day only. Daytime and overnight schedules remain automatic.
 
+- Added the [MuJoCo behavior cloning experiment](mujoco_sim/imitation/README.md). Both the expert and the clone fell short of the closed-loop criteria.
+
 - Documented [research priorities for the loaned GPU](AGENTS.md) and how to preserve and reproduce results before returning it.
 
 - Extended [GPU scaling pilots](isaac_lab/swarm/RISK.md) from 512 to at most 4,096 worlds. Measured 4.479 effective worlds/s at 512. Larger sizes remain unverified.
