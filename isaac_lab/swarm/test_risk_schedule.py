@@ -15,6 +15,34 @@ from isaac_lab.swarm import risk_schedule as plan
 
 
 class TestSchedule(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        out = patch.object(plan, "OUT", Path(tmp.name))
+        out.start()
+        self.addCleanup(out.stop)
+
+    def test_evening(self):
+        t = datetime(2027, 1, 6, 16, tzinfo=plan.KST)
+        self.assertIsNone(plan.window(t))
+        plan.evening("evening-on", t.replace(hour=12), plan.FINISH)
+        self.assertIsNone(plan.window(t.replace(hour=15)))
+        self.assertEqual(plan.window(t), ("evening", t.replace(hour=22)))
+        self.assertEqual(plan.window(t.replace(hour=21, minute=59))[0], "evening")
+        self.assertEqual(plan.window(t.replace(hour=22))[0], "night")
+        self.assertIsNone(plan.window(t + timedelta(days=1)))
+        plan.evening("evening-off", t, plan.FINISH)
+        self.assertIsNone(plan.window(t))
+        self.assertEqual(plan.window(t.replace(hour=22))[0], "night")
+
+    def test_no_late_reservation(self):
+        for t in (datetime(2027, 1, 1, 21, 58, tzinfo=plan.KST),
+                  datetime(2027, 1, 1, 22, tzinfo=plan.KST),
+                  datetime(2027, 4, 5, 16, tzinfo=plan.KST)):
+            with self.assertRaises(SystemExit):
+                plan.evening("evening-on", t, plan.FINISH)
+            self.assertFalse(plan.evening_flag(t.date()).exists())
+
     def test_windows(self):
         for stamp, expected in [
                 ("2026-12-30 12:00", "day"), ("2026-12-30 15:59", "day"),
