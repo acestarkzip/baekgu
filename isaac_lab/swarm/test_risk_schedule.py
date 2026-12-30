@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from isaac_lab.swarm import risk_schedule as plan
 
 
@@ -92,3 +93,7 @@ class TestSchedule(unittest.TestCase):
             self.assertEqual(stats["worlds"], 2)
             self.assertEqual(x.shape, (16, 27))
             self.assertEqual(int(y.sum()), 5)
+
+
+if __name__ == "__main__":
+    unittest.main()
