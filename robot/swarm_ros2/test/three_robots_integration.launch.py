@@ -90,12 +90,12 @@ class TestGuardedSwarm(unittest.TestCase):
             Imu, f'{PREFIX}/{name}/imu/data', qos_profile_sensor_data)
             for name in ('probe', 'lossprobe')}
         loss_pub = node.create_publisher(TwistStamped, f'{PREFIX}/lossprobe/cmd_vel_in', 10)
-        settings = {'peer': True, 'bad_peer': False, 'loss_send': True,
+        settings = {'odd_peer': None, 'peer': True, 'bad_peer': False, 'loss_send': True,
                     'loss_age': 0.0, 'loss_nan': False, 'bad_imu': False}
 
-        def send_odom(pub, name, x):
+        def send_odom(pub, name, x, shift=0.0):
             msg = Odometry()
-            msg.header.stamp = node.get_clock().now().to_msg()
+            msg.header.stamp = (node.get_clock().now() + Duration(seconds=shift)).to_msg()
             msg.header.frame_id = 'map'
             msg.child_frame_id = name + '/base_link'
             msg.pose.pose.position.x = x
@@ -104,6 +104,9 @@ class TestGuardedSwarm(unittest.TestCase):
 
         def publish_inputs():
             send_odom(self_pub, 'probe', 0.0)
+            if settings['odd_peer'] is not None:
+                # Late, far-future or repeated: sent besides the good stream.
+                send_odom(peer_pub, 'peer', 2.0, settings['odd_peer'])
             if settings['peer']:
                 send_odom(peer_pub, 'peer', float('nan') if settings['bad_peer'] else 2.0)
             stamp = node.get_clock().now()
@@ -224,6 +227,21 @@ class TestGuardedSwarm(unittest.TestCase):
         handles.append(reset)
         until(lambda: statuses.get('probe') == 'RUN none' and
               final.get('probe', (0,))[0] > 0.03, 5, 'probe recovered')
+        for shift in (-0.05, 0.2, -0.4, 0.005):
+            settings['odd_peer'] = shift
+            spin_for(0.4)
+            self.assertEqual(statuses.get('probe'), 'RUN none', f'odd neighbour stamps {shift} s')
+        settings['peer'] = False  # only far-future stamps left: these must not count as fresh
+        settings['odd_peer'] = 0.2
+        until(lambda: statuses.get('probe') == 'STOP cut' and zero('probe'), 2, 'only odd neighbour stamps stop')
+        settings['peer'], settings['odd_peer'] = True, None
+        until(lambda: swarm_status.get('probe') == 'running', 3, 'good neighbour stamps return')
+        odd_reset = node.create_client(Trigger, f'{PREFIX}/probe/guard/reset')
+        until(odd_reset.service_is_ready, 3, 'probe reset service')
+        reply = odd_reset.call_async(Trigger.Request())
+        until(reply.done, 3, 'probe reset')
+        handles.append(odd_reset)
+        until(lambda: statuses.get('probe') == 'RUN none', 3, 'probe runs again')
         settings['bad_peer'] = True
         until(lambda: swarm_status.get('probe') == 'stop_missing_stale_or_invalid'
               and statuses.get('probe') == 'STOP cut' and zero('probe'),

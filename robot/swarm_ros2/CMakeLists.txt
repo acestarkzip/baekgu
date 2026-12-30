@@ -17,7 +17,7 @@ find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
 
-add_library(swarm_control_core src/controller.cpp)
+add_library(swarm_control_core src/controller.cpp src/brake_aware.cpp)
 target_include_directories(swarm_control_core PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
@@ -31,10 +31,14 @@ add_executable(swarm_crossing_eval
   experiments/crossing_eval.cpp ../ros2/baekgu_safety/src/command_guard.cpp)
 target_include_directories(swarm_crossing_eval PRIVATE ../ros2/baekgu_safety/include)
 target_link_libraries(swarm_crossing_eval swarm_control_core)
+add_executable(swarm_scenario_eval
+  experiments/scenario_eval.cpp ../ros2/baekgu_safety/src/command_guard.cpp)
+target_include_directories(swarm_scenario_eval PRIVATE ../ros2/baekgu_safety/include)
+target_link_libraries(swarm_scenario_eval swarm_control_core)
 
 install(TARGETS swarm_control_core EXPORT export_swarm_control_core
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)
-install(TARGETS swarm_controller simple_swarm_sim swarm_crossing_eval DESTINATION lib/${PROJECT_NAME})
+install(TARGETS swarm_controller simple_swarm_sim swarm_crossing_eval swarm_scenario_eval DESTINATION lib/${PROJECT_NAME})
 install(DIRECTORY include/ DESTINATION include)
 install(DIRECTORY launch DESTINATION share/${PROJECT_NAME})
 ament_export_targets(export_swarm_control_core HAS_LIBRARY_TARGET)
@@ -51,10 +55,16 @@ if(BUILD_TESTING)
     target_include_directories(test_guard_cbf PRIVATE ../ros2/baekgu_safety/include)
     target_link_libraries(test_guard_cbf swarm_control_core)
   endif()
+  ament_add_gtest(test_brake_aware test/test_brake_aware.cpp ../ros2/baekgu_safety/src/command_guard.cpp)
+  if(TARGET test_brake_aware)
+    target_include_directories(test_brake_aware PRIVATE ../ros2/baekgu_safety/include)
+    target_link_libraries(test_brake_aware swarm_control_core)
+  endif()
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
   add_test(NAME crossing_csv_smoke
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test/crossing_eval_smoke.py $<TARGET_FILE:swarm_crossing_eval>)
   find_package(launch_testing_ament_cmake REQUIRED)
   add_launch_test(test/three_robots_integration.launch.py TIMEOUT 45)
+  add_launch_test(test/crossing_integration.launch.py TIMEOUT 90)
 endif()
 ament_package()

@@ -55,16 +55,24 @@ TEST(FreshState, TimesOutAtExactlyThreeTenthsByEitherClock) {
   EXPECT_TRUE(sample.fresh(1299999999, 2299999999));
   EXPECT_FALSE(sample.fresh(1300000000, 2299999999));
   EXPECT_FALSE(sample.fresh(1299999999, 2300000000));
-  EXPECT_FALSE(sample.fresh(999999999, 2200000000));
+  EXPECT_TRUE(sample.fresh(1000000000 - kClockAheadNs, 2200000000));  // the sender's clock may be a little ahead
+  EXPECT_FALSE(sample.fresh(1000000000 - kClockAheadNs - 1, 2200000000));
 }
-TEST(FreshState, RejectsFutureStaleDuplicateAndNanWithoutRefreshing) {
+TEST(FreshState, IgnoresOddPacketsWithoutRefreshingAndRejectsNan) {
   FreshState sample;
   const State valid{0, 0, 0, 0, 0};
   ASSERT_TRUE(sample.ingest(valid, 1000000000, 1000000000, 1000000000));
   EXPECT_FALSE(sample.ingest(valid, 1000000000, 1050000000, 1050000000));
-  EXPECT_FALSE(sample.fresh(1050000000, 1050000000));
-  EXPECT_FALSE(sample.ingest(valid, 1500000000, 1400000000, 1400000000));
-  EXPECT_FALSE(sample.ingest(valid, 1100000000, 1400000000, 1400000000));
+  EXPECT_FALSE(sample.ingest(valid, 990000000, 1050000000, 1050000000));                       // overtaken
+  EXPECT_FALSE(sample.ingest(valid, 1050000001 + kClockAheadNs, 1050000000, 1050000000));      // far future
+  EXPECT_FALSE(sample.ingest(valid, 700000000, 1050000000, 1050000000));                       // too old
+  EXPECT_TRUE(sample.fresh(1050000000, 1050000000));                                           // the good state stays
+  // ... but odd packets never make it younger: it ends 0.3 s after its own stamp.
+  EXPECT_FALSE(sample.ingest(valid, 1000000000, 1299999999, 1299999999));
+  EXPECT_TRUE(sample.fresh(1299999999, 1299999999));
+  EXPECT_FALSE(sample.fresh(1300000000, 1300000000));
+  EXPECT_TRUE(sample.ingest(valid, 1350000000, 1345000000, 1345000000));                       // 5 ms ahead
+  EXPECT_TRUE(sample.fresh(1345000000, 1345000000));
   State bad = valid;
   bad.y = std::numeric_limits<double>::quiet_NaN();
   EXPECT_FALSE(sample.ingest(bad, 1400000000, 1400000000, 1400000000));
