@@ -50,6 +50,10 @@ python3 isaac_lab/swarm/risk_schedule.py review
 - 중지하려면 `systemctl --user disable --now baekgu-risk`, 재개하려면 `systemctl --user enable --now baekgu-risk`를 사용한다. 마지막 아침을 바꾸려면 중지 후 `FINISH=2027-04-03 bash isaac_lab/swarm/install_risk.sh`처럼 실행한다. worktree는 운영 기간에 유지한다.
 - CPU 재현 명령은 `python isaac_lab/swarm/test_risk_schedule.py`이다. PyTorch 2.7.0 CPU로 시간 경계, 마감, GPU 점유 모의 시험, 라벨, 모의 궤적, 합성 학습을 확인했다.
 
+## 다음 GPU 실험을 고르는 방법
+
+[공통 연구 기준](../../AGENTS.md)에 따라 다음 회차가 어떤 판단에 필요한지 적는다. 병렬 규모는 GPU 사용률과 함께 시간당 유효한 평가 에피소드 수, 메모리 여유, 물리 오류를 보고 고른다. 중단되거나 물리 오류가 난 회차는 처리량 집계에서 제외하고 실패 원인은 따로 남긴다. 탐색용 회차와 본 실험을 구분해 [반납 전 보존 계획](../../docs/QUAD-SWARM.md)에 따라 정리한다.
+
 ## 후속 실험 계획
 
 실물 측정값이 들어오면 영점·지연·모터 편차·마찰·센서 잡음에 대한 강건성, 관절별 RMS 부하와 기계적 에너지, 충격 회복, 경사와 요철, 무게중심 이동을 단계별로 평가한다. 보행 재학습 보류 해제 후 PPO·BC·DAgger·증류를 동일 조건에서 비교한다. Isaac Lab과 MuJoCo 사이의 정책 전이, ROS 2 관제, 실물 검증은 별도로 기록한다. 위 과제는 예약 실행 범위 밖이다.

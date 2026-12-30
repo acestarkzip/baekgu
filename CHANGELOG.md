@@ -6,6 +6,8 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2026-12-30 daily summary
 
+- Documented [research priorities for the loaned GPU](AGENTS.md) and how to preserve and reproduce results before returning it.
+
 - Extended [GPU scaling pilots](isaac_lab/swarm/RISK.md) from 512 to at most 4,096 worlds. Measured 4.479 effective worlds/s at 512. Larger sizes remain unverified.
 
 - Added [scheduled day/night fall-warning training](isaac_lab/swarm/RISK.md) for three simulated robots. Seven CPU tests passed. Isaac Lab GPU and hardware runs remain unverified.
