@@ -17,6 +17,7 @@ from rclpy.duration import Duration
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from sensor_msgs.msg import Imu
 from std_msgs.msg import String
+from std_srvs.srv import SetBool
 
 
 PREFIX = '/baekgu_swarm_sim'
@@ -73,6 +74,9 @@ class TestGuardedSwarm(unittest.TestCase):
             handles.append(node.create_subscription(
                 TwistStamped, f'{PREFIX}/{name}/cmd_vel_in',
                 lambda msg, n=name: last_input.update({n: msg}), qos_profile_sensor_data))
+            handles.append(node.create_subscription(
+                String, f'{PREFIX}/{name}/swarm_status',
+                lambda msg, n=name: swarm_status.update({n: msg.data}), 10))
         handles.append(node.create_subscription(
             String, f'{PREFIX}/probe/swarm_status',
             lambda msg: swarm_status.update({'probe': msg.data}), 10))
@@ -145,6 +149,35 @@ class TestGuardedSwarm(unittest.TestCase):
             self.assertEqual(last_input[name].header.frame_id, f'{name}/base_link')
             self.assertGreater(last_input[name].header.stamp.sec, 0)
 
+        # Withhold one real simulator odometry publisher while preserving its
+        # fake IMU. All three controllers depend on that source and must stop.
+        fault_client = node.create_client(SetBool, f'{PREFIX}/baekgu/test/odom_enabled')
+        until(fault_client.service_is_ready, 5, 'fault service ready')
+        request = SetBool.Request()
+        request.data = False
+        response = fault_client.call_async(request)
+        until(response.done, 3, 'fault injected')
+        self.assertTrue(response.result().success)
+        loss_started = time.monotonic()
+        until(lambda: all(swarm_status.get(n) == 'stop_missing_stale_or_invalid'
+                          for n in ROBOTS), 2, 'all robots detect missing state')
+        request_elapsed = time.monotonic() - loss_started
+        until(lambda: all(zero(n) for n in ROBOTS), 2, 'all final commands zero')
+        zero_elapsed = time.monotonic() - loss_started
+        print(f'ODOM_LOSS three robots: stop request {request_elapsed:.3f}s; '
+              f'final command zero {zero_elapsed:.3f}s after fault acknowledgment',
+              flush=True)
+        self.assertLess(request_elapsed, 1.0)
+        self.assertLess(zero_elapsed, 1.5)
+        request = SetBool.Request()
+        request.data = True
+        response = fault_client.call_async(request)
+        until(response.done, 3, 'fault cleared')
+        self.assertTrue(response.result().success)
+        until(lambda: all(swarm_status.get(n) == 'running' and
+                          final.get(n, (0,))[0] > 0.01 for n in ROBOTS),
+              5, 'all robots resume after fresh state')
+
         # Probe uses the real swarm controller and guard; neighbour dropout
         # must lead to a zero *final* command after the guard's rate limit.
         until(lambda: swarm_status.get('probe') == 'running' and
@@ -165,8 +198,11 @@ class TestGuardedSwarm(unittest.TestCase):
         until(lambda: statuses.get('lossprobe') == 'RUN none' and
               final.get('lossprobe', (0,))[0] > 0.03, 5, 'command probe running')
         settings['loss_send'] = False
+        loss_started = time.monotonic()
         until(lambda: statuses.get('lossprobe') == 'STAND link_lost'
               and zero('lossprobe'), 3, 'lost command reaches final zero')
+        print(f'COMMAND_LOSS probe: final zero {time.monotonic() - loss_started:.3f}s '
+              'after test stops publication', flush=True)
         settings['loss_age'] = 0.5
         settings['loss_send'] = True
         spin_for(0.6)
