@@ -23,7 +23,7 @@ target_include_directories(swarm_control_core PUBLIC
   $<INSTALL_INTERFACE:include>)
 add_executable(swarm_controller src/swarm_node.cpp)
 target_link_libraries(swarm_controller swarm_control_core)
-ament_target_dependencies(swarm_controller rclcpp geometry_msgs nav_msgs std_msgs)
+ament_target_dependencies(swarm_controller rclcpp geometry_msgs nav_msgs std_msgs std_srvs)
 add_executable(simple_swarm_sim src/simple_sim.cpp)
 target_link_libraries(simple_swarm_sim swarm_control_core)
 ament_target_dependencies(simple_swarm_sim rclcpp geometry_msgs nav_msgs sensor_msgs std_srvs)

@@ -12,6 +12,7 @@
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/string.hpp>
+#include <std_srvs/srv/trigger.hpp>
 
 #include "baekgu_swarm_ros2/controller.hpp"
 
@@ -77,6 +78,7 @@ class SwarmNode : public rclcpp::Node {
     command_pub_ = create_publisher<geometry_msgs::msg::TwistStamped>(
         kTopicPrefix + robot_ + "/cmd_vel_in", rclcpp::QoS(1).best_effort());
     status_pub_ = create_publisher<std_msgs::msg::String>(kTopicPrefix + robot_ + "/swarm_status", 10);
+    cut_client_ = create_client<std_srvs::srv::Trigger>(kTopicPrefix + robot_ + "/guard/cut");
     for (std::size_t i = 0; i < names_.size(); ++i) {
       subscribers_.push_back(create_subscription<nav_msgs::msg::Odometry>(
           kTopicPrefix + names_[i] + "/odom", rclcpp::QoS(10),
@@ -103,12 +105,16 @@ class SwarmNode : public rclcpp::Node {
     last_ros_ns_ = now;
     if (clock_fault_) {
       status.data = "stop_clock_reversed";
+      request_guard_cut();
     } else {
       bool all_fresh = true;
       for (const auto & buffer : buffers_) all_fresh = all_fresh && buffer.fresh(now, wall);
       if (!all_fresh) {
         status.data = "stop_missing_stale_or_invalid";
+        request_guard_cut();
       } else {
+        was_fresh_ = true;
+        cut_requested_ = false;
         std::vector<State> states;
         for (std::size_t i = 1; i < buffers_.size(); ++i) states.push_back(buffers_[i].state());
         const auto output = baekgu_swarm::calculate(buffers_[0].state(), goal_, states, distance_, alpha_);
@@ -125,6 +131,22 @@ class SwarmNode : public rclcpp::Node {
     command_pub_->publish(cmd);
     status_pub_->publish(status);
   }
+  void request_guard_cut() {
+    // Do not latch at startup before any complete observation. Once the
+    // controller has been operational, observation loss asks the existing
+    // guard for its hard stop. It can only be cleared by explicit reset.
+    if (!was_fresh_ || cut_requested_ || !cut_client_->service_is_ready()) return;
+    cut_requested_ = true;
+    cut_client_->async_send_request(
+        std::make_shared<std_srvs::srv::Trigger::Request>(),
+        [this](rclcpp::Client<std_srvs::srv::Trigger>::SharedFuture f) {
+          try {
+            if (!f.get()->success) cut_requested_ = false;
+          } catch (const std::exception &) {
+            cut_requested_ = false;
+          }
+        });
+  }
   std::string robot_;
   std::vector<std::string> neighbors_, names_;
   std::vector<FreshState> buffers_;
@@ -132,6 +154,8 @@ class SwarmNode : public rclcpp::Node {
   double distance_{0.6}, alpha_{1.0};
   std::int64_t last_ros_ns_{-1};
   bool clock_fault_{false};
+  bool was_fresh_{false}, cut_requested_{false};
+  rclcpp::Client<std_srvs::srv::Trigger>::SharedPtr cut_client_;
   rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr command_pub_;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_pub_;
   std::vector<rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr> subscribers_;

@@ -17,7 +17,7 @@ from rclpy.duration import Duration
 from rclpy.qos import DurabilityPolicy, QoSProfile, qos_profile_sensor_data
 from sensor_msgs.msg import Imu
 from std_msgs.msg import String
-from std_srvs.srv import SetBool
+from std_srvs.srv import SetBool, Trigger
 
 
 PREFIX = '/baekgu_swarm_sim'
@@ -162,19 +162,31 @@ class TestGuardedSwarm(unittest.TestCase):
         until(lambda: all(swarm_status.get(n) == 'stop_missing_stale_or_invalid'
                           for n in ROBOTS), 2, 'all robots detect missing state')
         request_elapsed = time.monotonic() - loss_started
-        until(lambda: all(zero(n) for n in ROBOTS), 2, 'all final commands zero')
+        until(lambda: all(statuses.get(n) == 'STOP cut' and zero(n)
+                          for n in ROBOTS), 2, 'all guards latched at zero')
         zero_elapsed = time.monotonic() - loss_started
         print(f'ODOM_LOSS three robots: stop request {request_elapsed:.3f}s; '
               f'final command zero {zero_elapsed:.3f}s after fault acknowledgment',
               flush=True)
         self.assertLess(request_elapsed, 1.0)
-        self.assertLess(zero_elapsed, 1.5)
+        self.assertLess(zero_elapsed, 0.8)
         request = SetBool.Request()
         request.data = True
         response = fault_client.call_async(request)
         until(response.done, 3, 'fault cleared')
         self.assertTrue(response.result().success)
-        until(lambda: all(swarm_status.get(n) == 'running' and
+        until(lambda: all(swarm_status.get(n) == 'running' for n in ROBOTS),
+              5, 'fresh state restored')
+        spin_for(0.2)
+        self.assertTrue(all(statuses.get(n) == 'STOP cut' and zero(n) for n in ROBOTS))
+        for name in ROBOTS:
+            reset = node.create_client(Trigger, f'{PREFIX}/{name}/guard/reset')
+            until(reset.service_is_ready, 3, f'{name} reset service')
+            reply = reset.call_async(Trigger.Request())
+            until(reply.done, 3, f'{name} explicit reset')
+            self.assertTrue(reply.result().success)
+            handles.append(reset)
+        until(lambda: all(statuses.get(n) == 'RUN none' and
                           final.get(n, (0,))[0] > 0.01 for n in ROBOTS),
               5, 'all robots resume after fresh state')
 
@@ -184,15 +196,26 @@ class TestGuardedSwarm(unittest.TestCase):
               final.get('probe', (0,))[0] > 0.03, 5, 'probe running')
         settings['peer'] = False
         until(lambda: swarm_status.get('probe') == 'stop_missing_stale_or_invalid'
-              and zero('probe'), 3, 'missing neighbor reaches final zero')
+              and statuses.get('probe') == 'STOP cut' and zero('probe'),
+              3, 'missing neighbor latches final zero')
 
         # Restore fresh input, then inject invalid neighbour position.
         settings['peer'] = True
-        until(lambda: swarm_status.get('probe') == 'running' and
+        until(lambda: swarm_status.get('probe') == 'running', 5, 'probe fresh state')
+        spin_for(0.1)
+        self.assertEqual(statuses.get('probe'), 'STOP cut')
+        reset = node.create_client(Trigger, f'{PREFIX}/probe/guard/reset')
+        until(reset.service_is_ready, 3, 'probe reset service')
+        reply = reset.call_async(Trigger.Request())
+        until(reply.done, 3, 'probe explicit reset')
+        self.assertTrue(reply.result().success)
+        handles.append(reset)
+        until(lambda: statuses.get('probe') == 'RUN none' and
               final.get('probe', (0,))[0] > 0.03, 5, 'probe recovered')
         settings['bad_peer'] = True
         until(lambda: swarm_status.get('probe') == 'stop_missing_stale_or_invalid'
-              and zero('probe'), 3, 'invalid neighbor reaches final zero')
+              and statuses.get('probe') == 'STOP cut' and zero('probe'),
+              3, 'invalid neighbor latches final zero')
 
         # Independent guard receives valid then absent/stale/NaN commands.
         until(lambda: statuses.get('lossprobe') == 'RUN none' and
