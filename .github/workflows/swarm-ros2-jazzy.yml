@@ -42,5 +42,5 @@ jobs:
         run: |
           source /opt/ros/jazzy/setup.bash
           source install/setup.bash
-          colcon test --base-paths robot/swarm_ros2 robot/ros2/baekgu_safety --packages-select baekgu_swarm_ros2 --event-handlers console_direct+
+          colcon test --base-paths robot/swarm_ros2 robot/ros2/baekgu_safety --packages-select baekgu_swarm_ros2 --return-code-on-test-failure --event-handlers console_direct+
           colcon test-result --verbose
