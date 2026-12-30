@@ -33,6 +33,26 @@ def now():
     return datetime.now(KST)
 
 
+def evening_flag(day):
+    return OUT / f"evening-{day.isoformat()}.enabled"
+
+
+def evening(action, t, finish):
+    flag = evening_flag(t.date())
+    if action == "evening-on":
+        end = t.replace(hour=22, minute=0, second=0, microsecond=0)
+        if not START <= t.date() < finish or (end - t).total_seconds() <= 180:
+            raise SystemExit("오늘 저녁에 새 회차를 시작할 수 없습니다. 다음 날 자동 예약되지 않습니다.")
+        OUT.mkdir(mode=0o700, parents=True, exist_ok=True)
+        flag.touch(mode=0o600, exist_ok=True)
+    elif action == "evening-off":
+        flag.unlink(missing_ok=True)
+        print("진행 중인 회차는 유지합니다. 22시 자동 일정은 그대로입니다.")
+    enabled = START <= t.date() < finish and t.hour < 22 and flag.is_file()
+    print(t.date(), "KST 16:00~22:00", "ON" if enabled else "OFF")
+    print("서비스 확인: systemctl --user is-active baekgu-risk")
+
+
 def window(t, finish=FINISH):
     day = t.date()
     if day < START or day > finish or (day == finish and t.hour >= 9):
@@ -41,6 +61,8 @@ def window(t, finish=FINISH):
         return "night", t.replace(hour=9, minute=0, second=0, microsecond=0)
     if 9 <= t.hour < 16 and day <= DAY_END:
         return "day", t.replace(hour=16, minute=0, second=0, microsecond=0)
+    if 16 <= t.hour < 22 and evening_flag(day).is_file():
+        return "evening", t.replace(hour=22, minute=0, second=0, microsecond=0)
     if t.hour >= 22:
         return "night", (t + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
     return None
@@ -188,7 +210,8 @@ def schedule(finish):
                 time.sleep(120)
                 continue
             commit = inputs()
-            if (end-now()).total_seconds() < 180:
+            current = now()
+            if window(current, finish) != slot or (end-current).total_seconds() < 180:
                 continue
             worlds, pilot = choose(done)
             job = 600000 if pilot else trial
@@ -245,10 +268,12 @@ def schedule(finish):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("mode", choices=["run", "review", "check"])
+    parser.add_argument("mode", choices=["run", "review", "check", "evening-on", "evening-off", "evening-status"])
     parser.add_argument("--finish", type=date.fromisoformat, default=FINISH)
     args = parser.parse_args()
-    if args.mode == "review":
+    if args.mode.startswith("evening-"):
+        evening(args.mode, now(), args.finish)
+    elif args.mode == "review":
         review()
     elif args.mode == "check":
         print(now(), window(now(), args.finish), inputs())
