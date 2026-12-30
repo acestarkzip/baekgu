@@ -6,6 +6,16 @@
 
 Through January 25, prioritize a C++ ROS 2 distributed swarm-control portfolio; January 26–31 is contingency. Keep the simulation, physical simulation, and hardware evidence separate.
 
+## 대여 GPU 사용 기간의 연구 우선순위
+
+2027년 4월 초 장비 반납 전까지 GPU 실험을 고를 때 먼저 묻는다.
+
+**지금 이 GPU가 있을 때 확보해야 하는 결과인가?**
+
+- 반납 후 재현하기 어려운 Isaac Lab 대규모 병렬 물리 시뮬레이션을 먼저 배정한다. 후보가 여럿이면 실물 설계·제어 결정에 쓰이거나 포트폴리오에서 방법 선택을 수치로 설명할 수 있는 실험을 우선한다.
+- 기존 결과와 진행 중인 작업을 확인해 중복 실행을 피한다. 재실험할 때는 바꾼 조건이나 재현 목적을 적는다. 맥북에서 가능한 분석과 문서화는 병행한다.
+- 1월 25일까지 C++ ROS 2 군집제어 개발을 우선한다. GPU 배정 원칙은 아래 재학습 보류와 안전·검증 기준을 그대로 따른다. [반납 전 보존 계획](docs/QUAD-SWARM.md)과 [실험 운영 기록](isaac_lab/swarm/RISK.md)을 참고한다.
+
 ## 개발 원칙 / Development rules
 
 - 최신 사용자 요청과 현재 목표를 우선한다. 1월 25일까지 C++ 군집제어를 우선한다. 기존 안전·검증 기준은 낮추지 않는다.
