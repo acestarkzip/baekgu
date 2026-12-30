@@ -10,6 +10,8 @@ main에 병합된 변경을 적는다. 항목은 날짜별 최신순이며, 각 
 
 - [대여 GPU 연구 우선순위](AGENTS.md)와 반납 전 실험 결과 보존·재현 계획을 기록했다.
 
+- 한영 [README](README.md)와 [군집 실험 목록](experiments/swarm-control/README.md) 앞부분에 교차·대형 유지·통신 중단 결과와 한계, 재현 경로를 배치했다.
+
 - [GPU 병렬 환경 탐색](isaac_lab/swarm/RISK.md)을 512개에서 최대 4,096개로 확대했다. 512개에서 초당 4.479개를 측정했고 더 큰 규모는 미검증이다.
 
 - [가상 3대 낙상 경보 학습](isaac_lab/swarm/RISK.md)과 주야간 예약 실행을 추가했다. CPU 시험 7개 통과, Isaac Lab GPU와 실물 미검증.

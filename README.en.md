@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-<h1 align="center">BAEKGU, a phone-driven quadruped robot by SSS Robotics</h1>
+<h1 align="center">BAEKGU · Quadruped locomotion and distributed control in C++</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54" alt="Python">
@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <b>Gait trained in Isaac Lab, re-tested in MuJoCo, first physical robot in preparation.</b>
+  <b>Phone control for one simulated quadruped. Local decisions for multiple robots sharing an intersection.</b>
 </p>
 
 <p align="center">
@@ -28,7 +28,19 @@
 
 > The Korean page is the main one and is updated first. Pages marked (Korean) have no English version yet.
 
-> **Current stage:** walking in simulation; preparing to build the first physical robot. All robot images and videos on this page are simulation.
+## Selected experiments
+
+**Three simulated robots completed 40/40 crossings, up from 0/40.** With the same starting conditions, all three had to arrive within 30 seconds and stay at least 0.6 m apart, measured center to center.
+
+The original control barrier function (CBF) controller assumed it could brake faster than the safety node allowed. Each robot now predicts its own braking path and its neighbors’ paths, then yields to the right. [C++ implementation](robot/swarm_ros2/src/brake_aware.cpp) · [Failure analysis](experiments/swarm-control/cbf_guard_crossing_20261230.md) · [Reproduce the comparison](experiments/swarm-control/brake_aware_crossing_20261230.md#재현)
+
+| Simulation | Result | Limits |
+|---|---|---|
+| [Crossings · planar disks](experiments/swarm-control/brake_aware_crossing_20261230.md) | Minimum center distance of **0.6698 m** with three robots | Only **4/50** four-way trials succeeded with delay, packet loss, position noise and slower motion combined. |
+| [Formation · Isaac Lab](isaac_lab/swarm/README.md) | Three walking robots, 30 seconds per trial. MAPPO succeeded in **853/1,024** trials and the rule in **649/1,024**. | One training seed. The rule had yet to be tuned in this environment. |
+| [Command loss · ROS 2 and MuJoCo](robot/ros2/README.md) | Velocity commands reached zero within **0.52 s** of the last command in **180/180** trials. | Separate simulated worlds. Physical stopping time is unmeasured. |
+
+> **First prototype in preparation** · [All 12 servos](experiments/servo-arrival/README.md) passed communication and no-load motion checks. Walking on hardware and C++ crossings with three walking robots remain untested. All robot images and footage below are simulations.
 
 <p align="center">
   <img src="robot/deploy/phone/media/sim_teleop_2026-12-22.gif" alt="Phone teleoperation of simulated BAEKGU" width="640"><br>
@@ -70,13 +82,15 @@ Checked items were carried out within the scope in parentheses. Pass/fail is tra
 - [ ] Assemble one leg, then the full robot (physical)
 - [ ] Supported standing, then low-speed walking, turning and stopping (physical)
 
-**Current bottleneck:** validating swarm intersections, communication faults and the walking-robot integration. On the hardware side, IMU, control computer, battery, fuses and emergency stop are not chosen yet, the load-bearing leg parts are still a draft that must not be printed, and servo load and thermal tests are NOT_RUN. There are two gait candidates: a policy-free [0.1 m/s crawl](experiments/low-speed-gait/README.md) that stays upright in a simplified simulation with the measured servo response, and [policy #6](experiments/gait-c018/README.md), which walks in Isaac Lab but still has open differences to the robot. Neither has walked on hardware.
+**Current bottleneck:** resolving gridlock under degraded communication and testing the crossing controller on three walking robots. On the hardware side, IMU, control computer, battery, fuses and emergency stop are not chosen yet, the load-bearing leg parts are still a draft that must not be printed, and servo load and thermal tests are NOT_RUN. There are two gait candidates: a policy-free [0.1 m/s crawl](experiments/low-speed-gait/README.md) that stays upright in a simplified simulation with the measured servo response, and [policy #6](experiments/gait-c018/README.md), which walks in Isaac Lab but still has open differences to the robot. Neither has walked on hardware.
 
 **Out of scope for the first milestone:** high-speed running, jumping, voice/VLA and physical swarm operation. Later plans are in the [long-term roadmap](docs/QUAD-SWARM.md).
 
 ## Status
 
-**Status as of 2026-12-23:** C018 gait, actuator and deploy-path evaluations are documented in simulation. A stance-offset bug (legs nearly straight in every policy since the robustness training) was found and fixed on 2026-12-22; the retrained policy now stands and walks in the designed stance in simulation (see the [current-results table](experiments/gait-c018/README.md)). After fixing the PhysX solver settings, the simulated robot trots with all four legs extended at the 2.3 kg test mass, but estimated joint torque still exceeds the servo's rated torque; see the [current-results table](experiments/gait-c018/README.md). Results recorded before that fix are kept as history only. All 12 physical servos have been checked for communication and no-load motion before assembly ([servo record](experiments/servo-arrival/README.md)); communication-loss stop, load and thermal tests are NOT_RUN. Physical BAEKGU operation, sim-to-real transfer, and multi-robot operation are not validated. See the [experiment index](docs/EXPERIMENTS.en.md) and [verification ledger](docs/VERIFICATION.md).
+**Status as of 2026-12-30** · [Swarm results and limits](experiments/swarm-control/README.en.md)
+
+C018 gait, actuator and deploy-path evaluations are documented in simulation. A stance-offset bug (legs nearly straight in every policy since the robustness training) was found and fixed on 2026-12-22; the retrained policy now stands and walks in the designed stance in simulation (see the [current-results table](experiments/gait-c018/README.md)). After fixing the PhysX solver settings, the simulated robot trots with all four legs extended at the 2.3 kg test mass, but estimated joint torque still exceeds the servo's rated torque; see the [current-results table](experiments/gait-c018/README.md). Results recorded before that fix are kept as history only. All 12 physical servos have been checked for communication and no-load motion before assembly ([servo record](experiments/servo-arrival/README.md)); communication-loss stop, load and thermal tests are NOT_RUN. Physical BAEKGU operation, sim-to-real transfer, and multi-robot operation are not validated. See the [experiment index](docs/EXPERIMENTS.en.md) and [verification ledger](docs/VERIFICATION.md).
 
 ## Robot family
 
@@ -130,3 +144,5 @@ Checked items were carried out within the scope in parentheses. Pass/fail is tra
 ## Attribution
 
 Original Yertle: Jerome Alexander Graves, Copyright (c) 2022, MIT License. See [LICENSE](LICENSE), [original README](yertle/README.en.md), and [NOTICE](NOTICE.en.md). BAEKGU is an independent derivative and is not an official Yertle product.
+
+**Use case** · Compare intersection controllers and reproduce how velocity commands change when communication stops.
