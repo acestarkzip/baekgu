@@ -93,11 +93,12 @@ FreshState::FreshState(std::int64_t timeout_ns) : timeout_ns_(timeout_ns) {}
 bool FreshState::ingest(const State & state, std::int64_t source_ns,
                         std::int64_t ros_now_ns, std::int64_t steady_now_ns) {
   if (timeout_ns_ <= 0 || !finite_state(state) || source_ns < 0 || ros_now_ns < 0 ||
-      steady_now_ns < 0 || source_ns > ros_now_ns || ros_now_ns - source_ns >= timeout_ns_ ||
-      source_ns <= last_stamp_ns_ || (arrival_ns_ >= 0 && steady_now_ns < arrival_ns_)) {
+      steady_now_ns < 0 || (arrival_ns_ >= 0 && steady_now_ns < arrival_ns_)) {
     valid_ = false;
     return false;
   }
+  if (source_ns - ros_now_ns > kClockAheadNs || ros_now_ns - source_ns >= timeout_ns_ ||
+      source_ns <= last_stamp_ns_) return false;  // ignored; the last good state keeps its own age
   state_ = state;
   last_stamp_ns_ = source_ns;
   arrival_ns_ = steady_now_ns;
@@ -105,7 +106,7 @@ bool FreshState::ingest(const State & state, std::int64_t source_ns,
   return true;
 }
 bool FreshState::fresh(std::int64_t ros_now_ns, std::int64_t steady_now_ns) const {
-  return valid_ && timeout_ns_ > 0 && ros_now_ns >= last_stamp_ns_ &&
+  return valid_ && timeout_ns_ > 0 && last_stamp_ns_ - ros_now_ns <= kClockAheadNs &&
          steady_now_ns >= arrival_ns_ && ros_now_ns - last_stamp_ns_ < timeout_ns_ &&
          steady_now_ns - arrival_ns_ < timeout_ns_;
 }

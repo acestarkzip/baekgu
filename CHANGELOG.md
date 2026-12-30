@@ -6,7 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2026-12-30 daily summary
 
-- **Three-robot crossing fixed with acceleration-aware avoidance (kinematic disk simulation)**: on the same 40 trials, distance violations fall from 40 to 0 and successes rise from 0 to 40 (23 for the 0.05 m margin candidate). The ROS 2 node test passes. Slow robots still block each other at a four-way crossing; Isaac Sim and hardware are NOT_RUN. [Record (Korean)](experiments/swarm-control/brake_aware_crossing_20261230.md).
+- **Three-robot crossing fixed with acceleration-aware avoidance (kinematic disk simulation)**: on the same 40 trials, distance violations fall from 40 to 0 and successes rise from 0 to 40 (23 for the 0.05 m margin candidate). The ROS 2 node test passes. One neighbour message with an odd time stamp no longer stops a robot for good. Slow robots still block each other at a four-way crossing; Isaac Sim and hardware are NOT_RUN. [Record (Korean)](experiments/swarm-control/brake_aware_crossing_20261230.md).
 
 - **C++ swarm / guard crossing check (kinematic disk simulation)**: the existing CBF violated the disk separation threshold in 20/20 trials; a 0.05 m margin candidate had no disk overlaps but 9 timeouts. A counterexample also shows the guard can break a feasible CBF constraint. Hardware is NOT_RUN. [Record (Korean)](experiments/swarm-control/cbf_guard_crossing_20261230.md).
 

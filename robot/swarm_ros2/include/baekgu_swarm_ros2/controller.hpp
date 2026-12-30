@@ -23,6 +23,7 @@ constexpr double kMinVx = -0.2, kMaxVx = 0.3;
 constexpr double kMinVy = -0.15, kMaxVy = 0.15;
 constexpr double kMinWz = -0.8, kMaxWz = 0.8;
 constexpr std::int64_t kTimeoutNs = 300000000;
+constexpr std::int64_t kClockAheadNs = 50000000;  // a sender's clock may be this far ahead
 
 // Non-reciprocal, velocity-level CBF for ideal holonomic point robots. It
 // predicts each neighbour using its last reported velocity. No collision or
@@ -34,7 +35,10 @@ ControlOutput calculate(const State & self, const Goal & goal,
 bool finite_state(const State & state);
 
 // Freshness requires both a recent source stamp in ROS time and recent arrival
-// in a steady monotonic clock. An invalid/replayed packet invalidates the cache.
+// in a steady monotonic clock. A late, repeated, overtaken or far-future packet is
+// ignored: the last good state stays usable until its own timeout, so one odd packet
+// does not stop a robot, and a stream of odd packets still does. A state with broken
+// numbers or a steady clock running backwards invalidates the cache at once.
 class FreshState {
  public:
   explicit FreshState(std::int64_t timeout_ns = kTimeoutNs);
