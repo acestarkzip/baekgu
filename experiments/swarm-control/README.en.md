@@ -3,16 +3,17 @@
 [한국어](README.md) · **English**
 
 
-> **2026-12-29 · Simulation smoke:** two virtual quadrupeds followed in one MuJoCo world; a leader-position topic was intentionally stopped. This is not a hardware or network-failure validation.
+> **2026-12-30 · Planar simulation** improved from 0/40 to 40/40 successful three-robot crossings. Crossings with walking robots and hardware remain untested.
 
 ## What is the goal?
 
-BAEKGU prioritizes one physical walking robot while exploring multi-robot coordination in simulation. This page indexes existing evidence and distinguishes it from planned work.
+Each robot selects a velocity from local observations of its neighbors using [C++ and ROS 2](../../robot/swarm_ros2/README.md). The planar crossing tests and the walking formation trials are separate experiments.
 
 ## Evidence
 
 | Experiment | Observed result | Evidence and limits |
 |---|---|---|
+| Distributed C++ crossing controller | Minimum center distance of 0.6698 m for three disks. Only 4/50 four-way trials succeeded with delay, loss, slow motion and noise combined. | [Comparison](brake_aware_crossing_20261230.md) · [Trial CSV](brake_aware_crossing_20261230.csv) · [Controller](../../robot/swarm_ros2/src/brake_aware.cpp). Planar model only. |
 | Three-robot formation with MAPPO in Isaac Lab | Three walking robots, 1,024 runs of 30 s: MAPPO succeeds in 853, the hand-written rule in 649 (one training seed) | [Record and code (Korean)](../../isaac_lab/swarm/README.md). The rule is not tuned in Isaac Lab yet, below G08 (90 %), poses are simulator truth plus noise. |
 | ROS 2 command isolation | Separate MuJoCo worlds, command to BAEKGU only: BAEKGU moved 0.5091 m, HWANGGU 0 m | [Test record](https://github.com/acestarkzip/baekgu/issues/156#issuecomment-8172869982). Different worlds, so not a collision or formation test. |
 | C++ command guard, two robots, bad link | 20 runs per condition: 20/20 up to 200 ms delay or 50 % loss, 4/20 at 80 % loss, sits down at 400 ms delay | [Record and code (Korean)](../../robot/ros2/README.md). Separate MuJoCo worlds: no formation or collision test, and not a real Wi-Fi test. |

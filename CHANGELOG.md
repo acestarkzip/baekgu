@@ -14,6 +14,8 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 - Documented [research priorities for the loaned GPU](AGENTS.md) and how to preserve and reproduce results before returning it.
 
+- Updated the Korean and English [READMEs](README.en.md) and the [swarm index](experiments/swarm-control/README.en.md) with results, limitations and reproduction links for crossings, formation and command loss.
+
 - Extended [GPU scaling pilots](isaac_lab/swarm/RISK.md) from 512 to at most 4,096 worlds. Measured 4.479 effective worlds/s at 512. Larger sizes remain unverified.
 
 - Added [scheduled day/night fall-warning training](isaac_lab/swarm/RISK.md) for three simulated robots. Seven CPU tests passed. Isaac Lab GPU and hardware runs remain unverified.
