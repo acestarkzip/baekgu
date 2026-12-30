@@ -1,0 +1,46 @@
+name: swarm ROS 2 Jazzy
+on:
+  pull_request:
+    paths:
+      - 'robot/swarm_ros2/**'
+      - 'robot/ros2/baekgu_safety/**'
+      - '.github/workflows/swarm-ros2-jazzy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'robot/swarm_ros2/**'
+      - 'robot/ros2/baekgu_safety/**'
+      - '.github/workflows/swarm-ros2-jazzy.yml'
+permissions:
+  contents: read
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    container: ros:jazzy-ros-base
+    timeout-minutes: 20
+    env:
+      ROS_DOMAIN_ID: 231
+      ROS_AUTOMATIC_DISCOVERY_RANGE: LOCALHOST
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and test dependencies
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            python3-colcon-common-extensions ros-jazzy-ament-cmake-gtest \
+            ros-jazzy-launch-testing-ament-cmake ros-jazzy-rclpy \
+            ros-jazzy-nav-msgs ros-jazzy-geometry-msgs ros-jazzy-std-msgs \
+            ros-jazzy-sensor-msgs ros-jazzy-std-srvs
+      - name: Build package
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths robot/swarm_ros2 robot/ros2/baekgu_safety --packages-up-to baekgu_swarm_ros2 --event-handlers console_direct+
+      - name: Run unit and launch tests
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          colcon test --base-paths robot/swarm_ros2 robot/ros2/baekgu_safety --packages-select baekgu_swarm_ros2 --return-code-on-test-failure --event-handlers console_direct+
+          colcon test-result --verbose

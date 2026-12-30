@@ -1,74 +1,43 @@
-![new yertle logo](https://user-images.githubusercontent.com/12387040/177182736-baa268a0-e6b8-4a5e-a758-1f791cb3d4f0.png)
-<p>
-<img src="https://img.shields.io/badge/c++-%2300599C.svg?style=for-the-badge&logo=c%2B%2B&logoColor=white" /> 
-<img src="https://img.shields.io/badge/ros2-%230A0FF9.svg?style=for-the-badge&logo=ros&logoColor=white" /> 
-<img src="https://img.shields.io/badge/opencv-%23white.svg?style=for-the-badge&logo=opencv&logoColor=white" /> 
-<img src="https://img.shields.io/badge/ubuntu 20.04-%23550055.svg?style=for-the-badge&logo=ubuntu&logoColor=white" /></p>
+![Yertle 로고](https://user-images.githubusercontent.com/12387040/177182736-baa268a0-e6b8-4a5e-a758-1f791cb3d4f0.png)
 
-<img  style=" display: block;margin-left: auto;margin-right: auto;width:400px;border: 5px solid grey;border-radius:20%;
-" src="https://user-images.githubusercontent.com/12387040/177196016-99242a4f-4778-4c39-b6a1-576d3acc98ad.png">
-# Table of Contents 
-<p  style=" display: block;margin-left: auto;margin-right: auto;text-align:center;">
-<a href="#wifi">WiFi</a><br>
-<a href="#Robot Firmware">Firmware</a><br>
-<a href="#Control Software">Control Software</a><br>
-<a href="#ros">ROS</a><br>
+# 원본 Yertle 소프트웨어: 펌웨어와 조종 UI
 
-</p>
+**한국어** · [English](README.en.md)
 
+> 원본 Yertle의 PWM 서보용 소프트웨어이다. 백구 1호기의 버스 서보(STS3215-C018)에는 그대로 쓸 수 없으며, 백구는 [STS 버스 도구](../../robot/sts_bus/README.md)를 쓴다.
 
-- - -
-<br><br>
-There are 2 options for controlling the robot. You can run The python GUI script from a remote device and connect to the robot via WiFi (recommended) or use a remote desktop application to run the script from the RPi.
-<br><br>
+<img width="400" alt="Yertle 로봇" src="https://user-images.githubusercontent.com/12387040/177196016-99242a4f-4778-4c39-b6a1-576d3acc98ad.png">
+
+목차: [WiFi](#wifi) · [펌웨어](#펌웨어) · [조종 프로그램](#조종-프로그램) · [ROS 2](#ros-2)
+
+로봇을 조종하는 방법은 두 가지다. 다른 기기에서 Python GUI를 실행해 WiFi로 연결하거나(권장), 원격 데스크톱으로 RPi에서 직접 실행한다.
 
 # WiFi
 
-There are a few references to IP addresses in the code. You will have to modify them in the python and the .ino file.  I am working on making this easier.
-<br><br>
-The robot will want to connect to WiFi when it starts.
-There are no default login details. Copy <b>ESP32/firmware/wifi_config.example.h</b> to <b>wifi_config.h</b> in the same folder and set your network name and password there. Git ignores that file, so your password is not published. The firmware does not build without it.
-<br><br>
+코드 여러 곳에 IP 주소가 적혀 있다. Python 파일과 .ino 파일의 주소를 자기 환경에 맞게 바꿔야 한다. 더 쉽게 만드는 작업을 하고 있다.
 
-</p>
+로봇은 켜지면 WiFi에 연결하려고 한다. 기본 로그인 정보는 없다. **ESP32/firmware/wifi_config.example.h**를 같은 폴더의 **wifi_config.h**로 복사하고 네트워크 이름과 비밀번호를 넣는다. Git이 이 파일을 무시하므로 비밀번호가 공개되지 않는다. 이 파일이 없으면 펌웨어가 빌드되지 않는다.
 
-- - -
+# 펌웨어
 
-<br>
+**Arduino IDE**에서 **C++**로 작성했다. **FreeRtos**로 작업을 ESP32의 두 코어에 나눈다. 하나는 WiFi와 직렬 통신을, 다른 하나는 I2C 통신과 역기구학 계산을 맡는다. [firmware.ino](ESP32/firmware/firmware.ino)
 
-# Firmware
-This was written in <b>C++</b> using the <b>Arduino IDE</b>. It uses <b>FreeRtos</b> to separate tasks to different cores of the ESP32.
-One task deals with WiFi and serial communication, while the other deals with I2C communication and inverse kinematics calculations. [Link](ESP32/firmware/firmware.ino)
+# 조종 프로그램
 
-- - -
+**Python3**와 **tkinter**로 만든 로봇 조종 GUI이다. **WiFi**나 **직렬 통신**으로 로봇에 연결한다. 로봇이 센서 값을 보내면 프로그램이 발 위치를 계산해 실시간으로 돌려보낸다.
 
-<br>
+![조종 프로그램 화면](https://user-images.githubusercontent.com/12387040/178509729-ef203f87-d7fb-4c72-958f-4f88137b29f7.png)
 
-# Control Software
-This was written in <b>Python3</b> and uses the <b>tkinter</b> library to generate a GUI to control the robot. It connects to the robot through either <b>Wifi</b> or <b>serial</b> communication. The robot sends sensor information and the control software generates the feet's position and sends it back to the robot in real-time.
+## IMU 설정
 
-![image](https://user-images.githubusercontent.com/12387040/178509729-ef203f87-d7fb-4c72-958f-4f88137b29f7.png)
+IMU는 처음에 한 번 보정해야 한다. 설정은 **.ini** 파일에 저장되고 로봇을 다시 켜면 그대로 쓴다.
 
-## Configuring IMU
+## 서보 영점 맞추기
 
-The IMU needs to be initially calibrated. These settings are saved in an <b>.ini</b> and reused when the robot is restarted.
-- - -
-<br>
-
-## Zeroing servos
-You can use this GUI to Zero servos before fully constructing robot.
-* Use the servo control tab bo visual center servos 
-* Press the Get PWM button to get the current PWM values and use these in <b>.ino</b> file to set <b>servo offsets</b>.
-    
-
-<br>
-
+로봇을 완전히 조립하기 전에 이 GUI로 서보 영점을 맞출 수 있다.
+* 서보 조종 탭에서 눈으로 보며 서보를 가운데로 맞춘다.
+* Get PWM 버튼을 눌러 지금 PWM 값을 읽고, **.ino** 파일의 **servo offsets**에 넣는다.
 
 # ROS 2
-Done. A ROS 2 package (`ros2/yertle_rl`) runs a trained locomotion policy as a
-node (subscribes `/cmd_vel` and `/imu/data`, publishes 12 joint targets), with a
-closed-loop walking demo over live topics and a bidirectional Isaac Sim bridge.
-See [ros2/README.md](../ros2/README.md).
-- - -
 
-<br>
+ROS 2 패키지(`ros2/yertle_rl`)가 학습한 보행 정책을 노드로 실행한다. `/cmd_vel`과 `/imu/data`를 받아 관절 목표 12개를 내보낸다. 실시간 토픽으로 걷는 폐루프 시연과 양방향 Isaac Sim 연결도 있다. [ROS 2 안내](../ros2/README.md)를 본다.

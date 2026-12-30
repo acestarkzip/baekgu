@@ -44,7 +44,7 @@ ls -l ~/nvidia_dli/IsaacLab/isaaclab.sh
 ## 현재 작업 큐 (2026-12-23)
 
 1. 서보: 전원을 껐다 켠 직후 `baekgu_bus.py prepare --read-only`로 41·85를 기록 ([이유](../robot/sts_bus/README.md#시작-점검-prepare-2026-12-23)), 통신 끊김 정지 확인, 부하(C3)·발열(C4) 시험 ([servo-arrival](../experiments/servo-arrival/README.md)).
-2. 시뮬레이션: 정책 #6 재평가 ([조건과 명령](../experiments/gait-c018/README.md#6-재평가-조건-준비-2026-12-23-밤-isaac-not_run)), 네박자 걸음([crawl_gait.py](../robot/deploy/crawl_gait.py))을 Isaac Lab에서 재생. 정책 #6의 학생·선생 run 폴더 백업.
+2. 시뮬레이션: 정책 #6 재평가 ([조건과 명령](../experiments/gait-c018/README.md#6-재평가-조건-준비-2026-12-23-밤-isaac-not_run)), 네박자 걸음([crawl_gait.py](../robot/deploy/crawl_gait.py))을 Isaac Lab에서 재생. 정책 #6의 학생·교사 run 폴더 백업.
 3. CAD: 시험편 맞춤 확인 → 다리 1개 하중 부품 확정 (PR 31).
 4. 전장: IMU, 제어 컴퓨터, 배터리·퓨즈·비상 정지 선정. 50 Hz 서보 읽기/쓰기 루프는 승인 후 작성.
 
@@ -60,7 +60,7 @@ ls -l ~/nvidia_dli/IsaacLab/isaaclab.sh
 ## Git/데이터 규율
 
 - main은 안정 기준선. 기능별 branch, 작은 PR, 리뷰 및 테스트 후 병합. 실물 시험은 사람 승인 별도.
-- 새 파일은 [README의 폴더 표](../README.md#폴더-안내--folders)에 맞는 곳에 둔다. 아직 코드가 없는 계획은 빈 폴더를 만들지 않고 [장기 로드맵](QUAD-SWARM.md)에 적는다. 상속 파일(isaac_lab/, simulation/ 등)은 필요하면 직접 개선하고 이유를 기록한다. Ace의 Yertle fork 저장소는 수정하지 않는다.
+- 새 파일은 [README의 폴더 표](../README.md#폴더-안내)에 맞는 곳에 둔다. 아직 코드가 없는 계획은 빈 폴더를 만들지 않고 [장기 로드맵](QUAD-SWARM.md)에 적는다. 상속 파일(isaac_lab/, simulation/ 등)은 필요하면 직접 개선하고 이유를 기록한다. Ace의 Yertle fork 저장소는 수정하지 않는다.
 - 동일 경로/환경을 강제하지 않는다. Mac은 CPU-only unit test, Ubuntu는 GPU integration. firmware build, hardware dry-run, powered test를 별개로 기록.
 - 데이터와 checkpoint는 Git에 대량 커밋하지 않고 local/승인된 artifact store에 저장, manifest에는 sha256, 환경, seed, config, license, run ID 및 상대 경로. 생성 USD도 기존 ignore 유지.
 - 각 작업 기록은 [VERIFICATION](VERIFICATION.md)에 연결. 원본 결과, 환경 smoke, BAEKGU simulation, hardware를 구분. 승인 전 실물 명령 실행 금지.

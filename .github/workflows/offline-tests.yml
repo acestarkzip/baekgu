@@ -18,7 +18,7 @@ jobs:
       - run: pip install numpy ruff mujoco
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Lint (undefined names, unused imports)
-        run: ruff check mujoco_sim robot/deploy robot/sts_bus experiments/low-speed-gait experiments/gait-c018/servo_model.py experiments/gait-c018/test_servo_profile.py
+        run: ruff check mujoco_sim robot/deploy robot/ros2 robot/sts_bus experiments/low-speed-gait experiments/gait-c018/servo_model.py experiments/gait-c018/test_servo_profile.py
       - name: Run every test_*.py in its own folder
         run: |
           fail=0
@@ -28,3 +28,16 @@ jobs:
             echo "::endgroup::"
           done
           exit $fail
+  ros2:
+    runs-on: ubuntu-latest
+    container: ros:jazzy
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the C++ command guard
+        run: source /opt/ros/jazzy/setup.bash && colcon build --base-paths robot/ros2 --event-handlers console_direct+
+      - name: Two guards in two namespaces, fake IMU (no simulator, no robot)
+        run: source /opt/ros/jazzy/setup.bash && source install/setup.bash && python3 robot/ros2/baekgu_safety/test/node_check.py

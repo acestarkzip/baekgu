@@ -1,6 +1,8 @@
-# Hardware / KR BOM
+# 하드웨어 안내: 구매 내역과 설계
 
-Status (2026-12-23): 12 servos arrived and passed unloaded communication, centering and small-motion checks ([record](../experiments/servo-arrival/README.md)); fit, load and thermal tests are NOT_RUN. First print coupons ordered. Source: ../../design/README.md.
+**한국어** · [English](README.en.md)
+
+상태 (2026-12-23): 서보 12개가 도착해 무부하 통신, 가운데 맞추기, 작은 동작 확인을 통과했다 ([기록](../experiments/servo-arrival/README.md)). 맞춤, 부하, 발열 시험은 NOT_RUN. 첫 출력 시험편을 주문했다. 원본 부품 목록은 [Yertle 설계 안내](../yertle/design/README.md)에 있다.
 
 ## 구매 내역 (2026-12-21, 브레인어스)
 
@@ -12,7 +14,7 @@ Status (2026-12-23): 12 servos arrived and passed unloaded communication, center
 | USB 2.0 A-C 1 m | 2 | 18,000원 | 노트북 연결 |
 | 합계 | | 650,000원 (배송비 포함) | |
 
-## 누적 지출 / Spend ledger
+## 누적 지출
 
 새 구매나 주문이 생기면 여기에 한 줄씩 더한다. 금액은 실제 결제액(배송비 포함 여부 표시), 미확인은 NOT_CAPTURED.
 
@@ -24,16 +26,16 @@ Status (2026-12-23): 12 servos arrived and passed unloaded communication, center
 
 아직 기록할 것: 실측 무게와 치수, 동봉 케이블 길이, 보드 나사 구멍 위치 (ID/통신/전압/온도 검수는 2026-12-22 완료). 아직 사지 않은 것: IMU, 제어 컴퓨터, 배터리·충전기, 퓨즈·비상 정지·전원 분배, 베어링·핀·나사. 보행 단계 배터리는 보드 5 A 한도 때문에 별도 전원 분배가 필요하다 (보드는 신호와 GND만).
 
-Older planning note: track original part, quantity, domestic supplier/model, stock date, price, dimensions, electrical ratings, source, fit evidence and approval. Prioritize servo mount, spline/horn, bearing/bushing and peak-current power design. Print a fit sample before ordering full sets.
+예전 계획 메모: 원래 부품, 수량, 국내 판매처와 모델, 재고 날짜, 가격, 치수, 전기 정격, 출처, 맞춤 근거, 승인을 기록한다. 서보 고정부, 스플라인과 혼, 베어링과 부싱, 최대 전류를 견디는 전원 설계를 먼저 본다. 전체를 주문하기 전에 맞춤 시험편을 출력한다.
 
-Tools: [sts_bus](../robot/sts_bus/README.md) (two-bus STS3215 setid/check/monitor/center, the settings check before every start (`prepare`, first run on all 12 on 2026-12-23 (torque OFF, no motion)), unloaded characterization, max-acceleration register; used on the 12 physical servos 2026-12-22, safety stops on hardware NOT_RUN).
+도구: [sts_bus](../robot/sts_bus/README.md). 두 버스 STS3215의 `setid`/`check`/`monitor`/`center`, 시작할 때마다 하는 설정 점검(`prepare`, 2026-12-23 실물 12개에서 토크 OFF로 확인, 움직임 없음), 무부하 특성 측정, 최대 가속 레지스터. 2026-12-22에 실물 서보 12개에서 썼고, 실물 안전 정지는 NOT_RUN이다.
 
-## Baseline first / 원형 우선
+## 원형 먼저
 
-Legs are the exception since 2026-12-21: the original leg parts do not fit the STS3215-C018, so unit #1 uses the redesigned D2 leg ([d2](d2/README.md), draft in PR 31, not printable yet), and the inherited PWM firmware does not drive bus servos. For everything else (body, shell, layout) stay with the original Yertle design for the first physical BAEKGU. The custom smart-head CAD prototype is retired; do not generate, print or install it. Defer new head design until the original-form physical robot is built and basic locomotion and Sim2Real are validated. Any later head must be designed anew and revalidated for mounting, mass, inertia, centre of gravity and clearance.
+다리는 2026-12-21부터 예외이다. 원래 다리 부품이 STS3215-C018에 맞지 않아 1호기는 다시 설계한 D2 다리를 쓰고 ([d2](d2/README.md), PR 31의 초안, 아직 출력 불가), 물려받은 PWM 펌웨어는 버스 서보를 움직이지 못한다. 나머지(몸통, 외장, 배치)는 첫 실물 백구에서 원본 Yertle 설계를 따른다. 전용 스마트 머리 CAD 시제품은 폐기했으니 만들거나 출력하거나 달지 않는다. 새 머리 설계는 원형 로봇을 실물로 만들고 기본 보행과 Sim2Real을 확인한 뒤로 미룬다. 나중에 머리를 만들면 새로 설계하고 고정, 무게, 관성, 무게중심, 간격을 다시 확인한다.
 
-## Procurement and safety gates
+## 구매와 안전 관문
 
-Follow [G04/G05](../docs/VERIFICATION.md) and [R04–R06](../docs/REQUIREMENTS.md). Research begins now in parallel with simulation. The 2026-12-21 servo set was bought in one order because the distributor does not sell samples; that purchase does not pass G04a/G04b, and fit and power approval are still open. For anything else, buy only individually approved samples after verified fit/electrical ratings; bulk printing, full procurement and powered tests require separate gates. Second complete robot requires first robot validation and separate budget approval. Actual servo feedback availability and actuator measurements must inform the training observation and model. No head files or custom exterior development.
+[G04/G05](../docs/VERIFICATION.md)와 [R04–R06](../docs/REQUIREMENTS.md)을 따른다. 조사는 시뮬레이션과 나란히 진행한다. 2026-12-21의 서보 세트는 유통사가 샘플을 팔지 않아 한 번에 주문했다. 이 구매는 G04a/G04b 통과가 아니며 맞춤과 전원 승인은 아직이다. 다른 부품은 맞춤과 전기 정격을 확인한 뒤 개별로 승인받은 샘플만 산다. 대량 출력, 전체 구매, 전원 시험에는 따로 관문이 필요하다. 두 번째 로봇은 첫 로봇 검증과 별도 예산 승인이 먼저다. 학습의 관측과 모델은 실제로 얻을 수 있는 서보 값과 액추에이터 측정에 맞춘다. 머리 파일이나 전용 외장은 개발하지 않는다.
 
 - [deploy/](../robot/deploy/README.md): 네박자 걸음 실행기, 몸 상태 화면과 자기 보호(`body_state.py`), 학생 정책 내보내기, numpy 실행기, 관절↔서보 카운트 변환(D2 링크). 하드웨어 명령 없음.
