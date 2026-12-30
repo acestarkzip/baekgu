@@ -2,6 +2,7 @@
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 import torch
@@ -94,7 +95,7 @@ def main():
     for key in ("policy", "usd", "out"):
         parser.add_argument("--" + key, required=True)
     parser.add_argument("--trial", type=int, required=True)
-    parser.add_argument("--worlds", type=int, choices=(128, 256, 512), default=128)
+    parser.add_argument("--worlds", type=int, choices=(128, 256, 512, 1024, 2048, 4096), default=128)
     AppLauncher.add_app_launcher_args(parser)
     a = parser.parse_args()
     out = Path(a.out)
@@ -114,11 +115,18 @@ def main():
         if mass:
             env.mass = [w.set_mass(TOTAL_KG + mass) for w in env.walkers]
         # Disjoint worlds preserve the split even for servo parameters fixed at creation.
+        torch.cuda.synchronize()
+        t0 = time.monotonic()
         data, stats = collect(env, seed * 2, drop, out, slice(0, split))
         # Second rollout uses a new task seed. Reserve the last quarter of worlds for testing.
         other, check = collect(env, seed * 2 + 1, drop, out, slice(split, a.worlds))
+        torch.cuda.synchronize()
+        t1 = time.monotonic()
+        model = fit(data, other, seed, out)
+        torch.cuda.synchronize()
+        timing = dict(collect_s=round(t1-t0, 3), fit_s=round(time.monotonic()-t1, 3))
         result = dict(trial=a.trial, worlds=a.worlds, gpu=torch.cuda.get_device_name(), seed=seed, extra_kg=mass, train=stats, test=check,
-                      model=fit(data, other, seed, out))
+                      model=model, timing=timing)
         (out / "result.json").write_text(json.dumps(result, allow_nan=False))
         print("RISK_DONE", result, flush=True)
     finally:

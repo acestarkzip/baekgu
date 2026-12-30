@@ -114,5 +114,27 @@ class TestSchedule(unittest.TestCase):
         self.assertEqual(plan.choose([pilot(128, 0, 0, "cutoff")]), (128, True))
 
 
+    def test_expand_and_fallback(self):
+        history = []
+        for n in (128, 256, 512, 1024, 2048, 4096):
+            self.assertEqual(plan.choose(history), (n, True))
+            history.append(dict(worlds=n, worlds_per_s=n, min_free=4000, status="done", pilot=True))
+        self.assertEqual(plan.choose(history), (4096, False))
+        history[-1]["worlds_per_s"] = 1000
+        self.assertEqual(plan.choose(history), (2048, False))
+        history[-1]["status"] = "physics_capacity"
+        self.assertEqual(plan.choose(history), (2048, False))
+        history[3]["min_free"] = 2400
+        self.assertEqual(plan.choose(history), (1024, False))
+
+    def test_capacity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "worker.log"
+            log.write_text("PhysX warning: render interval 4")
+            self.assertFalse(plan.physics_warning(log))
+            log.write_text("PhysX error: PxGpu contact buffer overflow")
+            self.assertTrue(plan.physics_warning(log))
+
+
 if __name__ == "__main__":
     unittest.main()
