@@ -8,12 +8,14 @@
 #include <utility>
 #include <vector>
 
+#include <geometry_msgs/msg/twist.hpp>
 #include <geometry_msgs/msg/twist_stamped.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/string.hpp>
 #include <std_srvs/srv/trigger.hpp>
 
+#include "baekgu_swarm_ros2/brake_aware.hpp"
 #include "baekgu_swarm_ros2/controller.hpp"
 
 namespace {
@@ -63,6 +65,15 @@ class SwarmNode : public rclcpp::Node {
     goal_.y = declare_parameter<double>("goal_y", 0.0);
     distance_ = declare_parameter<double>("minimum_distance", 0.6);
     alpha_ = declare_parameter<double>("cbf_alpha", 1.0);
+    // "brake_aware" knows the guard's acceleration limit; "cbf" is the first version, kept for comparison.
+    const auto avoidance = declare_parameter<std::string>("avoidance", "brake_aware");
+    if (avoidance != "brake_aware" && avoidance != "cbf") throw std::invalid_argument("avoidance must be brake_aware or cbf");
+    use_cbf_ = avoidance == "cbf";
+    brake_.minimum_distance = distance_;
+    brake_.margin = declare_parameter<double>("distance_margin", brake_.margin);
+    brake_.accel = declare_parameter<double>("guard_accel", brake_.accel);
+    brake_.dt = declare_parameter<double>("guard_dt", brake_.dt);
+    if (!use_cbf_ && !baekgu_swarm::valid_config(brake_)) throw std::invalid_argument("invalid brake_aware parameters");
     if (!valid_name(robot_) || neighbors_.empty()) throw std::invalid_argument("valid robot_name and at least one neighbor required");
     std::unordered_set<std::string> seen{robot_};
     for (const auto & name : neighbors_) {
@@ -85,6 +96,13 @@ class SwarmNode : public rclcpp::Node {
           // If somebody clears the guard while observations are still stale,
           // the next watchdog tick must request the stop again.
           if (msg->data != "STOP cut") cut_requested_ = false;
+        });
+    // The guard limits the change of its own last output, not of the measured speed. A walking robot is slower than its
+    // command, so planning from the measured speed would never let the command grow.
+    guard_output_sub_ = create_subscription<geometry_msgs::msg::Twist>(
+        kTopicPrefix + robot_ + "/cmd_vel", rclcpp::QoS(10), [this](const geometry_msgs::msg::Twist::SharedPtr msg) {
+          guard_output_ = {msg->linear.x, msg->linear.y, msg->angular.z};
+          guard_output_ns_ = std::isfinite(msg->linear.x) && std::isfinite(msg->linear.y) ? steady_ns() : -1;
         });
     for (std::size_t i = 0; i < names_.size(); ++i) {
       subscribers_.push_back(create_subscription<nav_msgs::msg::Odometry>(
@@ -124,7 +142,9 @@ class SwarmNode : public rclcpp::Node {
         cut_requested_ = false;
         std::vector<State> states;
         for (std::size_t i = 1; i < buffers_.size(); ++i) states.push_back(buffers_[i].state());
-        const auto output = baekgu_swarm::calculate(buffers_[0].state(), goal_, states, distance_, alpha_);
+        const auto output = use_cbf_
+            ? baekgu_swarm::calculate(buffers_[0].state(), goal_, states, distance_, alpha_)
+            : baekgu_swarm::calculate_brake_aware(planning_state(wall), goal_, states, brake_);
         if (output.result == baekgu_swarm::Result::ok) {
           cmd.twist.linear.x = output.command.vx;
           cmd.twist.linear.y = output.command.vy;
@@ -137,6 +157,14 @@ class SwarmNode : public rclcpp::Node {
     }
     command_pub_->publish(cmd);
     status_pub_->publish(status);
+  }
+  State planning_state(std::int64_t wall) const {
+    State me = buffers_[0].state();
+    if (guard_output_ns_ < 0 || wall - guard_output_ns_ >= baekgu_swarm::kTimeoutNs) return me;  // nothing heard: measured speed
+    const double c = std::cos(me.yaw), s = std::sin(me.yaw);
+    me.vx = c * guard_output_.vx - s * guard_output_.vy;
+    me.vy = s * guard_output_.vx + c * guard_output_.vy;
+    return me;
   }
   void request_guard_cut() {
     // Do not latch at startup before any complete observation. Once the
@@ -159,6 +187,11 @@ class SwarmNode : public rclcpp::Node {
   std::vector<FreshState> buffers_;
   baekgu_swarm::Goal goal_{};
   double distance_{0.6}, alpha_{1.0};
+  bool use_cbf_{false};
+  baekgu_swarm::BrakeAwareConfig brake_{};
+  baekgu_swarm::Command guard_output_{};
+  std::int64_t guard_output_ns_{-1};
+  rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr guard_output_sub_;
   std::int64_t last_ros_ns_{-1};
   bool clock_fault_{false};
   bool was_fresh_{false}, cut_requested_{false};

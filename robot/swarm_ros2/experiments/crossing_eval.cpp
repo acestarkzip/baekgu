@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "baekgu_safety/command_guard.hpp"
+#include "baekgu_swarm_ros2/brake_aware.hpp"
 #include "baekgu_swarm_ros2/controller.hpp"
 
 namespace {
@@ -39,7 +40,7 @@ struct Result {
   std::size_t guard_violation{0}, pair_violation{0}, infeasible{0};
 };
 
-Result run(unsigned seed, bool avoidance, bool use_guard, double cbf_distance) {
+Result run(unsigned seed, bool avoidance, bool use_guard, double cbf_distance, bool brake_aware) {
   std::mt19937 gen(seed);
   std::uniform_real_distribution<double> jitter(-0.04, 0.04);
   std::array<State, kRobots> state{{
@@ -61,7 +62,9 @@ Result run(unsigned seed, bool avoidance, bool use_guard, double cbf_distance) {
       if (avoidance) {
         for (int j = 0; j < kRobots; ++j) if (i != j) neighbors.push_back(state[j]);
       }
-      const auto out = baekgu_swarm::calculate(state[i], goals[i], neighbors, cbf_distance, kAlpha);
+      const auto out = brake_aware
+          ? baekgu_swarm::calculate_brake_aware(state[i], goals[i], neighbors)
+          : baekgu_swarm::calculate(state[i], goals[i], neighbors, cbf_distance, kAlpha);
       if (out.result != baekgu_swarm::Result::ok) ++result.infeasible;
       has_solution[i] = out.result == baekgu_swarm::Result::ok;
       raw[i] = out.command;  // calculate() already returns zero if infeasible
@@ -147,13 +150,13 @@ int main(int argc, char ** argv) {
                  "min_center_distance_m,raw_constraint_violations,guard_constraint_violations,pair_constraint_violations,"
                  "constraint_samples,infeasible_outputs,max_guard_delta_mps,compute_us_per_tick\n";
     std::cout << std::fixed << std::setprecision(6);
-    for (unsigned long i = 0; i < trials; ++i) for (int mode = 0; mode < 4; ++mode) {
+    for (unsigned long i = 0; i < trials; ++i) for (int mode = 0; mode < 5; ++mode) {
       const bool avoidance = mode != 0;
       const bool use_guard = mode != 2;
       const double cbf_distance = mode == 3 ? kMinimum + 0.05 : kMinimum;
-      const auto x = run(static_cast<unsigned>(seed + i), avoidance, use_guard, cbf_distance);
+      const auto x = run(static_cast<unsigned>(seed + i), avoidance, use_guard, cbf_distance, mode == 4);
       const char * mode_name = mode == 0 ? "no_avoid_guard" : mode == 1 ? "cbf_guard"
-                                          : mode == 2 ? "cbf_no_guard" : "cbf_guard_margin05";
+                                          : mode == 2 ? "cbf_no_guard" : mode == 3 ? "cbf_guard_margin05" : "brake_aware_guard";
       std::cout << seed + i << ',' << mode_name << ',' << x.arrived << ','
                 << x.collided << ',' << (x.arrived && !x.collided) << ',' << x.stationary_deadlock
                 << ',' << x.elapsed << ',' << x.min_distance << ',' << x.raw_violation << ','

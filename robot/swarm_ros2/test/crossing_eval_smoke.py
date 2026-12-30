@@ -15,10 +15,10 @@ def read_run():
 
 
 first, second = read_run(), read_run()
-assert len(first) == 8 and len(second) == 8
-expected = ['no_avoid_guard', 'cbf_guard', 'cbf_no_guard', 'cbf_guard_margin05']
+assert len(first) == 10 and len(second) == 10
+expected = ['no_avoid_guard', 'cbf_guard', 'cbf_no_guard', 'cbf_guard_margin05', 'brake_aware_guard']
 assert [x['mode'] for x in first] == expected * 2
-assert [x['seed'] for x in first] == ['3001'] * 4 + ['3002'] * 4
+assert [x['seed'] for x in first] == ['3001'] * 5 + ['3002'] * 5
 for a, b in zip(first, second):
     assert a.keys() == b.keys()
     # Runtime is intentionally measured, not deterministic.
@@ -31,6 +31,8 @@ for a, b in zip(first, second):
         assert int(a['constraint_samples']) == 0
     else:
         assert int(a['constraint_samples']) > 0
+    if a['mode'] == 'brake_aware_guard':
+        assert a['success'] == '1' and float(a['max_guard_delta_mps']) < 1e-9
     if a['mode'] == 'cbf_no_guard':
         assert float(a['max_guard_delta_mps']) == 0.0
 assert subprocess.run([binary, '3001x', '1'], capture_output=True).returncode != 0
