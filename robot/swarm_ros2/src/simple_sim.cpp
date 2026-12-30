@@ -10,6 +10,7 @@
 
 #include <geometry_msgs/msg/twist.hpp>
 #include <nav_msgs/msg/odometry.hpp>
+#include <sensor_msgs/msg/imu.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include "baekgu_swarm_ros2/controller.hpp"
 
@@ -31,6 +32,7 @@ struct Robot {
   std::chrono::steady_clock::time_point command_at{};
   bool valid_command{false};
   rclcpp::Publisher<nav_msgs::msg::Odometry>::SharedPtr publisher;
+  rclcpp::Publisher<sensor_msgs::msg::Imu>::SharedPtr imu_publisher;
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr subscriber;
 };
 class SimpleSim : public rclcpp::Node {
@@ -50,6 +52,9 @@ class SimpleSim : public rclcpp::Node {
       auto & robot = robots_[i];
       robot.name = names[i]; robot.x = xs[i]; robot.y = ys[i];
       robot.publisher = create_publisher<nav_msgs::msg::Odometry>(kTopicPrefix + robot.name + "/odom", 10);
+      // Synthetic, planar orientation for integration testing only.
+      robot.imu_publisher = create_publisher<sensor_msgs::msg::Imu>(
+          kTopicPrefix + robot.name + "/imu/data", rclcpp::SensorDataQoS());
       robot.subscriber = create_subscription<geometry_msgs::msg::Twist>(
           kTopicPrefix + robot.name + "/cmd_vel", rclcpp::QoS(10),
           [this, i](const geometry_msgs::msg::Twist::SharedPtr msg) {
@@ -67,7 +72,7 @@ class SimpleSim : public rclcpp::Node {
           });
     }
     last_ = std::chrono::steady_clock::now();
-    timer_ = create_wall_timer(50ms, [this] { tick(); });
+    timer_ = create_wall_timer(20ms, [this] { tick(); });
   }
  private:
   void tick() {
@@ -97,6 +102,12 @@ class SimpleSim : public rclcpp::Node {
       odom.twist.twist.linear.y = vy;
       odom.twist.twist.angular.z = wz;
       r.publisher->publish(odom);
+      sensor_msgs::msg::Imu imu;
+      imu.header.stamp = stamp;
+      imu.header.frame_id = r.name + "/base_link";
+      imu.orientation.z = odom.pose.pose.orientation.z;
+      imu.orientation.w = odom.pose.pose.orientation.w;
+      r.imu_publisher->publish(imu);
     }
   }
   std::vector<Robot> robots_;

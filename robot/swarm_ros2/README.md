@@ -7,12 +7,16 @@
 - `controller.cpp`: ROS에 의존하지 않는 2차원 제어 라이브러리. 목표 방향 속도를 기준으로 이웃별 거리 제약과 속도 제한을 동시에 만족하는 속도를 계산한다.
 - `swarm_node.cpp`: 로봇당 하나의 `rclcpp` 노드. 자신의 오도메트리와 모든 지정 이웃의 오도메트리를 구독하고 자신의 속도만 발행한다. 목표 좌표는 각 노드의 파라미터로 지정한다.
 - `simple_sim.cpp`: 물리·발 접촉·장애물을 구현하지 않은 평면 단순 모델. 백구·황구·흑구를 나란히 이동시킨다.
+- 각 로봇의 경로는 `swarm_controller → cmd_vel_in (TwistStamped) → command_guard_node → cmd_vel (Twist) → simple_sim`이다. 명령 시각은 군집 제어기에서 붙이며, 재발행해 오래된 명령을 새 명령으로 바꾸는 브리지는 없다. 안전 노드는 [기존 C++ 패키지](../ros2/README.md)를 재사용한다.
+- 단순 모델은 안전 노드를 시험할 수 있도록 가상 yaw에서 만든 평면 자세를 50 Hz로 발행한다. 이것은 **가짜 IMU**이며 노이즈·기울어짐·실제 센서 상태를 재현하지 않는다.
 - CBF(제어 장벽 함수)를 선택했다. 이웃과의 최소 거리 제약을 속도 계산에 직접 표현할 수 있고 ROS와 무관하게 단위 시험할 수 있기 때문이다. 이웃의 위치 차이 `p`, 이웃 속도 `v_j`, 최소 거리 `d`에 대해 `2p·(v_i-v_j) + α(|p|²-d²) ≥ 0`인 속도를 찾는다. 작은 2차원 문제이므로 외부 최적화 라이브러리 없이 후보를 검사한다.
 - 속도 제한은 기존 `isaac_lab/swarm/swarm_core.py`의 LOW/HIGH와 동일하다: 몸체 좌표계에서 전후 `[-0.2, 0.3] m/s`, 좌우 `[-0.15, 0.15] m/s`, 회전 `[-0.8, 0.8] rad/s`.
 - 자신의 정보 또는 지정 이웃 중 하나라도 없거나, 출처 시각 또는 수신 경과 시간이 0.3초 이상이거나, 미래 시각·중복/역순·비유한 수치이면 0 속도를 발행한다. ROS 시간이 역행하면 노드를 재시작할 때까지 정지 상태를 유지한다. 제약을 동시에 만족할 수 없을 때도 0 속도를 낸다.
 - 위치는 공통 `map` 좌표계, 오도메트리 속도는 각 `<이름>/base_link` 좌표계로 받고 내부에서 변환한다. 이웃 목록은 정적으로 설정된다. 이웃이 사라지면 자동으로 목록에서 제외하지 않는다.
 
-CBF는 이 단순 모델의 순간적인 속도 명령을 기준으로 한다. 통신 지연, 주기와 계산 오차, 가속도·제동 거리, 실제 보행과 센서 오차는 안전 보장에 반영되지 않았다. 정지 명령만으로 접근하는 다른 로봇과 충돌을 막을 수 있다는 뜻도 아니다. 실물에 적용하거나 안전 검증으로 해석해서는 안 된다.
+CBF는 이 단순 모델의 순간적인 속도 명령을 기준으로 한다. 뒤에 있는 안전 노드의 가속도 제한이 CBF가 구한 속도를 바꾸므로 **최종 속도가 CBF 제약을 만족한다고 보장되지 않는다.** 통신 지연, 주기와 계산 오차, 제동 거리, 실제 보행과 센서 오차도 안전 보장에 반영되지 않았다. 정지 명령만으로 접근하는 다른 로봇과 충돌을 막을 수 있다는 뜻도 아니다. 실물에 적용하거나 안전 검증으로 해석해서는 안 된다.
+
+이웃 정보가 0.3초 이상 오래되면 군집 제어기가 0을 **요청**한다. 안전 노드는 가속도 제한에 따라 최종 속도를 점진적으로 줄이므로 물리적 속도가 0.3초 안에 0이 된다는 뜻은 아니다. 정상적으로 전달된 0 명령에 대해서는 안전 노드가 `RUN none`을 표시할 수 있으므로 이웃 상태는 별도로 `swarm_status`에서 확인한다. 군집 노드의 명령이 끊긴 경우에는 안전 노드가 명령 노후화를 감지해 `STAND link_lost`로 전환한다.
 
 ## 단순 모델 실행과 시험
 
@@ -22,23 +26,24 @@ Ubuntu 24.04와 ROS 2 Jazzy가 설치된 **별도 작업 트리**에서 실행�
 source /opt/ros/jazzy/setup.bash
 export ROS_DOMAIN_ID=230
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-colcon build --base-paths robot/swarm_ros2 --packages-select baekgu_swarm_ros2
+colcon build --base-paths robot/swarm_ros2 robot/ros2/baekgu_safety --packages-up-to baekgu_swarm_ros2
 source install/setup.bash
 ros2 launch baekgu_swarm_ros2 three_robots.launch.py
 ```
 
-다른 터미널에서 같은 ROS 환경과 도메인을 설정한 다음 `ros2 topic echo /baekgu_swarm_sim/baekgu/odom` 또는 `ros2 topic echo /baekgu_swarm_sim/baekgu/swarm_status`로 상태를 볼 수 있다. 속도 토픽은 `/baekgu_swarm_sim/<이름>/cmd_vel`이다. 시뮬레이션 전용 이름공간이지만 ROS 도메인을 공유한다면 다른 노드도 해당 토픽을 볼 수 있으므로 실행 전 환경을 확인한다.
+다른 터미널에서 같은 ROS 환경과 도메인을 설정한 다음 `ros2 topic echo /baekgu_swarm_sim/baekgu/odom`, `/baekgu_swarm_sim/baekgu/swarm_status`, `/baekgu_swarm_sim/baekgu/guard/state --qos-durability transient_local`로 상태를 볼 수 있다. 군집 속도 요청은 `/baekgu_swarm_sim/<이름>/cmd_vel_in`, 필터를 통과한 최종 속도는 `/baekgu_swarm_sim/<이름>/cmd_vel`이다. 시뮬레이션 전용 이름공간이지만 ROS 도메인을 공유한다면 다른 노드도 해당 토픽을 볼 수 있으므로 실행 전 환경을 확인한다.
 
 ```bash
-colcon test --base-paths robot/swarm_ros2 --packages-select baekgu_swarm_ros2
+colcon test --base-paths robot/swarm_ros2 robot/ros2/baekgu_safety --packages-select baekgu_swarm_ros2
 colcon test-result --verbose
 ```
 
-단위 시험은 속도 한계, CBF 제약 및 계산 불가능한 경우, 잘못된 값과 시각 및 0.3초 타임아웃을 검사한다. launch 통합 시험은 3대의 이동, 이웃 메시지 중단과 NaN에 따른 정지를 확인한다. GitHub Actions에서 Jazzy 빌드와 시험을 실행하도록 구성했다. 시험 통과 여부는 PR의 실행 결과를 확인한다.
+단위 시험은 속도 한계, CBF 제약 및 계산 불가능한 경우, 잘못된 값과 시각 및 0.3초 타임아웃을 검사한다. launch 통합 시험은 안전 노드를 통과한 3대 이동, 이웃 정보 중단·NaN, 명령 중단·오래된 명령·NaN 및 가짜 IMU 오류를 확인한다. 마지막 속도 토픽의 발행자가 안전 노드 하나인지도 검사한다. GitHub Actions의 Jazzy 시험 결과는 PR에서 확인한다.
 
 ## 검증 상태
 
-- 단순 모델 3대 launch 및 ROS 2 통합: GitHub Actions의 Ubuntu 24.04 / ROS 2 Jazzy 환경에서 빌드, gtest 8개와 launch 통합 시험 1개 통과 ([실행 기록](https://github.com/acestarkzip/baekgu/actions/runs/52621715405), 커밋 `88e6747`). 사용자의 우분투 장비에서는 **NOT_RUN**.
+- 안전 노드 연결 전 단순 모델 3대: GitHub Actions에서 gtest 8개와 launch 통합 시험 1개 통과 ([이전 실행](https://github.com/acestarkzip/baekgu/actions/runs/52621715405), 커밋 `88e6747`).
+- 안전 노드 연결 후 단순 모델 3대: **NOT_RUN**. PR의 새 CI 결과를 확인한다. 사용자의 우분투 장비에서도 NOT_RUN.
 - 교차로·좁은 길, 10대, 지연·유실 성능 비교: **NOT_RUN**.
 - Isaac Sim 물리 시뮬레이션에서 걷는 로봇 연결: **NOT_RUN**.
 - 실물 로봇 및 안전성: **NOT_RUN**. 실물 서보 시험은 사용자 승인 후에만 진행한다.

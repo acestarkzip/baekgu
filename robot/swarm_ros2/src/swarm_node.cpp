@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include <geometry_msgs/msg/twist.hpp>
+#include <geometry_msgs/msg/twist_stamped.hpp>
 #include <nav_msgs/msg/odometry.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/string.hpp>
@@ -72,7 +72,10 @@ class SwarmNode : public rclcpp::Node {
     names_.push_back(robot_);
     names_.insert(names_.end(), neighbors_.begin(), neighbors_.end());
     buffers_.resize(names_.size());
-    command_pub_ = create_publisher<geometry_msgs::msg::Twist>(kTopicPrefix + robot_ + "/cmd_vel", 10);
+    // The guard is the sole writer of cmd_vel. Stamp the command at its
+    // source; a forwarding bridge must never make an old command look new.
+    command_pub_ = create_publisher<geometry_msgs::msg::TwistStamped>(
+        kTopicPrefix + robot_ + "/cmd_vel_in", rclcpp::QoS(1).best_effort());
     status_pub_ = create_publisher<std_msgs::msg::String>(kTopicPrefix + robot_ + "/swarm_status", 10);
     for (std::size_t i = 0; i < names_.size(); ++i) {
       subscribers_.push_back(create_subscription<nav_msgs::msg::Odometry>(
@@ -90,10 +93,12 @@ class SwarmNode : public rclcpp::Node {
     buffers_[i].ingest(state, stamp, get_clock()->now().nanoseconds(), steady_ns());
   }
   void tick() {
-    geometry_msgs::msg::Twist cmd;
+    geometry_msgs::msg::TwistStamped cmd;
     std_msgs::msg::String status;
     const auto now = get_clock()->now().nanoseconds();
     const auto wall = steady_ns();
+    cmd.header.stamp = rclcpp::Time(now, get_clock()->get_clock_type());
+    cmd.header.frame_id = robot_ + "/base_link";
     if (last_ros_ns_ >= 0 && now < last_ros_ns_) clock_fault_ = true;
     last_ros_ns_ = now;
     if (clock_fault_) {
@@ -108,9 +113,9 @@ class SwarmNode : public rclcpp::Node {
         for (std::size_t i = 1; i < buffers_.size(); ++i) states.push_back(buffers_[i].state());
         const auto output = baekgu_swarm::calculate(buffers_[0].state(), goal_, states, distance_, alpha_);
         if (output.result == baekgu_swarm::Result::ok) {
-          cmd.linear.x = output.command.vx;
-          cmd.linear.y = output.command.vy;
-          cmd.angular.z = output.command.wz;
+          cmd.twist.linear.x = output.command.vx;
+          cmd.twist.linear.y = output.command.vy;
+          cmd.twist.angular.z = output.command.wz;
           status.data = "running";
         } else {
           status.data = output.result == baekgu_swarm::Result::infeasible ? "stop_infeasible" : "stop_invalid";
@@ -127,7 +132,7 @@ class SwarmNode : public rclcpp::Node {
   double distance_{0.6}, alpha_{1.0};
   std::int64_t last_ros_ns_{-1};
   bool clock_fault_{false};
-  rclcpp::Publisher<geometry_msgs::msg::Twist>::SharedPtr command_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::TwistStamped>::SharedPtr command_pub_;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr status_pub_;
   std::vector<rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr> subscribers_;
   rclcpp::TimerBase::SharedPtr timer_;
