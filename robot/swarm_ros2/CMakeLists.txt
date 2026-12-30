@@ -13,7 +13,9 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(std_srvs REQUIRED)
 
 add_library(swarm_control_core src/controller.cpp)
 target_include_directories(swarm_control_core PUBLIC
@@ -21,10 +23,10 @@ target_include_directories(swarm_control_core PUBLIC
   $<INSTALL_INTERFACE:include>)
 add_executable(swarm_controller src/swarm_node.cpp)
 target_link_libraries(swarm_controller swarm_control_core)
-ament_target_dependencies(swarm_controller rclcpp geometry_msgs nav_msgs std_msgs)
+ament_target_dependencies(swarm_controller rclcpp geometry_msgs nav_msgs std_msgs std_srvs)
 add_executable(simple_swarm_sim src/simple_sim.cpp)
 target_link_libraries(simple_swarm_sim swarm_control_core)
-ament_target_dependencies(simple_swarm_sim rclcpp geometry_msgs nav_msgs)
+ament_target_dependencies(simple_swarm_sim rclcpp geometry_msgs nav_msgs sensor_msgs std_srvs)
 
 install(TARGETS swarm_control_core EXPORT export_swarm_control_core
   ARCHIVE DESTINATION lib LIBRARY DESTINATION lib RUNTIME DESTINATION bin)

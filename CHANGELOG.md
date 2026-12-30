@@ -6,6 +6,8 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2026-12-30 daily summary
 
+- **Swarm controller and C++ command guard integration (kinematic simulation)**: route each robot's timestamped request through its guard; add synthetic IMU and three-robot / communication-loss integration tests. One CI run reached zero output in 0.319 s after the odometry-loss acknowledgment. Isaac Sim and hardware are NOT_RUN. [Details (Korean)](robot/swarm_ros2/README.md).
+
 - **C++ ROS 2 distributed swarm prototype (simple simulation)**: per-robot nodes use a CBF distance constraint and stop on missing or stale neighbor state. A three-robot kinematic launch and Jazzy tests are included. Isaac Sim walking and hardware are NOT_RUN. [Details](robot/swarm_ros2/README.md).
 
 ## 2026-12-29 daily summary

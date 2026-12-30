@@ -3,11 +3,13 @@ on:
   pull_request:
     paths:
       - 'robot/swarm_ros2/**'
+      - 'robot/ros2/baekgu_safety/**'
       - '.github/workflows/swarm-ros2-jazzy.yml'
   push:
     branches: [main]
     paths:
       - 'robot/swarm_ros2/**'
+      - 'robot/ros2/baekgu_safety/**'
       - '.github/workflows/swarm-ros2-jazzy.yml'
 permissions:
   contents: read
@@ -28,16 +30,17 @@ jobs:
           apt-get install -y --no-install-recommends \
             python3-colcon-common-extensions ros-jazzy-ament-cmake-gtest \
             ros-jazzy-launch-testing-ament-cmake ros-jazzy-rclpy \
-            ros-jazzy-nav-msgs ros-jazzy-geometry-msgs ros-jazzy-std-msgs
+            ros-jazzy-nav-msgs ros-jazzy-geometry-msgs ros-jazzy-std-msgs \
+            ros-jazzy-sensor-msgs ros-jazzy-std-srvs
       - name: Build package
         shell: bash
         run: |
           source /opt/ros/jazzy/setup.bash
-          colcon build --base-paths robot/swarm_ros2 --packages-select baekgu_swarm_ros2 --event-handlers console_direct+
+          colcon build --base-paths robot/swarm_ros2 robot/ros2/baekgu_safety --packages-up-to baekgu_swarm_ros2 --event-handlers console_direct+
       - name: Run unit and launch tests
         shell: bash
         run: |
           source /opt/ros/jazzy/setup.bash
           source install/setup.bash
-          colcon test --base-paths robot/swarm_ros2 --packages-select baekgu_swarm_ros2 --event-handlers console_direct+
+          colcon test --base-paths robot/swarm_ros2 robot/ros2/baekgu_safety --packages-select baekgu_swarm_ros2 --event-handlers console_direct+
           colcon test-result --verbose

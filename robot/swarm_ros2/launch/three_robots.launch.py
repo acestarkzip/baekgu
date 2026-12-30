@@ -16,4 +16,12 @@ def generate_launch_description():
                           'goal_x': 1.0, 'goal_y': y_goals[i]}])
         for i, name in enumerate(names)
     ]
-    return LaunchDescription([simulator, *controllers])
+    # Namespace isolates the mock simulator from real robot topics. The guard
+    # reads cmd_vel_in and is the sole publisher of final cmd_vel.
+    guards = [
+        Node(package='baekgu_safety', executable='command_guard_node',
+             namespace=f'/baekgu_swarm_sim/{name}', name='command_guard',
+             output='screen')
+        for name in names
+    ]
+    return LaunchDescription([simulator, *controllers, *guards])
