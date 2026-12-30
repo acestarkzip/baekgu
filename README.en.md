@@ -51,7 +51,7 @@ BAEKGU is a quadruped robotics research project by SSS Robotics based on Yertle.
 
 ## First milestone
 
-Build one physical BAEKGU robot and verify safe phone-based teleoperation, standing, walking, turning and stopping. The white shell is the reference appearance; yellow HWANGGU and black HEUKGU are planned extensions.
+Through January 25, 2027, prioritize distributed swarm control in C++ and ROS 2: test simple models, intersections and communication faults, then connect three walking robots in Isaac Sim. Physical walking is paused; servo load, heat and communication-loss stopping tests require user approval.
 
 ## What is different from Yertle
 
@@ -70,7 +70,7 @@ Checked items were carried out within the scope in parentheses. Pass/fail is tra
 - [ ] Assemble one leg, then the full robot (physical)
 - [ ] Supported standing, then low-speed walking, turning and stopping (physical)
 
-**Current bottleneck:** hardware. IMU, control computer, battery, fuses and emergency stop are not chosen yet, the load-bearing leg parts are still a draft that must not be printed, and servo load and thermal tests are NOT_RUN. There are two gait candidates: a policy-free [0.1 m/s crawl](experiments/low-speed-gait/README.md) that stays upright in a simplified simulation with the measured servo response, and [policy #6](experiments/gait-c018/README.md), which walks in Isaac Lab but still has open differences to the robot. Neither has walked on hardware.
+**Current bottleneck:** validating swarm intersections, communication faults and the walking-robot integration. On the hardware side, IMU, control computer, battery, fuses and emergency stop are not chosen yet, the load-bearing leg parts are still a draft that must not be printed, and servo load and thermal tests are NOT_RUN. There are two gait candidates: a policy-free [0.1 m/s crawl](experiments/low-speed-gait/README.md) that stays upright in a simplified simulation with the measured servo response, and [policy #6](experiments/gait-c018/README.md), which walks in Isaac Lab but still has open differences to the robot. Neither has walked on hardware.
 
 **Out of scope for the first milestone:** high-speed running, jumping, voice/VLA and physical swarm operation. Later plans are in the [long-term roadmap](docs/QUAD-SWARM.md).
 
@@ -105,7 +105,7 @@ Checked items were carried out within the scope in parentheses. Pass/fail is tra
 | Status and evidence | [Experiment index](docs/EXPERIMENTS.en.md) · [Test list (Korean)](experiments/README.md) · [Verification ledger (Korean)](docs/VERIFICATION.md) · [Requirements (Korean)](docs/REQUIREMENTS.md) · [Changelog](CHANGELOG.md) |
 | Physical BAEKGU | [Hardware](hardware/README.en.md) · [D2 leg design (Korean)](hardware/d2/README.md) · [Deploy and phone control (Korean)](robot/deploy/README.md) · [C++ ROS 2 command guard (Korean)](robot/ros2/README.md) · [STS bus tools (Korean)](robot/sts_bus/README.md) |
 | Quadruped locomotion | [Gait training and evaluation (Korean)](experiments/gait-c018/README.md) · [Isaac Lab](isaac_lab/README.en.md) · [MuJoCo cross-check (Korean)](mujoco_sim/README.md) |
-| Multi-robot coordination | [Three robots with MAPPO in Isaac Lab (Korean)](isaac_lab/swarm/README.md) · [Two-robot following](experiments/swarm-control/README.en.md) · [Research plan (Korean)](docs/QUAD-SWARM.md) · [Code in progress, PR #157](https://github.com/acestarkzip/baekgu/pull/157) |
+| Multi-robot coordination | [C++ ROS 2 distributed control (Korean)](robot/swarm_ros2/README.md) · [Three robots with MAPPO in Isaac Lab (Korean)](isaac_lab/swarm/README.md) · [Two-robot following](experiments/swarm-control/README.en.md) · [Research plan (Korean)](docs/QUAD-SWARM.md) · [Code in progress, PR #157](https://github.com/acestarkzip/baekgu/pull/157) |
 | ROS 2, SLAM, Nav2 | [Simulated navigation trial](experiments/ros2-nav/README.en.md) · [MuJoCo ROS 2 guide (Korean)](mujoco_sim/README.md) |
 | MuJoCo simulation | [Model and how to run (Korean)](mujoco_sim/README.md) · [Low-speed gait (Korean)](experiments/low-speed-gait/README.md) |
 | Isaac Lab simulation and training | [Isaac Lab guide](isaac_lab/README.en.md) · [C018 gait record (Korean)](experiments/gait-c018/README.md) |

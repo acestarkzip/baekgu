@@ -54,7 +54,7 @@
 | 현재 진행과 검증 | [실험 기록](docs/EXPERIMENTS.md) · [테스트 목록](experiments/README.md) · [검증대장](docs/VERIFICATION.md) · [요구사항](docs/REQUIREMENTS.md) · [변경 기록](CHANGELOG.ko.md) |
 | 실물 백구와 하드웨어 | [하드웨어 안내](hardware/README.md) · [D2 다리 설계](hardware/d2/README.md) · [배포·휴대폰 조종](robot/deploy/README.md) · [C++ ROS 2 안전 노드](robot/ros2/README.md) · [STS 버스](robot/sts_bus/README.md) |
 | 사족보행·보행 학습 | [보행 학습·평가](experiments/gait-c018/README.md) · [Isaac Lab](isaac_lab/README.md) · [MuJoCo 교차 검증](mujoco_sim/README.md) |
-| 가상 군집제어 | [Isaac Lab 3대 MAPPO](isaac_lab/swarm/README.md) · [2대 추종·통신 실험](experiments/swarm-control/README.md) · [연구 계획](docs/QUAD-SWARM.md) · [진행 중 코드 PR #157](https://github.com/acestarkzip/baekgu/pull/157) |
+| 가상 군집제어 | [C++ ROS 2 분산 제어](robot/swarm_ros2/README.md) · [Isaac Lab 3대 MAPPO](isaac_lab/swarm/README.md) · [2대 추종·통신 실험](experiments/swarm-control/README.md) · [연구 계획](docs/QUAD-SWARM.md) · [진행 중 코드 PR #157](https://github.com/acestarkzip/baekgu/pull/157) |
 | ROS 2·SLAM·Nav2 | [가상 자율주행 시험](experiments/ros2-nav/README.md) · [MuJoCo ROS 2 안내](mujoco_sim/README.md) |
 | MuJoCo 시뮬레이션 | [모델과 실행 안내](mujoco_sim/README.md) · [저속 걸음 실험](experiments/low-speed-gait/README.md) |
 | Isaac Lab 시뮬레이션·학습 | [Isaac Lab 안내](isaac_lab/README.md) · [C018 보행 기록](experiments/gait-c018/README.md) |
@@ -65,7 +65,7 @@
 
 ## 1차 개발 목표
 
-백구 1호기를 실물로 제작하여 휴대폰 앱으로 안전하게 조작하고, 기립·전진·후진·좌우 회전·정지를 검증하는 것이 현재 최우선 목표입니다.
+2027년 1월 25일까지 C++ ROS 2 분산 군집제어를 최우선으로 개발합니다. 단순 모델에서 시작해 교차로·통신 장애를 평가하고, 이후 Isaac Sim의 사족보행 3대에 연결합니다. 실물 보행은 보류하며, 서보 부하·발열·통신 끊김 정지 시험은 승인 후 진행합니다.
 
 ## 원본 Yertle과 무엇이 다른가
 
@@ -84,7 +84,7 @@
 - [ ] 다리 1개 조립 후 전체 조립 (실물)
 - [ ] 지지대 기립 후 저속 보행·회전·정지 (실물)
 
-**현재 병목:** 실물 쪽입니다. IMU, 제어 컴퓨터, 배터리·퓨즈·비상 정지를 아직 고르지 않았고, 다리 하중 부품은 출력할 수 없는 초안이며, 서보 부하·발열 시험을 하지 않았습니다. 걸음 후보는 둘입니다. 정책 없이 걷는 [0.1 m/s 네박자 걸음](experiments/low-speed-gait/README.md)은 실측 서보 응답을 넣은 단순 시뮬레이션에서 넘어지지 않고, [정책 #6](experiments/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)은 Isaac Lab에서 걷지만 실물과 다른 조건이 남아 있습니다. 둘 다 실물 보행은 NOT_RUN입니다.
+**현재 병목:** 군집제어의 교차로·통신 장애 및 걷는 로봇 연결 검증이 남아 있습니다. 실물 쪽에서는 IMU, 제어 컴퓨터, 배터리·퓨즈·비상 정지를 아직 고르지 않았고, 다리 하중 부품은 출력할 수 없는 초안이며, 서보 부하·발열 시험을 하지 않았습니다. 걸음 후보는 둘입니다. 정책 없이 걷는 [0.1 m/s 네박자 걸음](experiments/low-speed-gait/README.md)은 실측 서보 응답을 넣은 단순 시뮬레이션에서 넘어지지 않고, [정책 #6](experiments/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)은 Isaac Lab에서 걷지만 실물과 다른 조건이 남아 있습니다. 둘 다 실물 보행은 NOT_RUN입니다.
 
 **1차 목표의 범위 밖:** 고속 달리기, 점프, 음성/VLA, 실물 군집 운용. 이후 계획은 [장기 로드맵](docs/QUAD-SWARM.md)에 있습니다.
 

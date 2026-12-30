@@ -4,6 +4,10 @@
 
 Changes merged into main; the Korean page is the main one. Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
 
+## 2026-12-30 daily summary
+
+- **C++ ROS 2 distributed swarm prototype (simple simulation)**: per-robot nodes use a CBF distance constraint and stop on missing or stale neighbor state. A three-robot kinematic launch and Jazzy tests are included. Isaac Sim walking and hardware are NOT_RUN. [Details](robot/swarm_ros2/README.md).
+
 ## 2026-12-29 daily summary
 
 - **C++ ROS 2 command guard and a bad-link test with two robots (simulation, hardware NOT_RUN)**: the command and stop rules of the Python safety code, now in C++, give equal results over 252,500 steps. Two simulated robots with separate namespaces and TF frames pass 20/20 up to 200 ms delay or 50 % loss, 4/20 at 80 % loss, and sit down instead of walking at 400 ms delay. Judged from rosbag recordings. The servo rules stay in Python. Evidence: [robot/ros2 (Korean)](robot/ros2/README.md).
