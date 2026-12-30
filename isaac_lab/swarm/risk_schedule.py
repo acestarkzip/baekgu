@@ -85,7 +85,7 @@ def choose(history):
     """Compare end-to-end throughput on identical pilot conditions, outside research runs."""
     pilots = {r["worlds"]: r for r in history if r.get("pilot") and r["status"] != "cutoff"}
     best = None
-    for n in (128, 256, 512):
+    for n in (128, 256, 512, 1024, 2048, 4096):
         if n not in pilots:
             return n, True
         row = pilots[n]
@@ -98,6 +98,18 @@ def choose(history):
     if not best:
         raise RuntimeError("128-world pilot failed or insufficient VRAM margin. Inspect worker.log and gpu.csv")
     return best["worlds"], False
+
+
+def physics_warning(log):
+    # PhysX can drop contacts or pairs without terminating the process.
+    with log.open(errors="replace") as lines:
+        for line in lines:
+            msg = line.lower()
+            if ("physx" in msg or "pxg" in msg) and any(
+                    key in msg for key in ("overflow", "buffer full", "please increase",
+                                           "out of memory", "dropped contacts", "missed interactions")):
+                return True
+    return False
 
 
 def run(cmd, folder, deadline, stats=None):
@@ -148,6 +160,8 @@ def review():
             m, test = r["model"], r["test"]
             print(f'+{r["extra_kg"]}kg drop={test["drop"]} falls={test["falls"]}/{test["worlds"]}',
                   f'trained={m["trained"]} recall={m.get("recall")} FPR={m.get("false_alarm")}')
+            if "timing" in s:
+                print("  ", s["timing"])
         else:
             print(file.parent / "worker.log")
 
@@ -196,9 +210,12 @@ def schedule(finish):
             stats["elapsed_s"] = round(duration, 3)
             if status == "cutoff" and limit < end:
                 status = "timeout"
+            if status == "done" and physics_warning(folder / "worker.log"):
+                status = "physics_capacity"
             if status == "done":
                 try:
                     result = json.loads((folder / "result.json").read_text())
+                    stats["timing"] = result["timing"]
                     if (result["trial"] != job or result["worlds"] != worlds
                             or result["train"]["worlds"] != worlds * 3 // 4
                             or result["test"]["worlds"] != worlds // 4
