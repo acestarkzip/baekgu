@@ -199,6 +199,11 @@ def main():
     from isaac_lab.swarm.swarm_env import SwarmEnv, make_cfg
     with tempfile.TemporaryDirectory() as tmp:
         want = policy(Path(tmp))
+        for kw, top in ((dict(), 0.03), (dict(zero_range=0.01), 0.01), (dict(zero_range=0.0), 0.0), (dict(off=("zero",)), 0.0)):
+            env = SwarmEnv(make_cfg(3, Articulation.N, 0, 2.0), TaskCfg(robots=3, seconds=2.0), "x.usd", tmp, **kw)
+            env.reset()
+            worst = max(float(w.draws()["zero_error"].max()) for w in env.walkers)
+            assert worst <= top and (top == 0 or worst > 0.7 * top), (kw, worst)
         for robots in (2, 3):
             env = SwarmEnv(make_cfg(robots, Articulation.N, 0, 2.0), TaskCfg(robots=robots, seconds=2.0, drop=0.0, outage=0.0), "x.usd", tmp,
                            off=("sensor", "strength", "zero"))

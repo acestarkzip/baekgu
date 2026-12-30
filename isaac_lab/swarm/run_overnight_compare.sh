@@ -222,11 +222,15 @@ evaluate_single_walk() {
     if (cd "$WALK_REPO" && timeout --signal=INT --kill-after=30s "${STAGE_SECONDS}s" \
         "$LAB/isaaclab.sh" -p "$WALK_EVAL" --headless --policy "$POLICY" \
         --num_envs 64 --seconds 10 --seed "$seed" --servo_pairs --linkage "$WALK_LINK" \
-        --extra_mass 0.15 --accel 0 --delay_min 1 --delay_max 2 --label "$stage" --csv "$csv") > "$log" 2>&1; then
+        --extra_mass 0.15 --accel 40 --link_profile --delay_min 2 --delay_max 3 --label "$stage" --csv "$csv") > "$log" 2>&1; then
       :
     else
       code=$?
       fail_stage "$stage" "$log" "$code"
+    fi
+    # 2026-12-30: this ran with the acceleration limit off (--accel 0) and gave 293 falls instead of 16.
+    if ! grep -q '^servo profile: accel 40.0 rad/s^2, knee limits on the servo side, delay 2-3 steps' "$log"; then
+      fail_stage "$stage" "$log" 'wrong-servo-profile'
     fi
     if ! python3 - "$csv" <<'PY'
 import csv

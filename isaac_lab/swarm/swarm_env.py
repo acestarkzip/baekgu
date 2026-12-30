@@ -100,7 +100,7 @@ class _WalkView:
 class Walker:
     """The frozen walking policy and the servos of one robot in every world."""
 
-    def __init__(self, env, name, folder, leg, off, hold):
+    def __init__(self, env, name, folder, leg, off, hold, zero_range=0.03):
         noise = "sensor" not in off
         from policy_walk import JOINTS, leg_limits
         self.robot, self.view, self.noise = env.scene.articulations[name], _WalkView(env), noise
@@ -121,7 +121,7 @@ class Walker:
             asset_name=name, joint_names=[".*_shoulder", ".*_thigh", ".*_shin"], linkage_csv=LINKAGE,
             delay_min_steps=2, delay_steps=2 if "delay" in off else 3,
             accel_limit=0.0 if "accel" in off else 40.0, profile_linkage=True,
-            strength_range=0.0 if "strength" in off else 0.2, offset_range=0.0 if "zero" in off else 0.03)
+            strength_range=0.0 if "strength" in off else 0.2, offset_range=0.0 if "zero" in off else zero_range)
         trot = meta["trot"]
         amplitudes = (trot["thigh_swing"], trot["shin_lift"])
         if getattr(gait_prior, "_swarm_amplitudes", amplitudes) != amplitudes:
@@ -188,14 +188,14 @@ class Walker:
 class SwarmEnv(DirectMARLEnv):
     cfg: SwarmEnvCfg
 
-    def __init__(self, cfg, task_cfg: TaskCfg, usd, policy, leg="v03", off=(), hold=True, render_mode=None):
+    def __init__(self, cfg, task_cfg: TaskCfg, usd, policy, leg="v03", off=(), hold=True, render_mode=None, zero_range=0.03):
         import json
         self._usd = usd
         meta = json.loads((Path(policy) / "policy.json").read_text())
         self._stand = dict(zip(meta["obs_joint_names"], meta["obs_default_joint_pos"]))
         super().__init__(cfg, render_mode)
         self.task = SwarmTask(task_cfg, self.num_envs, self.device)
-        self.walkers = [Walker(self, a, policy, leg, off, hold) for a in cfg.possible_agents]
+        self.walkers = [Walker(self, a, policy, leg, off, hold, zero_range) for a in cfg.possible_agents]
         self.mass = [w.set_mass(TOTAL_KG) for w in self.walkers]
         if "pairs" not in off:
             for i, w in enumerate(self.walkers):
