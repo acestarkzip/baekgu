@@ -35,6 +35,8 @@ p.add_argument("--stand", choices=("hold", "policy"), default="hold",
                help="with a zero command: fixed standing pose, or whatever the walking policy does")
 p.add_argument("--nominal", action="store_true", help="identical servos and no sensor noise in the walking policy")
 p.add_argument("--off", nargs="*", default=[], help="switch off: sensor delay accel strength zero pairs")
+p.add_argument("--zero_range", type=float, default=0.03, metavar="RAD",
+               help="zero error of every joint is drawn from -RAD..+RAD; 0.03 is what training used")
 p.add_argument("--algorithm", choices=("MAPPO", "IPPO"), default="MAPPO")
 p.add_argument("--steps", type=int, default=3200)
 p.add_argument("--seed", type=int, default=0)
@@ -50,6 +52,10 @@ if a.mode != "eval" and (a.eval_rule_gains is not None or a.episode_details):
     p.error("--eval_rule_gains and --episode_details are only supported in eval mode")
 if a.episode_details and not a.out:
     p.error("--episode_details requires --out")
+if not 0 <= a.zero_range <= 0.1:
+    p.error("--zero_range must be between 0 and 0.1 rad")
+if a.zero_range != 0.03 and ("zero" in a.off or a.nominal):
+    p.error("--zero_range does nothing together with --off zero or --nominal")
 for f in (Path(a.policy) / "policy.json", Path(a.policy) / "policy.npz", Path(a.usd)):
     if not f.expanduser().exists():
         sys.exit(f"not found: {f}")
@@ -110,7 +116,7 @@ def causes(env, seeds):
         rows = learn.play(env, rule_tuned, seed, lambda: got.update({x: w.draws() for x, w in zip(env.possible_agents, env.walkers)}))
         down = {(r["world"], x) for r in rows for x in r["who"]}
         one = env.possible_agents
-        print(f"causes, seed {seed}, off {a.off or 'nothing'}, leg {a.leg}: worlds with a fall {sum(r['fall'] for r in rows)}/{len(rows)}, "
+        print(f"causes, seed {seed}, off {a.off or 'nothing'}, zero {a.zero_range:g} rad, leg {a.leg}: worlds with a fall {sum(r['fall'] for r in rows)}/{len(rows)}, "
               f"robots {len(down)}/{len(rows) * len(one)}", flush=True)
         for key in got[one[0]]:
             v = {(i, x): float(got[x][key][i]) for x in one for i in range(env.num_envs)}
@@ -147,7 +153,7 @@ def tune(env, seeds):
 
 def main():
     env = SwarmEnv(make_cfg(a.robots, a.num_envs, a.seed, 30.0), TaskCfg(robots=a.robots), a.usd, a.policy, a.leg,
-                   off=tuple(x for x in OFF if x != "accel") if a.nominal else tuple(a.off), hold=a.stand == "hold")
+                   off=tuple(x for x in OFF if x != "accel") if a.nominal else tuple(a.off), hold=a.stand == "hold", zero_range=a.zero_range)
     w = env.walkers[0]
     print(f"joints: {w.robot.joint_names}")
     print(f"range: {[[round(float(x), 3) for x in r] for r in w.robot.data.joint_pos_limits[0]]}")

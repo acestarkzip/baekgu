@@ -4,6 +4,10 @@
 
 Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
 
+## 2026-12-30 daily summary
+
+- **Joint zero error and falls, single-robot walking repeated (Isaac Lab simulation)**: worlds with a fall are 2.6 % at ±0.57° zero error and 23.5 % at ±1.72°; within ±0.01 rad is proposed as the hardware target. Fixing the wrong servo settings of the overnight walking test takes falls from 293 to 16. Hardware is NOT_RUN. [Record (Korean)](experiments/swarm-control/zero_error_20261230.md).
+
 ## 2026-12-29 daily summary
 
 - **Multi-robot environment for Isaac Lab and a first MAPPO training (simulation)**: the walking policy is frozen and only each robot's velocity command is learned. Three walking robots, 1,024 runs of 30 s: MAPPO succeeds in 853, the hand-written rule in 649; falls 132 against 232. One training seed, and the rule is not tuned in Isaac Lab yet. Holding a fixed pose without a command raises the safe stops after a message loss from 18 to 118 of 128. G08 and hardware NOT_RUN. [Record](isaac_lab/swarm/README.md).
