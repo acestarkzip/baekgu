@@ -6,7 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2026-12-30 daily summary
 
-- Added [scheduled day/night fall-warning training](isaac_lab/swarm/RISK.md) for three simulated robots. Six CPU tests passed. Isaac Lab GPU and hardware runs remain unverified.
+- Added [scheduled day/night fall-warning training](isaac_lab/swarm/RISK.md) for three simulated robots. Seven CPU tests passed. Isaac Lab GPU and hardware runs remain unverified.
 
 - **Three-robot crossing fixed with acceleration-aware avoidance (kinematic disk simulation)**: on the same 40 trials, distance violations fall from 40 to 0 and successes rise from 0 to 40 (23 for the 0.05 m margin candidate). The ROS 2 node test passes. One neighbour message with an odd time stamp no longer stops a robot for good. Slow robots still block each other at a four-way crossing; Isaac Sim and hardware are NOT_RUN. [Record (Korean)](experiments/swarm-control/brake_aware_crossing_20261230.md).
 

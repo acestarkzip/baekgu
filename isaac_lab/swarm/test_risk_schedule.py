@@ -1,12 +1,16 @@
-"""Run from the repository root with python -m unittest isaac_lab.swarm.test_risk_schedule."""
+"""Run with python isaac_lab/swarm/test_risk_schedule.py."""
 import sys
 import tempfile
+import types
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+package = types.ModuleType("isaac_lab")  # skip Gym registration during offline tests
+package.__path__ = [str(Path(__file__).resolve().parents[1])]
+sys.modules.setdefault("isaac_lab", package)
 from isaac_lab.swarm import risk_schedule as plan
 
 
@@ -93,6 +97,21 @@ class TestSchedule(unittest.TestCase):
             self.assertEqual(stats["worlds"], 2)
             self.assertEqual(x.shape, (16, 27))
             self.assertEqual(int(y.sum()), 5)
+
+
+    def test_select_speed_and_headroom(self):
+        def pilot(n, speed, free, status="done"):
+            return dict(worlds=n, worlds_per_s=speed, min_free=free, status=status, pilot=True)
+        self.assertEqual(plan.choose([]), (128, True))
+        a = pilot(128, 3, 6500)
+        b = pilot(256, 5, 3600)
+        self.assertEqual(plan.choose([a]), (256, True))
+        self.assertEqual(plan.choose([a, b]), (512, True))
+        self.assertEqual(plan.choose([a, b, pilot(512, 4, 1600)]), (256, False))
+        self.assertEqual(plan.choose([a, b, pilot(512, 8, 900)]), (256, False))
+        self.assertEqual(plan.choose([a, b, pilot(512, 0, 900, "failed")]), (256, False))
+        self.assertEqual(plan.choose([a, pilot(256, 6, 2000)]), (256, False))
+        self.assertEqual(plan.choose([pilot(128, 0, 0, "cutoff")]), (128, True))
 
 
 if __name__ == "__main__":

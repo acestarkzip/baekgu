@@ -75,15 +75,49 @@ def ready():
     return ""
 
 
-def run(cmd, folder, deadline):
+def telemetry():
+    return list(map(int, query("nvidia-smi", "-i", "0",
+                               "--query-gpu=memory.free,utilization.gpu,temperature.gpu",
+                               "--format=csv,noheader,nounits").split(",")))
+
+
+def choose(history):
+    """Compare end-to-end throughput on identical pilot conditions, outside research runs."""
+    pilots = {r["worlds"]: r for r in history if r.get("pilot") and r["status"] != "cutoff"}
+    best = None
+    for n in (128, 256, 512):
+        if n not in pilots:
+            return n, True
+        row = pilots[n]
+        if row["status"] != "done" or row["min_free"] < 1200:
+            break
+        if not best or row["worlds_per_s"] > best["worlds_per_s"]:
+            best = row
+        if row["min_free"] < 3000:
+            break
+    if not best:
+        raise RuntimeError("128-world pilot failed or insufficient VRAM margin. Inspect worker.log and gpu.csv")
+    return best["worlds"], False
+
+
+def run(cmd, folder, deadline, stats=None):
     with (folder / "worker.log").open("x") as log:
         p = subprocess.Popen(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
                              start_new_session=True)
         try:
+            next_sample = 0
             while p.poll() is None:
                 remaining = (deadline - now()).total_seconds()
                 if remaining <= 20:
                     return "cutoff"
+                if stats is not None and time.monotonic() >= next_sample:
+                    free, util, temp = telemetry()
+                    stats["min_free"] = min(stats["min_free"], free)
+                    with (folder / "gpu.csv").open("a") as gpu:
+                        print(now().isoformat(), free, util, temp, sep=",", file=gpu)
+                    if free < 800:
+                        return "low_vram"
+                    next_sample = time.monotonic() + 5
                 time.sleep(min(2, remaining - 20))
             return "done" if p.returncode == 0 else "failed"
         finally:
@@ -107,7 +141,8 @@ def review():
         print("아직 종료된 회차가 없습니다. journalctl --user -u baekgu-risk -n 20")
     for file in recent[-12:]:
         s = json.loads(file.read_text())
-        print(s["ended"], s["trial"], s["status"], end=" ")
+        print(s["ended"], "pilot" if s.get("pilot") else s["trial"], s["status"],
+              s.get("worlds"), "worlds", s.get("worlds_per_s"), "worlds/s", end=" ")
         if s["status"] == "done":
             r = json.loads((file.parent / "result.json").read_text())
             m, test = r["model"], r["test"]
@@ -123,7 +158,8 @@ def schedule(finish):
     with (OUT / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         done = [json.loads(p.read_text()) for p in OUT.glob("*/status.json")]
-        trial = 1 + max((s["trial"] for s in done if s["status"] == "done"), default=-1)
+        done = [r for r in done if not (r.get("pilot") and r["worlds"] == 128 and (r["status"] != "done" or r["min_free"] < 1200))]
+        trial = 1 + max((s["trial"] for s in done if s["status"] == "done" and not s.get("pilot")), default=-1)
         failures = 0
         while now().date() < finish or (now().date() == finish and now().hour < 9):
             t = now()
@@ -140,32 +176,46 @@ def schedule(finish):
             commit = inputs()
             if (end-now()).total_seconds() < 180:
                 continue
-            folder = OUT / f"{t:%Y%m%d-%H%M%S}-{kind}-{trial:06}"
+            worlds, pilot = choose(done)
+            job = 600000 if pilot else trial
+            folder = OUT / f"{t:%Y%m%d-%H%M%S}-{kind}-{job:06}-{worlds}"
             folder.mkdir()
             cmd = [str(LAB), "-p", "isaac_lab/swarm/fall_risk.py", "--headless",
                    "--policy", str(POLICY), "--usd", str(USD), "--out", str(folder),
-                   "--trial", str(trial)]
-            meta = dict(commit=commit, started=t.isoformat(), trial=trial, window=kind,
+                   "--trial", str(job), "--worlds", str(worlds)]
+            meta = dict(commit=commit, started=t.isoformat(), trial=job, pilot=pilot, worlds=worlds, window=kind,
                         hashes={p.name: h for p, h in HASHES.items()}, command=cmd)
             (folder / "start.json").write_text(json.dumps(meta))
             print("START", folder, flush=True)
             limit = min(end, now() + timedelta(minutes=40))
-            status = run(cmd, folder, limit)
+            started = time.monotonic()
+            stats = dict(trial=job, pilot=pilot, worlds=worlds, min_free=telemetry()[0])
+            (folder / "gpu.csv").write_text("KST,free_MiB,util_percent,temp_C\n")
+            status = run(cmd, folder, limit, stats)
+            duration = time.monotonic() - started
+            stats["elapsed_s"] = round(duration, 3)
             if status == "cutoff" and limit < end:
                 status = "timeout"
             if status == "done":
                 try:
                     result = json.loads((folder / "result.json").read_text())
-                    if (result["trial"] != trial or result["train"]["worlds"] != 96
-                            or result["test"]["worlds"] != 32
+                    if (result["trial"] != job or result["worlds"] != worlds
+                            or result["train"]["worlds"] != worlds * 3 // 4
+                            or result["test"]["worlds"] != worlds // 4
                             or (result["model"]["trained"] and not (folder / "risk.pt").is_file())):
                         raise ValueError("invalid result")
                 except (OSError, KeyError, ValueError, TypeError):
                     status = "failed"
-            print(status, folder, flush=True)
+            if status == "done":
+                stats["worlds_per_s"] = round(worlds / duration, 5)
+            stats.update(status=status, ended=now().isoformat())
+            print(stats, folder, flush=True)
             tmp = folder / "status.tmp"
-            tmp.write_text(json.dumps(dict(trial=trial, status=status, ended=now().isoformat())))
+            tmp.write_text(json.dumps(stats))
             tmp.rename(folder / "status.json")
+            if pilot:
+                done.append(stats)
+                continue
             if status == "done":
                 trial += 1
                 failures = 0

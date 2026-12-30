@@ -94,6 +94,7 @@ def main():
     for key in ("policy", "usd", "out"):
         parser.add_argument("--" + key, required=True)
     parser.add_argument("--trial", type=int, required=True)
+    parser.add_argument("--worlds", type=int, choices=(128, 256, 512), default=128)
     AppLauncher.add_app_launcher_args(parser)
     a = parser.parse_args()
     out = Path(a.out)
@@ -105,15 +106,18 @@ def main():
     seed = 10000 + a.trial // 6
     mass = [0, 0.15, 0.30][a.trial % 3]
     drop = [0.1, 0.3][(a.trial // 3) % 2]
-    env = SwarmEnv(make_cfg(3, 128, seed, 30.0), TaskCfg(robots=3), a.usd, a.policy)
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA required")
+    split = a.worlds * 3 // 4
+    env = SwarmEnv(make_cfg(3, a.worlds, seed, 30.0), TaskCfg(robots=3), a.usd, a.policy)
     try:
         if mass:
             env.mass = [w.set_mass(TOTAL_KG + mass) for w in env.walkers]
         # Disjoint worlds preserve the split even for servo parameters fixed at creation.
-        data, stats = collect(env, seed * 2, drop, out, slice(0, 96))
-        # Second rollout uses a new task seed. Reserve the last 32 worlds for testing.
-        other, check = collect(env, seed * 2 + 1, drop, out, slice(96, 128))
-        result = dict(trial=a.trial, seed=seed, extra_kg=mass, train=stats, test=check,
+        data, stats = collect(env, seed * 2, drop, out, slice(0, split))
+        # Second rollout uses a new task seed. Reserve the last quarter of worlds for testing.
+        other, check = collect(env, seed * 2 + 1, drop, out, slice(split, a.worlds))
+        result = dict(trial=a.trial, worlds=a.worlds, gpu=torch.cuda.get_device_name(), seed=seed, extra_kg=mass, train=stats, test=check,
                       model=fit(data, other, seed, out))
         (out / "result.json").write_text(json.dumps(result, allow_nan=False))
         print("RISK_DONE", result, flush=True)
