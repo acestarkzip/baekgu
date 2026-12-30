@@ -46,7 +46,7 @@ colcon test-result --verbose
 
 ## 검증 상태
 
-- 3대 교차 (새 기본 방식): 단순 모델 40/40, ROS 2 통합 시험 통과(클라우드 리눅스, RoboStack Jazzy). 이 변경의 GitHub Actions는 NOT_RUN. `ros2 launch baekgu_swarm_ros2 crossing.launch.py`로 실행한다.
+- 3대 교차 (새 기본 방식): 단순 모델 40/40, ROS 2 통합 시험 통과(RoboStack Jazzy와 [GitHub Actions](https://github.com/acestarkzip/baekgu/actions/runs/52664203227)). 사용자 우분투는 NOT_RUN. `ros2 launch baekgu_swarm_ros2 crossing.launch.py`로 실행한다.
 - 단순 원판 교차: 3대의 CBF 명령이 안전 노드를 지난 뒤 제약에서 벗어날 수 있고, 0.05 m 거리 여유 후보도 일부 시간 초과가 발생했다. 재현 방법·시드별 결과와 한계는 [교차 시험 기록](../../experiments/swarm-control/cbf_guard_crossing_20261230.md)에 있다.
 - 안전 노드 연결 전 단순 모델 3대: GitHub Actions에서 gtest 8개와 launch 통합 시험 1개 통과 ([이전 실행](https://github.com/acestarkzip/baekgu/actions/runs/52621715405), 커밋 `88e6747`).
 - 안전 노드 연결 후 단순 모델 3대: GitHub Actions의 Ubuntu 24.04 / ROS 2 Jazzy에서 gtest 8개와 통합 시험 1개 통과 ([실행 기록](https://github.com/acestarkzip/baekgu/actions/runs/52646535572), 커밋 `df72595`). 사용자 우분투 장비는 NOT_RUN.

@@ -49,7 +49,7 @@
 
 ## ROS 2 통합 시험
 
-`crossing_integration.launch.py`가 `swarm_controller → command_guard_node → simple_swarm_sim` 전체 경로로 교차시킨다. RoboStack ROS 2 Jazzy(클라우드 리눅스)에서 4회 연속 6개 시험 모두 통과했고, 교차는 19.5~19.9초, 최소 0.670 m였다. 같은 경로에서 기존 CBF는 1회 실행에 24.3초, 0.601 m였다. GitHub Actions와 사용자 우분투는 NOT_RUN이다.
+`crossing_integration.launch.py`가 `swarm_controller → command_guard_node → simple_swarm_sim` 전체 경로로 교차시킨다. RoboStack ROS 2 Jazzy(클라우드 리눅스)에서 4회 연속 6개 시험 모두 통과했고, 교차는 19.5~19.9초, 최소 0.670 m였다. 같은 경로에서 기존 CBF는 1회 실행에 24.3초, 0.601 m였다. GitHub Actions(Ubuntu 24.04 / Jazzy)에서도 6개 시험이 1회 통과했고 교차는 20.1초, 최소 0.670 m였다 ([실행 기록](https://github.com/acestarkzip/baekgu/actions/runs/52664203227), 커밋 `5107f22`). 사용자 우분투는 NOT_RUN이다.
 
 첫 연결에서는 기존 통합 시험 하나가 실패했다. 자기 속도로 측정값을 써서, 측정 속도가 명령보다 느리면 명령이 0.01 m/s에 묶였다. 안전 노드가 마지막으로 낸 명령을 기준으로 계산하도록 고쳤다.
 
