@@ -5,6 +5,7 @@
     python3 ros2_bridge.py --gait <export folder> # policy #6 (private), 0.3 m/s
     python3 ros2_bridge.py --view                 # with the MuJoCo window (macOS: mjpython)
     ros2 launch nav/slam_nav.launch.py            # this + slam_toolbox + Nav2
+    python3 ros2_bridge.py --open --ros-args -r __ns:=/hwanggu     # a second robot: all names and frames get "hwanggu/"
 
 listens   /cmd_vel (Twist); nothing for 0.5 s = stand still
 sends     /scan 10 Hz, /odom and /imu/data and /joint_states 50 Hz, /clock, tf odom -> base_footprint -> base_link -> laser
@@ -49,6 +50,7 @@ class Bridge(Node):
         self.imu = self.create_publisher(Imu, "imu/data", qos_profile_sensor_data)
         self.joints = self.create_publisher(JointState, "joint_states", 10)
         self.truth = self.create_publisher(PoseStamped, "ground_truth", 10)
+        self.prefix = self.get_namespace().strip("/")      # /tf is shared by all robots, so frames carry the name
         self.tf, self.fixed = TransformBroadcaster(self), StaticTransformBroadcaster(self)
         self.create_subscription(Twist, "cmd_vel", self.on_cmd, 10)
         self.create_service(Trigger, "stop", self.on_stop)
@@ -72,13 +74,16 @@ class Bridge(Node):
         answer.success, answer.message = True, "standing up"
         return answer
 
+    def frame(self, name):
+        return f"{self.prefix}/{name}" if self.prefix else name
+
     def now(self, t=None):
         t = self.sim.t if t is None else max(t, 0.0)
         return rclpy.time.Time(nanoseconds=round(t * 1e9)).to_msg()
 
     def transform(self, parent, child, x, y, z, roll=0.0, pitch=0.0, yaw=0.0):
         t = TransformStamped()
-        t.header.stamp, t.header.frame_id, t.child_frame_id = self.now(), parent, child
+        t.header.stamp, t.header.frame_id, t.child_frame_id = self.now(), self.frame(parent), self.frame(child)
         t.transform.translation.x, t.transform.translation.y, t.transform.translation.z = float(x), float(y), float(z)
         quaternion(t.transform.rotation, roll, pitch, yaw)
         return t
@@ -94,7 +99,7 @@ class Bridge(Node):
         self.tf.sendTransform([self.transform("odom", "base_footprint", o.x, o.y, 0, yaw=o.yaw),
                                self.transform("base_footprint", "base_link", 0, 0, o.height, s.roll, s.pitch)])
         m = Odometry()
-        m.header.stamp, m.header.frame_id, m.child_frame_id = stamp, "odom", "base_footprint"
+        m.header.stamp, m.header.frame_id, m.child_frame_id = stamp, self.frame("odom"), self.frame("base_footprint")
         m.pose.pose.position.x, m.pose.pose.position.y = float(o.x), float(o.y)
         quaternion(m.pose.pose.orientation, 0, 0, o.yaw)
         m.twist.twist.linear.x, m.twist.twist.linear.y, m.twist.twist.angular.z = map(float, o.v)
@@ -103,7 +108,7 @@ class Bridge(Node):
         self.odom.publish(m)
 
         i = Imu()
-        i.header.stamp, i.header.frame_id = stamp, "base_link"
+        i.header.stamp, i.header.frame_id = stamp, self.frame("base_link")
         quaternion(i.orientation, s.roll, s.pitch, o.yaw)
         i.angular_velocity.x, i.angular_velocity.y, i.angular_velocity.z = map(float, s.gyro)
         i.linear_acceleration.x, i.linear_acceleration.y, i.linear_acceleration.z = map(float, s.acc)
@@ -113,7 +118,7 @@ class Bridge(Node):
         self.joints.publish(j)
         p = PoseStamped()
         x, y, yaw = s.truth
-        p.header.stamp, p.header.frame_id = stamp, "odom"
+        p.header.stamp, p.header.frame_id = stamp, self.frame("odom")
         p.pose.position.x, p.pose.position.y = float(x), float(y)
         quaternion(p.pose.orientation, 0, 0, yaw)
         self.truth.publish(p)
@@ -122,7 +127,7 @@ class Bridge(Node):
             turn = 1 / ns.TURNS
             n = LaserScan(angle_min=-math.pi, angle_max=math.pi - 2 * math.pi / ns.BEAMS, angle_increment=2 * math.pi / ns.BEAMS,
                           scan_time=turn, time_increment=turn / ns.BEAMS, range_min=ns.RANGE[0], range_max=ns.RANGE[1])
-            n.header.stamp, n.header.frame_id = self.now(s.t - turn), "laser"         # the time of the first beam
+            n.header.stamp, n.header.frame_id = self.now(s.t - turn), self.frame("laser")         # the time of the first beam
             n.ranges = scan.tolist()
             self.scan.publish(n)
 
@@ -134,9 +139,10 @@ def main():
     p.add_argument("--seed", type=int, default=0, help="another robot: calibration errors, servo strength, sensor noise")
     p.add_argument("--speed", type=float, default=1.0, help="1 = real time, 0 = as fast as it goes")
     p.add_argument("--view", nargs="?", const="true", default="false", help="open the MuJoCo window")
+    p.add_argument("--open", action="store_true", help="open floor without walls")
     a, _ = p.parse_known_args()
     rclpy.init()
-    sim = ns.NavSim(a.gait, a.servo, a.seed)
+    sim = ns.NavSim(a.gait, a.servo, a.seed, **({"boxes": ()} if a.open else {}))
     node, view = Bridge(sim), None
     if a.view == "true":
         import mujoco.viewer

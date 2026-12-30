@@ -14,6 +14,7 @@
 |---|---|---|
 | Isaac Lab 3대 대형 유지, 다중 로봇 학습 | 걷는 3대, 30초씩 1,024회: MAPPO 853, 규칙 649 성공 (학습 시드 1개) | [기록과 코드](../../isaac_lab/swarm/README.md). 규칙은 Isaac Lab에서 조정 전, G08(90 %) 미달, 위치는 시뮬레이터 정답 + 잡음. |
 | ROS 2 명령 분리 | 별도 MuJoCo 세계에서 백구에만 명령: 백구 0.5091 m, 황구 0 m | [시험 기록](https://github.com/acestarkzip/baekgu/issues/156#issuecomment-8172869982). 서로 다른 세계이므로 충돌·대형 검증 아님. |
+| C++ 명령 안전 노드, 2대 통신 장애 | 조건마다 20회: 지연 200 ms 또는 손실 50 %까지 20/20, 손실 80 % 4/20, 지연 400 ms는 앉음 | [기록과 코드](../../robot/ros2/README.md). 서로 다른 MuJoCo 세계라 대형·충돌 시험이 아니고, 실제 Wi-Fi 시험도 아님. |
 | 공유 세계 추종 | 한 MuJoCo 세계에서 위치 메시지 중단을 모사: 정지 상태로 전환, 로봇 간 접촉 0. 18초·1회 smoke | [결과 및 코드 PR](https://github.com/acestarkzip/baekgu/pull/157). 시뮬레이터 정답 위치를 사용한 직선 시험이며 센서 기반 추정 아님. |
 | 가상 자율주행 | ROS 2·SLAM·Nav2로 목표 위치 이동 시험 | [SLAM/Nav2 기록](../ros2-nav/README.md). 단일 가상 로봇·네박자 걸음, 실물 미검증. |
 
