@@ -6,6 +6,14 @@
 
 SSS Robotics의 Yertle 기반 Hybrid Learning Physical AI Platform: 단일 사족보행 로봇의 재현 가능한 안전 제어, RL/IL, Sim2Real, ROS 2 기반 2대 이상 협력 및 관제. 기존 Yertle 원형 CAD/STL/URDF/펌웨어/코드와 MIT 및 attribution을 보존한다. 백구 전용 머리 초안은 폐기 상태 유지; 실물 1대 조립 및 안전한 기본 보행과 Sim2Real 검증 이후 별도 변경 승인 없이는 재개하지 않는다. 고가 센서, 점프, VLA/음성, 두 번째 전체 부품 구매는 핵심 관문 이전 보류.
 
+## 2026-12-30 추가 계획 · GPU 반납 전 확보할 결과
+
+2027년 4월 초까지 [공통 연구 기준](../AGENTS.md)에 따라 GPU 시간과 개발 일정을 나누어 관리한다. 아래 월별 일정과 충돌하면 1월 25일까지 C++ ROS 2 분산 군집제어 개발을 우선한다.
+
+- **실험 전** — 기존 결과로 답할 수 없는 질문과 비교 조건을 정한다. 예를 들어 같은 보행 정책과 시드에서 추가 하중에 따라 군집 추종 성공률과 낙상률이 어떻게 달라지는지 확인한다.
+- **실험 중** — [Isaac Lab 운영 기록](../isaac_lab/swarm/RISK.md)에 따라 성공과 실패를 함께 집계한다. 단순 운동학, 물리 시뮬레이션, 실물의 근거를 구분한다.
+- **반납 전** — 커밋, 환경 버전, 설정, 시드, 입력 해시와 결과표를 연결한다. 대표 성공·실패 사례와 필요한 모델을 반납 후에도 접근 가능한 개인 저장소에 보존하고 맥북에서 결과표를 다시 생성해 확인한다. 공개 자료에는 승인된 내용만 담는다.
+
 ## 우선순위 및 의존관계
 
 P0 = 안전/재현성/단일 로봇 필수, P1 = 학습 및 군집 연구, P2 = 확장. 우선순위와 실제 완료 상태는 별개이다.
@@ -38,9 +46,9 @@ Operator joystick/mobile → command arbiter (deadman, freshness, limits) → pe
 |---|---|---|
 | 로봇 모델 변형 | 백구 전용 URDF/USD와 검증 | [simulation](../simulation/README.md), 생성한 USD는 Git에 없음 |
 | 온보드 펌웨어 | 교정, 관절 제한, 시간 초과, 통신 시험. 승인 전에는 굽지 않음 | [원본 펌웨어](../yertle/software/README.md) (PWM 서보용) |
-| ROS 2 어댑터 | 토픽, launch, namespace, TF, odom, 안전 감시 | [원본 패키지](../yertle/ros2/README.md) |
-| 모방학습 | 시연 데이터와 BC | [시뮬레이션 BC MVP](../mujoco_sim/imitation/README.md) (수집·GPU 학습·물리 평가 NOT_RUN; RL+IL 후속) |
-| 군집 | leader/follower, 2대 시뮬레이션, 간격 유지, 충돌 회피, 통신 두절 시험, 여러 대 조종 중재 | 없음 |
+| ROS 2 어댑터 | 토픽, launch, namespace, TF, odom, 안전 감시 | [C++ 명령 안전 노드와 2대 namespace·TF 시험](../robot/ros2/README.md) (시뮬레이션), [원본 패키지](../yertle/ros2/README.md) |
+| 모방학습 | 시연 데이터와 BC | [MuJoCo 실험](../mujoco_sim/imitation/README.md) · 네박자 걸음 시연 학습 완료, 폐루프 성능 기준 미달 |
+| 군집 | leader/follower, 2대 시뮬레이션, 간격 유지, 충돌 회피, 통신 두절 시험, 여러 대 조종 중재 | [Isaac Lab 군집 환경과 MAPPO](../isaac_lab/swarm/README.md) (3대, G08 미달). [MuJoCo·ROS 2 기초 실험](../experiments/swarm-control/README.md)은 [Draft PR #157](https://github.com/acestarkzip/baekgu/pull/157) 진행 중. 실물 검증 없음 |
 
 ## 일정 (목표이며 확정 약속 아님, KST)
 
