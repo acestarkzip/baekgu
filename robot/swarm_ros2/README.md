@@ -2,6 +2,8 @@
 
 이 패키지는 **단순 운동학 모델을 위한 시뮬레이션 전용 초기 구현**이다. 각 로봇은 자신의 상태, 이웃의 상태와 목표를 이용해 독립적으로 속도를 계산한다. 중앙 서버가 각 로봇의 속도를 계산하지 않는다. 시뮬레이터는 세 로봇의 상태를 생성하기 위해 별도 프로세스로 실행된다. 실제 사족보행 로봇 및 Isaac Sim 연결은 NOT_RUN이다.
 
+Ubuntu 24.04 / Jazzy CI의 단일 가상 시험에서, 오도메트리 발행 중단 확인 후 세 로봇의 정지 요청까지 0.307초, 세 최종 속도 명령 0까지 0.319초가 걸렸다. 별도 명령 중단 프로브는 0.570초였다. [시험 로그](https://github.com/acestarkzip/baekgu/actions/runs/52646535572). 측정은 각각 한 번이며 실물 정지 시간이나 최악 시간 보장이 아니다.
+
 ## 구성과 설계
 
 - `controller.cpp`: ROS에 의존하지 않는 2차원 제어 라이브러리. 목표 방향 속도를 기준으로 이웃별 거리 제약과 속도 제한을 동시에 만족하는 속도를 계산한다.
@@ -44,7 +46,7 @@ colcon test-result --verbose
 ## 검증 상태
 
 - 안전 노드 연결 전 단순 모델 3대: GitHub Actions에서 gtest 8개와 launch 통합 시험 1개 통과 ([이전 실행](https://github.com/acestarkzip/baekgu/actions/runs/52621715405), 커밋 `88e6747`).
-- 안전 노드 연결 후 단순 모델 3대: **NOT_RUN**. PR의 새 CI 결과를 확인한다. 사용자의 우분투 장비에서도 NOT_RUN.
+- 안전 노드 연결 후 단순 모델 3대: GitHub Actions의 Ubuntu 24.04 / ROS 2 Jazzy에서 gtest 8개와 통합 시험 1개 통과 ([실행 기록](https://github.com/acestarkzip/baekgu/actions/runs/52646535572), 커밋 `df72595`). 사용자 우분투 장비는 NOT_RUN.
 - 교차로·좁은 길, 10대, 지연·유실 성능 비교: **NOT_RUN**.
 - Isaac Sim 물리 시뮬레이션에서 걷는 로봇 연결: **NOT_RUN**.
 - 실물 로봇 및 안전성: **NOT_RUN**. 실물 서보 시험은 사용자 승인 후에만 진행한다.
