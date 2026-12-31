@@ -1,0 +1,51 @@
+{
+  "status": "HOLD_NOT_PRODUCTION",
+  "source_stl": "design/STL/Frame/Inner_Shoulder_Frame.stl",
+  "section_z_mm": -27.51,
+  "width_scan_y_mm": 60.1,
+  "width_crosses_x_mm": [
+    -75.0,
+    -69.15,
+    -48.85,
+    -40.0,
+    0.0,
+    8.85,
+    29.15,
+    35.0
+  ],
+  "length_scan_x_mm": -62.0,
+  "length_crosses_y_mm": [
+    28.089,
+    39.0538,
+    79.3538,
+    93.7277
+  ],
+  "near_hole_scan_x_mm": -64.1,
+  "near_hole_crosses_y_mm": [
+    29.3773,
+    33.2169,
+    36.1906,
+    39.0538,
+    79.3538,
+    82.2169,
+    85.1906,
+    92.789
+  ],
+  "opening_width_mm": 20.3,
+  "opening_main_length_mm": 40.3,
+  "servo_drawing_width_mm": 24.73,
+  "servo_drawing_length_mm": 45.23,
+  "servo_conservative_depth_mm": 36.5,
+  "nominal_width_shortfall_mm": 4.43,
+  "nominal_length_shortfall_mm": 4.93,
+  "trial_per_side_clearance_mm": 0.3,
+  "trial_pocket_mm": [
+    25.330000000000002,
+    45.83
+  ],
+  "trial_pocket_to_near_hole_edge_y_gap_at_sample_x_mm": [
+    0.0982,
+    0.0981
+  ],
+  "warning": "Hypothetical centered enlargement consumes most measured ligament near bolt hole; scan is not global min distance, not a strength result. DO NOT CUT/PRINT ORIGINAL FRAME AS ADAPTER."
+}

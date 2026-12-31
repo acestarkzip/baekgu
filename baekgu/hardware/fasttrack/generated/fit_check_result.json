@@ -1,0 +1,80 @@
+{
+  "release_status": "HOLD_NOT_PRODUCTION",
+  "source_file_count": 21,
+  "total_original_bom_quantity": 51,
+  "source_mesh_solid_count": 19,
+  "source_unchanged": true,
+  "FCStd_roundtrip_valid": true,
+  "checks": [
+    {
+      "step": "REFERENCE_ONLY_C018_envelope.step",
+      "step_roundtrip_valid": true,
+      "bbox_mm": [
+        45.23,
+        24.73,
+        36.5
+      ],
+      "volume_mm3": 40826.63335
+    },
+    {
+      "step": "TEST_ONLY_C018_clearance_0p20mm.step",
+      "step_roundtrip_valid": true,
+      "bbox_mm": [
+        55.63,
+        35.13,
+        4.0
+      ],
+      "volume_mm3": 3230.4,
+      "stl": "TEST_ONLY_C018_clearance_0p20mm.stl",
+      "stl_roundtrip_solid": true,
+      "stl_facets": 32,
+      "clearance_per_side_mm": 0.2,
+      "pocket_mm": [
+        45.629999999999995,
+        25.13
+      ],
+      "material_gate": "shop must confirm coupon tolerance"
+    },
+    {
+      "step": "TEST_ONLY_C018_clearance_0p30mm.step",
+      "step_roundtrip_valid": true,
+      "bbox_mm": [
+        55.83,
+        35.33,
+        4.0
+      ],
+      "volume_mm3": 3246.4,
+      "stl": "TEST_ONLY_C018_clearance_0p30mm.stl",
+      "stl_roundtrip_solid": true,
+      "stl_facets": 32,
+      "clearance_per_side_mm": 0.3,
+      "pocket_mm": [
+        45.83,
+        25.330000000000002
+      ],
+      "material_gate": "shop must confirm coupon tolerance"
+    },
+    {
+      "step": "TEST_ONLY_C018_clearance_0p50mm.step",
+      "step_roundtrip_valid": true,
+      "bbox_mm": [
+        56.23,
+        35.73,
+        4.0
+      ],
+      "volume_mm3": 3278.4,
+      "stl": "TEST_ONLY_C018_clearance_0p50mm.stl",
+      "stl_roundtrip_solid": true,
+      "stl_facets": 32,
+      "clearance_per_side_mm": 0.5,
+      "pocket_mm": [
+        46.23,
+        25.73
+      ],
+      "material_gate": "shop must confirm coupon tolerance"
+    }
+  ],
+  "full_assembly_fit": "NOT_RUN",
+  "physical_test": "NOT_RUN",
+  "stock_12_or_14": "UNCONFIRMED"
+}
