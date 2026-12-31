@@ -3,12 +3,13 @@
 [한국어](EXPERIMENTS.md) · **English**
 
 
-Updated: 2026-12-29. This page points to evidence already present in the repository and records gaps that matter for reproduction. It does not turn a simulation result into a hardware PASS.
+Updated: 2027-01-01. This page points to evidence already present in the repository and records gaps that matter for reproduction. It does not turn a simulation result into a hardware PASS.
 
 ## BAEKGU-specific experiments
 
 | Experiment | Environment and setup recorded | Result recorded | Evidence and reproduction | Limits / missing provenance |
 |---|---|---|---|---|
+| D2 parallel evaluation | Isaac Lab, 2.325 kg | 43,000 repeated, 40,000 selected | [Evidence](../experiments/d2-capacity/README.en.md) | Simulation aggregates only |
 | MuJoCo ROS 2 SLAM and Nav2 crawl | RoboStack ROS 2 Jazzy, Linux CPU; MuJoCo crawl at 0.1 m/s, seeds 0–2; `nav/drive_test.py` | Handoff-recorded `DRIVE_TEST_OK`: 9/9 goals, 0.1–3.7 cm SLAM position error, 5–6 cm wall clearance, stop/resume passed, zero falls. | [Experiment record](../experiments/ros2-nav/README.en.md), [MuJoCo guide](../mujoco_sim/README.md), [drive test](../mujoco_sim/nav/drive_test.py), [offline test](../mujoco_sim/test_nav_sim.py) | The ROS 2 run is recorded in the handoff; raw stdout/logs are not in Git. Policy #6 NOT_RUN. Physical robot NOT_RUN. Ubuntu apt ROS 2, RViz, MuJoCo window, and macOS NOT_RUN; lidar/IMU values and sensor mass are assumptions. |
 | C018 loaded stiffness identification tool | Fake serial SDK, known simulated kp values, 12-bit encoder; `test_stiffness.py` | Fake-model test returned kp 25 → 25 (25–26), 176 → 160 (134–197), 352 → 426 (284–852); torque was turned off after runs. | [Procedure and result](../robot/sts_bus/README.md#강성-측정-stiffnesspy-2026-12-24), [tool](../robot/sts_bus/stiffness.py), [fake test](../robot/sts_bus/test_stiffness.py) | The test uses the same assumed linear servo model as the estimator. Real C018 measurement NOT_RUN; stiffness, rotor inertia, and damping must not be treated as measured. |
 | STS3215-C018 candidate and standing-load comparison | Ubuntu; PyBullet and Isaac Sim 5.1 / Isaac Lab 2.3.2; candidate servo limits and mass assumptions | C018 avoids falling in the described PyBullet scenarios, but estimated joint load is near rating. The Isaac standing run has an actuator-limit naming issue and is not a valid cross-model torque comparison. | [C018 report](../experiments/servo-c018/README.md), [simulation script](../experiments/servo-c018/servo_sim_headless.py), [Isaac script](../experiments/servo-c018/isaac_servo_stand.py) | Physical servo was not tested. The 3c training log/checkpoint are local and not in Git. Run-specific source SHA and complete raw logs were not captured in the report. |

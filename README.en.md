@@ -36,6 +36,7 @@ The original control barrier function (CBF) controller assumed it could brake fa
 
 | Simulation | Result | Limits |
 |---|---|---|
+| [D2 parallel evaluation](experiments/d2-capacity/README.en.md) | **43,000** on one GPU across three runs. Selected **40,000** for load comparisons. | Independent environments. No hardware or swarm interaction test. |
 | [Crossings · planar disks](experiments/swarm-control/brake_aware_crossing_20261230.md) | Minimum center distance of **0.6698 m** with three robots | Only **4/50** four-way trials succeeded with delay, packet loss, position noise and slower motion combined. |
 | [Formation · Isaac Lab](isaac_lab/swarm/README.md) | Three walking robots, 30 seconds per trial. MAPPO succeeded in **853/1,024** trials and the rule in **649/1,024**. | One training seed. The rule had yet to be tuned in this environment. |
 | [Command loss · ROS 2 and MuJoCo](robot/ros2/README.md) | Velocity commands reached zero within **0.52 s** of the last command in **180/180** trials. | Separate simulated worlds. Physical stopping time is unmeasured. |

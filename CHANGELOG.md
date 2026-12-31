@@ -4,6 +4,10 @@
 
 Changes merged into main; the Korean page is the main one. Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
 
+## 2027-01-01 daily summary
+
+- Added [D2 parallel evaluation](experiments/d2-capacity/README.en.md) with repeated 43,000-environment runs on one GPU, the 40,000 selection, guard stops and servo load recalculation.
+
 ## 2026-12-30 daily summary
 
 - Recorded the [startup check](robot/sts_bus/README.md) on 12 servos with torque disabled and added write counts to the log. Walking on hardware remains untested.
