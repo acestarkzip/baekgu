@@ -4,9 +4,13 @@
     $P check --num_envs 16                                     # stand, walk alone, then follow with the hand-written rule
     $P train --num_envs 512 --steps 3200 --out <new folder>    # MAPPO; --algorithm IPPO for critics that see one robot only
     $P eval  --num_envs 64 --checkpoint <agent_*.pt>           # rule and learned policy on the same seeds
+    $P eval  --num_envs 64 --checkpoint <agent_*.pt> --out <new folder> --episode_details \
+             --eval_rule_gains 0.8 0.5 0.0 0.5               # add walking-tuned rule and local episode metrics
 
 --steps counts control steps of 0.1 s in every world. Needs Isaac Lab 2.3.2 with skrl 1.4.3. The walking policy is an
 exported folder (policy.json, policy.npz) and stays private. Nothing here talks to hardware.
+The same seed does not prove identical trajectories. Episode details are first-episode summaries, not trajectories or
+peak post-stop movement. Evaluate in simulation only; no hardware or safety validation is implied.
 """
 import argparse
 import json
@@ -36,8 +40,16 @@ p.add_argument("--steps", type=int, default=3200)
 p.add_argument("--seed", type=int, default=0)
 p.add_argument("--checkpoint", default=None)
 p.add_argument("--eval_seeds", type=int, nargs="+", default=[101])
+p.add_argument("--eval_rule_gains", type=float, nargs=4, metavar=("PULL", "TURN_PULL", "SWING", "FEED"),
+               help="also evaluate a rule with these four gains (eval only)")
+p.add_argument("--episode_details", action="store_true",
+               help="save first-episode metrics locally in result.json (eval only; requires --out)")
 AppLauncher.add_app_launcher_args(p)
 a = p.parse_args()
+if a.mode != "eval" and (a.eval_rule_gains is not None or a.episode_details):
+    p.error("--eval_rule_gains and --episode_details are only supported in eval mode")
+if a.episode_details and not a.out:
+    p.error("--episode_details requires --out")
 for f in (Path(a.policy) / "policy.json", Path(a.policy) / "policy.npz", Path(a.usd)):
     if not f.expanduser().exists():
         sys.exit(f"not found: {f}")
@@ -157,6 +169,9 @@ def main():
     if a.mode == "eval" and a.checkpoint:
         runner = learn.make_runner(env, learn.agent_cfg(a.algorithm, 32, "/tmp/baekgu_swarm_eval", "eval", a.seed), a.checkpoint)
         who[a.algorithm] = learn.learned(runner, env.possible_agents)
+    if a.mode == "eval" and a.eval_rule_gains is not None:
+        pull, turn_pull, swing, feed = a.eval_rule_gains
+        who["rule Isaac"] = lambda o: rule(o, pull=pull, turn_pull=turn_pull, swing=swing, feed=feed)
     if a.mode == "train":                       # the rules on the same seeds come from the tune mode
         who = {a.algorithm: who[a.algorithm]}
     if a.mode == "tune":
@@ -165,7 +180,10 @@ def main():
     if a.mode == "falls":
         causes(env, a.eval_seeds)
     else:
-        result["rows"] = learn.compare(env, who, a.eval_seeds)
+        details = [] if a.episode_details else None
+        result["rows"] = learn.compare(env, who, a.eval_seeds, episode_rows=details)
+        if details is not None:
+            result["episodes"] = details
     if out:
         (out / "result.json").write_text(json.dumps(result, indent=1, default=str))
     print(f"SWARM_{a.mode.upper()}_DONE {out or ''}")
@@ -176,3 +194,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
