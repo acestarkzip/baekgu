@@ -1,0 +1,11 @@
+scenario,tight_link_share_percent,loose_link_share_percent,resultant_eccentricity_mm,crank_design,width_mm,thickness_mm,nominal_von_mises_screen_MPa,meets_10MPa
+ideal_symmetric,50.000,50.000,0.000000,current,12.000,10.000,9.156217,TRUE
+ideal_symmetric,50.000,50.000,0.000000,candidate,12.000,15.000,6.104145,TRUE
+60_40_limit,60.000,40.000,2.500000,current,12.000,10.000,10.259443,FALSE
+60_40_limit,60.000,40.000,2.500000,candidate,12.000,15.000,6.595001,TRUE
+0.1mm_diametral_extra_at_500MPa,68.103,31.897,4.525750,current,12.000,10.000,11.362342,FALSE
+0.1mm_diametral_extra_at_500MPa,68.103,31.897,4.525750,candidate,12.000,15.000,7.092391,TRUE
+0.2mm_diametral_extra_at_500MPa,86.206,13.794,9.051500,current,12.000,10.000,14.260738,FALSE
+0.2mm_diametral_extra_at_500MPa,86.206,13.794,9.051500,candidate,12.000,15.000,8.437661,TRUE
+one_side_only,100.000,0.000,12.500000,current,12.000,10.000,16.715985,FALSE
+one_side_only,100.000,0.000,12.500000,candidate,12.000,15.000,9.611629,TRUE

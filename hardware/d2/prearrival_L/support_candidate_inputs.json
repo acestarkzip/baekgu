@@ -1,0 +1,124 @@
+{
+  "status": "PRELIMINARY_SUPPORT_AND_FIT_SCREEN_NOT_RELEASED",
+  "units": {"length": "mm", "force": "N", "stress": "MPa", "moment": "N m"},
+  "source_placement": "../prearrival_I/relief_candidate_input.json",
+  "coordinate_system": {
+    "xy": "D2 linkage plane, T=(0,0), S=(-20,-20)",
+    "z": "servo case output-end face at z=0; positive z toward the moving plates",
+    "load_plane_z_mm": 17.5,
+    "near_crank_face_z_mm": 10.0
+  },
+  "support_architecture": {
+    "description": "15 mm S-C crank and 9 mm thigh centered at z=17.5 mm; 5 mm paired linkage plates at z=2.5..7.5 and 27.5..32.5. A 25T servo horn/coupler drives an 8 mm smooth extension shaft; one far-side bearing per servo axis plus the servo internal output bearing gives a two-support load path.",
+    "servo_near_support_plane_z_mm": 0.0,
+    "servo_near_support_status": "ASSUMED_AT_CASE_END_FOR_BEAM_SCREEN; internal bearing location and radial rating not published in the reviewed supplier specification",
+    "existing_carrier_z_max_adjustment_mm": 0.0,
+    "existing_carrier_note": "Retains the prior z=0 case/carrier end face; near outer link plane starts at z=2.5 mm, giving 2.5 mm nominal axial clearance.",
+    "extension_shaft_diameter_mm": 8.0,
+    "extension_shaft_z_interval_mm": [0.0, 41.5],
+    "bearing_inner_radial_clearance_mm": 0.0,
+    "shaft_material": "steel, grade and heat treatment NOT_SELECTED",
+    "far_bearing": {
+      "candidate": "SKF W 628/8-2Z",
+      "quantity": 2,
+      "bore_mm": 8.0,
+      "outside_diameter_mm": 16.0,
+      "width_mm": 5.0,
+      "center_z_mm": 37.5,
+      "z_interval_mm": [35.0, 40.0],
+      "carrier_bore_diametral_clearance_mm": 0.20,
+      "basic_dynamic_load_rating_N": 715.0,
+      "basic_static_load_rating_N": 300.0,
+      "mass_each_g": 3.8,
+      "source": "SKF official W 628/8-2Z catalogue; C=715 N, C0=300 N, mass=3.8 g; not a PLA carrier capacity or service-life verification"
+    },
+    "support_bridge": {
+      "z_interval_mm": [35.0, 40.0],
+      "thickness_mm": 5.0,
+      "bearing_boss_wall_mm": 3.3,
+      "outer_boss_diameter_mm": 22.6,
+      "mounting_hole_locations": "NOT_CAPTURED; shoulder/chassis mating dimensions required",
+      "retention_and_fasteners": "NOT_CAPTURED"
+    },
+    "horn_crank_standoff": {
+      "case_end_to_crank_near_face_mm": 10.0,
+      "horn_flange_height_mm": 2.5,
+      "seat_gap_mm": 0.15,
+      "nominal_standoff_if_output_protrusion_is_zero_mm": 7.35,
+      "actual_formula_mm": "10.0 - measured_output_face_protrusion - 2.5 - 0.15",
+      "output_face_protrusion_mm": null,
+      "status": "DIMENSIONAL CANDIDATE; C018 shaft projection, horn and spline adapter must be measured before release"
+    },
+    "excluded_interfaces": [
+      "servo output/25T coupler to extension shaft (coaxial torque connection)",
+      "extension shaft through the S crank and T thigh/rocker pivot centers",
+      "extension shaft to bearing inner rings",
+      "bearing outer rings to support bridge pockets"
+    ]
+  },
+  "loads": {
+    "stall_torque_Nm": 2.94,
+    "S_crank_force_at_worst_pose_N": 113.998451,
+    "S_worst_pose_rad": {"thigh": 0.70, "knee": -0.30},
+    "T_thigh_force_screen_N": 22.615385,
+    "T_force_basis": "2.94 N m / 130 mm; same simplified distal-load basis as prearrival_K",
+    "force_direction": "in XY, perpendicular to the Z axis",
+    "load_plane_z_mm": 17.5,
+    "near_support_z_mm": 0.0,
+    "far_support_z_mm": 37.5,
+    "support_shaft_safety_screen_MPa": 20.0,
+    "support_shaft_safety_screen_status": "USER-SUPPLIED PLA+ threshold is not a steel shaft allowable; shaft grade must be selected"
+  },
+  "candidate_crank_neck_width_mm": 12.0,
+  "candidate_crank_thickness_mm": 15.0,
+  "candidate_crank_profile": {
+    "root_width_mm": 12.0,
+    "distal_width_mm": 12.0,
+    "stations_mm_width_mm": [[0.0, 12.0], [33.9865, 12.0]],
+    "status": "12 mm in-plane width retained; thickness increased to 15 mm for the asymmetric-load stress screen"
+  },
+  "candidate_crank_status": "15 mm THICKNESS ALTERNATIVE; paired linkage planes moved symmetrically to ±12.5 mm so both crank/link axial gaps are 2.5 mm",
+  "paired_link_plane_offset_mm": 12.5,
+  "candidate_z_intervals_mm": {
+    "servo_crank": [10.0, 25.0],
+    "thigh": [13.0, 22.0],
+    "shin": [15.0, 20.0],
+    "rocker_left": [2.5, 7.5], "rocker_right": [27.5, 32.5],
+    "long_link_left": [2.5, 7.5], "long_link_right": [27.5, 32.5],
+    "short_link_left": [2.5, 7.5], "short_link_right": [27.5, 32.5],
+    "knee_crank_left": [2.5, 7.5], "knee_crank_right": [27.5, 32.5]
+  },
+  "pin_clearance_sensitivity": {
+    "nominal_short_link_thickness_mm": 5.0,
+    "nominal_short_link_width_mm": 12.0,
+    "nominal_axial_load_area_mm2": 60.0,
+    "nominal_length_source": "D2 pose geometry at the worst S-C force pose",
+    "extra_diametral_hole_clearance_mm": [0.1, 0.2],
+    "radial_contact_gap_difference_mm": "diametral difference / 2",
+    "effective_print_modulus_scenarios_MPa": [500.0, 1000.0, 1500.0, 2000.0],
+    "modulus_status": "SCREENING_ASSUMPTIONS_ONLY; no ordered-filament or printed-coupon modulus data",
+    "joint_stiffness_model": "Each paired link is an equal axial spring k=E*A/L; one side has the additional radial contact gap. Pin, hole bearing, support flexure, and local bending compliance are omitted."
+  },
+  "blind_register": {
+    "blind_depth_mm": 2.8,
+    "depth_basis": "2.5 mm horn boss + 0.15 mm seat gap, rounded up to a 0.2 mm layer-height multiple",
+    "through_m3_holes": true,
+    "merge_channels_enabled_for_blind_option": false,
+    "per_side_hole_clearance_cases_mm": [0.2, 0.3],
+    "interpretation": "This checks retained geometry and material below the register; it does not prove strength of the remaining 0.4/0.6 mm in-plane web in the shallow pocket zone."
+  },
+  "sources": {
+    "servo_specification": "https://www.feetechrc.com/Data/feetechrc/upload/file/20240507/6385067068652648096680943.pdf",
+    "bearing_specification": "https://www.skf.com/group/products/rolling-bearings/ball-bearings/deep-groove-ball-bearings/productid-W%20628%2F8-2Z"
+  },
+  "omitted_or_unverified": [
+    "C018 output shaft projection and internal bearing span/radial load rating",
+    "25T spline coupler geometry and fit, shaft retention, and backlash",
+    "shoulder/chassis mounting holes and carrier tie members",
+    "bearing retaining shoulders, clips, washers, and fasteners",
+    "pin/contact compliance and printed PLA+ modulus",
+    "bearing-seat print tolerance and carrier creep/fatigue",
+    "cables and connector envelopes",
+    "actual horn orientation and crank flip in the z stack"
+  ]
+}

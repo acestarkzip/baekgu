@@ -1,0 +1,3 @@
+actuator,housing_owner_fixed_link,axis_datum_in_D2_plane,driven_joint_or_mechanism,owner_decision,3D_status
+thigh_servo,shoulder,T,thigh q_thigh,LOCKED_BY_OWNER,axis center is D2 reference; measured mounting face and full fit pending
+knee_servo,shoulder,S,D2 S-C crank plus B-C plus A-P plus K-P linkage,LOCKED_BY_OWNER,axis center is D2 reference; static reference envelopes have residual original-arm/femur/carrier collisions; full sweep pending

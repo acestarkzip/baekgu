@@ -1,0 +1,5 @@
+component,qty,geometry_basis,material,mass_each_or_total_g,status
+support_extension_shaft_8mm,2,Ø8 x 41.5 mm solid shaft,steel assumption; grade TBD,32.750,ESTIMATE_NOT_MEASURED
+far_side_bearing_628_8_2Z,2,8x16x5 mm candidate bearing; official SKF nominal mass 3.8 g each,bearing steel,7.600,CATALOG_NOMINAL
+support_bridge_plate,1,5 mm capsule plate with two Ø16.2 bearing pockets; area from supported sweep proxy,"PLA+ assumption, 100% solid, density 1.24 g/cm3",3.894,GEOMETRY_PROXY; 628.135 mm2 x 5.0 mm; shoulder mounting ears excluded
+known_support_added_subtotal,1,"two shafts + two bearings + support bridge only; excludes couplers, retaining hardware and mounting ears",mixed,44.245,PRELIMINARY_ESTIMATE

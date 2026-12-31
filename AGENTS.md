@@ -26,6 +26,7 @@ Through January 25, prioritize a C++ ROS 2 distributed swarm-control portfolio; 
 - 실물 서보는 부하·발열·통신 끊김 정지 시험만 남기고, 사용자의 승인 후 기존 안전 기준에 따라 실행한다. 기존 ROS 2·SLAM·Nav2 및 학습 결과는 필요한 곳에 재사용하되 C++ 군집제어 일정을 우선한다.
 - 공개 저장소에는 공개 가능한 코드와 결과만 기록한다. 비공개 연구 아이디어, 특허 후보, 투자·사업 정보, 인증정보, 개인 데이터 및 미승인 로그/모델을 게시하지 않는다.
 - 관련 범위에 필요한 최소한의 검증을 수행하고 결과를 남긴다. 실물 안전·회귀 검증은 생략하지 않는다. 실제로 하지 않은 코드 실행, 시험, 병합, 배포를 완료라고 표기하지 않는다.
+- 간섭 검사와 질량 계산 결과를 커밋할 때는 재실행 가능한 계산 스크립트, 입력 형상·재료·좌표계·부품 배치와 버전, 실행 방법 및 적용 범위를 함께 커밋한다. 측정값·가정·누락 부품을 구분하고 입력이 없으면 수치를 추정해 채우지 않는다. / Commit reproducible scripts, input geometry, material, coordinate frames, placements and versions, run instructions, and scope with collision and mass results; distinguish measurements, assumptions and omissions.
 
 ## 문서 언어 / Language of documents
 

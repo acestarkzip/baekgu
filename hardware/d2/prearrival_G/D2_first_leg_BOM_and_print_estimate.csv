@@ -1,0 +1,14 @@
+item,qty_per_LF_leg,provisional_spec,estimated_mass_g,source_or_basis,order_status,notes
+LF thigh servo,1,STS3215-C018 12V,55,BrainUs nominal mass; not weighed,Already ordered,Mass in shoulder-frame component row; supplier parts may include horn/screws/cable
+LF knee servo,1,STS3215-C018 12V,55,BrainUs nominal mass; not weighed,Already ordered,Fixed to shoulder at S per owner; servo crank is S-C
+LF shoulder servo,1,STS3215-C018 12V,55,BrainUs nominal mass; not weighed,Already ordered,Mounted at body/base and excluded from detachable leg subtotal
+Horn-to-part screws,8,M3 x 6 mm stainless low-profile socket/flat head,0.6-1.2,4 per horn x 2 servo horns; v0.3 horn four-hole interface,Can order as prototype kit,Confirm head clearance and actual included kit; do not use as center retaining screws
+Servo horn center retaining screws,2,Use C018 included screws; exact length/thread TBD,0,BrainUs says screws included; not measured,Do not order duplicate yet,Check engagement on 3mm test coupon and no contact to servo case
+Servo body mounting screws,8,Use C018/SO-ARM100 reference pattern; length TBD,0,SO101 reference only,Wait for case/holder fit,4 per shoulder-fixed thigh/knee servo; final holder has no mount geometry yet
+Knee pivot bearing references,2,633ZZ candidate: 3 mm bore x 13 mm OD x 5 mm width,6.22 nominal for two EZO 633ZZ,Yertle CAD envelope; EZO 633ZZ manufacturer dimensions and 3.11 g each,Candidate only; final D2 stack not validated,Yertle reference has two; D2 quantity and load/mount/retention need verification
+Knee pivot fasteners,2,M3 x 10 mm candidate,1.8,Original Yertle tibia CAD shows two M3 screw proxies about 10 mm long,Do not order as final,Length depends on two bearing/link stack and nut/cap retention
+Other D2 linkage pivot fasteners,4 axes, M3 shoulder/pivot screws; smooth shank diameter 3 mm; length set from stack,2.5-5.0 mass allowance,Yertle M3 screw reference; D2 stack not defined,Do not order lengths yet,A/P/B/C pivots and shoulder rocker location must be finalized
+Washers + locknuts,6 sets,M3 flat washer and nylon insert locknut candidate,2-4,Standard M3 prototype hardware allowance,Can order small assortment,Do not clamp bearings axially; set controlled side play
+LF 3D printed plate set,1 each of thigh/shin/crank/links,PLA+ white; 0.4 nozzle; 0.2 layer; 3 walls; 4 top/bottom; 15-20% infill,26.1-27.5 net,Idealized flat-plate volume estimate,Quote estimate only,Excludes shoulder carrier/caps/stop parts and support material
+PLA+ filament with 10 percent allowance,1,Same provider/printer profile,28.7-30.2,Plate-only estimated net plus purge/brim allowance,Quote estimate only,About 9.6-10.1 m of 1.75 mm filament at 1.24 g/cm3; not slicer output
+Estimated plate-set print time,1,All parts flat on broad face with no supports,1.5-3.0 h,Flow/time allowance for six separate plates; no machine-specific slice,Quote estimate only,Add carrier and any supports after carrier CAD is complete

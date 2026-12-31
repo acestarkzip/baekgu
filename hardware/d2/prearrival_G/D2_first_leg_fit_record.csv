@@ -1,0 +1,19 @@
+ID,item,acceptance_criterion,verification_method,actual_value,unit,status,notes
+P01,Servo variant,STS3215-C018 12V 1:345 confirmed from label and order,photo and serial label,,,PENDING,
+P02,Thigh servo owner,case fixed to shoulder link at T,assembly inspection and reference mark,,,PENDING,
+P03,Knee servo owner,case fixed to shoulder link at S,assembly inspection and reference mark,,,PENDING,
+P04,Motor bodies,thigh and knee cases do not touch across allowed sweep,measured CAD sweep and hand clearance,,,PENDING,Do not treat reference STEP static fit as pass
+P05,Thigh reach,T-to-K center distance 130 mm,caliper or CAD datum,,mm,PENDING,Locked; record any deviation and re-run simulation
+P06,Foot contact reach,K-to-pad loaded contact face 134 mm,measure with pad at documented load,,mm,PENDING,
+P07,Stance pose,q_thigh 0.35 rad and q_knee -0.52 rad,zero fixture and angle gauge,,rad,PENDING,
+P08,Thigh range,-0.05 to +0.70 rad,unpowered hand clearance then controlled low-speed check,,rad,PENDING,Owner physical target; software/register settings not yet verified
+P09,Knee range,-1.20 to -0.30 rad,coupled D2 linkage sweep,,rad,PENDING,D2 knee motor depends on thigh; q=0 is not home
+P10,Hard stops,stop surfaces meet just outside allowed range without loading servo gears,inspect contact path and measured angles,,rad,PENDING,0.02 rad target only; actual geometry and loads unverified
+P11,D2 linkage,"S-C, B-C, A-P, K-P assembled and branch matches D2 stance",measure pin-center lengths and linkage configuration,,mm,PENDING,Use D2 source geometry and record deviations
+P12,Link/case collision,no collision at grid and continuous/sampled sweep extremes,FreeCAD/physical clearance record,,,PENDING,Check all ranges and mirror handedness
+P13,Cable route,"no tension, pinch, rub, or connector obstruction through full range",visual sweep with installed cable,,,PENDING,
+P14,Fasteners,selected pins/bolts seat without forcing or binding,manual unpowered assembly,,,PENDING,Record actual diameters and fit
+P15,Leg mass,measured mass of one-leg module and hardware,scale after complete assembly,,g,PENDING,Keep separate from whole robot total
+P16,Unpowered assembly,all joints move freely through approved range,hand sweep with power disconnected,,,PENDING,Do not back-drive servo unless permitted by supplier
+P17,Servo mapping,reference count and physical sign recorded for shoulder/thigh/knee,read telemetry and controlled isolated movement,,,PENDING,Only after approved current-limited setup
+P18,Calibration consistency,stance repeated within recorded angle tolerance,repeat fixture alignment and encoder read,,deg,PENDING,Set tolerance before measurement

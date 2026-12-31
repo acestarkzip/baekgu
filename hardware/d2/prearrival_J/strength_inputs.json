@@ -1,0 +1,40 @@
+{
+  "status": "ASSUMPTIONS_ONLY_NOT_VERIFIED_PRINT_STRENGTH",
+  "servo_stall_torque_Nm": 2.94,
+  "reference_strength_MPa": 20.0,
+  "requested_safety_factor": 2.0,
+  "plate_thickness_mm": 5.0,
+  "thigh_original_width_mm": 18.0,
+  "crank_neck_width_mm": 12.0,
+  "thigh_length_mm": 130.0,
+  "crank_section_distance_from_S_mm": 10.3,
+  "thigh_section_start_mm": 10.3,
+  "thigh_section_end_mm": 120.0,
+  "thigh_section_step_mm": 0.1,
+  "horn_diameter_mm": 19.95,
+  "horn_fit_per_side_mm": 0.2,
+  "horn_recess_depth_mm": 2.65,
+  "horn_recess_csg_extra_height_mm": 0.02,
+  "nominal_process": {
+    "material": "PLA+",
+    "layer_height_mm": 0.2,
+    "perimeters": 3,
+    "top_bottom_layers": 4,
+    "infill_percent_range": [
+      15,
+      20
+    ],
+    "nozzle_diameter_mm": 0.4
+  },
+  "model_assumptions": [
+    "2.94 N m is user-supplied stall torque, not a measured operating or continuous torque",
+    "20 MPa is a user-supplied reference strength, not a verified print-specific property",
+    "homogeneous fully solid material throughout; excludes infill and surface voids",
+    "no stress concentration, bolt/contact/bearing, or fatigue factors",
+    "in-plane quasistatic force with no axial-offset, dynamic or out-of-plane loading",
+    "thigh distal load perpendicular to thigh at K, F=T/130 mm, no other forces or torques",
+    "S-C loaded at C along B-C, simple beam supported at S; one actuator at a time",
+    "only actual preview SCAD relief approximation differs from exact proxy by 0.02 mm radial expansion",
+    "bearing pin diameter, fastener supports and end clearances not finalized"
+  ]
+}

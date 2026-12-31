@@ -1,0 +1,55 @@
+# D2 왼쪽 앞다리 사전 설계 G — 2026-12-23
+
+> **정책 #2 범위 업데이트:** 아래 과거의 좁은 보행 범위를 현재 설계 기준으로 사용하지 않습니다. 사용자가 보고한 1~99% 범위와 확장 간섭 검사 범위는 [`../prearrival_H/README.md`](../prearrival_H/README.md)의 정책 #2 기록을 따릅니다.
+
+## 상태
+
+**D2 링크 중심선 기반 파라메트릭 부품 초안과 추정표를 채웠습니다. 전체 하중부품 CAD는 아직 완성되지 않았고, 출력 승인 상태가 아닙니다.** PR #31의 OpenSCAD는 허벅지, 정강이, S-C 서보 크랭크, K-P 크랭크, A-P 링크, B-C 링크, 발 패드 placeholder를 생성하도록 되어 있습니다. `HORN_FIT_CLEARANCE_MM`와 `BODY_POCKET_CLEARANCE_MM`는 독립 변수로 유지됩니다. Gauge_0 결과가 아직 없으므로 몸체 공차는 0.00 mm 예비값입니다.
+
+두 서보 하우징 모두 shoulder에 고정한다는 D2 조건은 유지했습니다. T/S 두 포켓을 가진 실제 load-bearing carrier, 상하 캡, cable guide, stops, pin stack은 아직 CAD에 없습니다. 따라서 지금 상태를 “다리 전체 완성” 또는 “D2 간섭 통과”라고 부르지 않습니다.
+
+## 치수 및 프린터 가정
+
+- T-K 허벅지 축간 거리: 130 mm, 고정
+- shin axis에서 발 패드 접지면까지: 134 mm, 패드 3 mm 예비 포함
+- D2 링크: S-C 33.9865 mm; K-P 32.67393 mm; A-P 126.76028 mm; B-C 36.34238 mm
+- 기준 자세: 허벅지 +0.35 rad, 무릎 -0.52 rad
+- **이전 보행 샘플 범위 (현재 기준 아님)**: 허벅지 +0.10…+0.60 rad; 무릎 -0.52…-0.85 rad
+- 이전 D2 시뮬레이션 기준 범위는 thigh -0.35…1.57, knee -1.57…-0.23 rad였다. 사용자가 정한 **실물 기계 설계 작업 범위**는 thigh -0.05…0.70, knee -1.20…-0.30 rad다. 관련 실제 소프트웨어·서보 레지스터는 아직 수정하거나 검증하지 않았다.
+- PLA+ 1.24 g/cm³, 15–20% infill, 0.4 mm nozzle, 0.2 mm layer, 3 perimeter lines, top/bottom 4 layers 가정
+
+## 움직임 범위 간섭 결과
+
+`gait_range_reference_proxy_sweep.csv`에는 88자세 × 6개 pair의 행이 있습니다. 다만 2026-12-23 원본 CSV가 중간에서 잘렸고 원래 생성 스크립트와 proxy 배치가 저장되지 않았습니다. 32자세는 온전하게 남은 같은 thigh 값의 knee-independent proxy 수치를 복구했으며, **나머지 56자세는 `NOT_CAPTURED`와 빈 수치**입니다. 이 표는 완전한 간섭 계산 결과가 아닙니다. 복구 수치는 `reference_proxy_surviving_values.json`, 생성 방법은 `recover_reference_proxy_sweep.py`에 기록했습니다. 기존 문서의 +0.50 rad 거리 등 손실된 수치는 독립 재현 전까지 근거로 사용하지 않습니다.
+
+복구된 원본 thigh servo proxy ↔ Yertle femur는 thigh +0.55 rad에서 겹침 약 1.60 mm³, +0.60 rad에서 약 59.57 mm³를 기록합니다. 이는 기존 대리 형상에 대한 실패이며 새로운 D2 부품의 결과가 아닙니다. 다른 미완료 결과를 포함해 전체 최소 거리나 통과 여부는 판단할 수 없습니다.
+
+추가 요청 범위 +0.10…+0.70 rad 및 knee -0.52…-0.85 rad의 평면 링크 연결 샘플은 `d2_extended_kinematics_010_070.csv`를 참고합니다. 이는 **3D 간섭 검사가 아닙니다.** 두 서보 받침, 실제 케이블·핀·베어링, 축 방향 위치와 몸체가 완성된 뒤 같은 범위를 다시 검사해야 합니다.
+
+## 질량 및 출력 견적
+
+`LF_D2_part_mass_estimate.csv` has per-part estimates and flags servo/screw inclusion. For the six flat PLA+ plates only, the estimated printed mass is **26.1–27.5 g net**. Add 10% purge/brim allowance: **28.7–30.2 g filament** (about 9.6–10.1 m of 1.75 mm filament). Estimated machine time is **1.5–3.0 hours** for these six parts, not a slicer prediction. The separate 24×18×3 mm foot pad placeholder is not included because the final elastomer and compressed thickness are unknown.
+
+Estimate method: capsule-like plate volume from the D2 center distances, with the v0.3 horn recess/pilot/four M3 holes subtracted where applicable; equivalent FDM solid fraction accounts for 3 walls, 4 top/bottom layers and 15–20% infill. These are geometry estimates, not Bambu Studio output. The carrier and caps are excluded, so this is not a whole-leg quote.
+
+Servo mass is entered separately: two shoulder-mounted C018 motors = **110 g nominal**, excluding any kit item not yet weighed. The body-mounted shoulder DOF servo is another 55 g, owned by `base_link`, and is excluded from the detachable leg subtotal. Original Yertle shoulder reference estimate 23.31 g is not a D2 carrier estimate. The closed-chain crank/rod masses have no defensible single URDF link owner yet; keep those rows separate until the simulator maps the mechanism or documents a lumped-mass approximation.
+
+## 출력 방향 및 분할
+
+Six plate-like components (thigh, shin, S-C crank, K-P crank, A-P link, B-C link) print with their broad flat faces on the bed, holes vertical. This is supportless in the current plate geometry. The horn seat and counterbore face upward; export each part separately. Use the same printer/material/profile as the fit coupons. No carrier or cable tunnel is in this set yet, so no supportless claim is made for those parts.
+
+## 조립 hardware — provisional
+
+- Known order candidate: 8× M3×6 low-profile stainless screws for the four horn-to-part holes on the thigh horn interface and the knee servo crank horn interface (4 each). Confirm the head style/fit against the delivered horns.
+- Each servo’s central horn retaining screw and body screws are reported as supplied. Do not substitute M3×6 for the central retaining screw; confirm its thread and safe engagement with the test coupon/side photo.
+- Original Yertle tibia reference has two `bearing_13mm` CAD components, each envelope Ø13×5 mm, with Ø3 mm through hole; associated screw proxy is about M3×10. These are **reference candidates**, not verified purchased bearing specs or final D2 stack.
+- Five mechanism axis locations beyond servo output need the actual assembly stack mapped (K, P, A/B/C rockers as appropriate). Pivot screw lengths, nuts/washers, and bearing count cannot be made order-ready until cross-section/stack geometry is defined. Do not order final pivot lengths from these estimates.
+
+## Remaining gates
+
+1. Confirm the horn coupon and Gauge_0 fit. Change only the two separate clearance variables with measured fit results.
+2. Add an actual shoulder carrier for two shoulder-fixed motor bodies at T and S. Clear original outer shoulder; include case retention, wire exit, and screw engagement.
+3. Use replacement D2 S-C / B-C / A-P / K-P solids in a 3D collision sweep over the 88 gait poses, then the complete mechanical range. Provide minimum mm clearance and every pose below 2 mm.
+4. Define pivot/bearing stack, hard-stop load path and foot-pad compression. Preserve all D2 pin centers and 130/134 mm reach.
+5. Slice the final STLs with the chosen Bambu printer profile, then update mass from slicer and physical scales.
+

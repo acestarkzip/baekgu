@@ -1,0 +1,50 @@
+{
+  "before": {
+    "csv_sha256": "e60ef348a14f860a7efa1b563e6f9708f0b0324fefd2fe4c5a52ae0c1eb1b4a9",
+    "poses": 304,
+    "pair_rows": 13072,
+    "overlap_rows": 0,
+    "review_gap_rows": 20,
+    "affected_pair_minimum": {
+      "q_thigh_rad": "-0.05",
+      "q_knee_rad": "-1.20",
+      "part_a": "servo_crank",
+      "part_b": "thigh",
+      "gap_mm": "0.975422",
+      "overlap_volume_mm3": "0.000000",
+      "status": "REVIEW_GAP"
+    }
+  },
+  "after": {
+    "csv_sha256": "6f3b8cd09413d7a8a6f54cd412eeb4b9f59f07fccda041a0b8c94dc8cf2d6963",
+    "poses": 304,
+    "pair_rows": 13072,
+    "overlap_rows": 0,
+    "review_gap_rows": 0,
+    "affected_pair_minimum": {
+      "q_thigh_rad": "-0.05",
+      "q_knee_rad": "-1.20",
+      "part_a": "servo_crank",
+      "part_b": "thigh",
+      "gap_mm": "2.674355",
+      "overlap_volume_mm3": "0.000000",
+      "status": "CLEAR_PROXY_ONLY"
+    }
+  },
+  "stop_boundary": {
+    "csv_sha256": "8cfbb762638c896a1b05bc2f7593b42f8f1b2a2c691bf4e57bc13a7f7cab12cc",
+    "poses": 74,
+    "pair_rows": 3182,
+    "overlap_rows": 0,
+    "review_gap_rows": 0,
+    "affected_pair_minimum": {
+      "q_thigh_rad": "-0.07",
+      "q_knee_rad": "-1.22",
+      "part_a": "servo_crank",
+      "part_b": "thigh",
+      "gap_mm": "2.412155",
+      "overlap_volume_mm3": "0.000000",
+      "status": "CLEAR_PROXY_ONLY"
+    }
+  }
+}
