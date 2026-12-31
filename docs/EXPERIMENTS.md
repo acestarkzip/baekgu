@@ -2,12 +2,13 @@
 
 **한국어** · [English](EXPERIMENTS.en.md)
 
-갱신: 2026-12-29. 저장소에 있는 시험 근거를 모으고, 다시 해 보려면 무엇이 빠져 있는지 적는다. 시뮬레이션 결과를 실물 PASS로 바꾸지 않는다.
+갱신: 2027-01-01. 저장소에 있는 시험 근거를 모으고, 다시 해 보려면 무엇이 빠져 있는지 적는다. 시뮬레이션 결과를 실물 PASS로 바꾸지 않는다.
 
 ## 백구 시험
 
 | 시험 | 환경과 설정 | 기록된 결과 | 근거와 재현 | 한계 / 빠진 기록 |
 |---|---|---|---|---|
+| D2 병렬 평가 | Isaac Lab, 2.325 kg | 43,000대 반복 완료, 하중 비교용 40,000대 선정 | [근거와 재계산](../experiments/d2-capacity/README.md) | 시뮬레이션 집계, 실물 미검증 |
 | MuJoCo ROS 2 SLAM·Nav2 네박자 걸음 | RoboStack ROS 2 Jazzy, 리눅스 CPU. MuJoCo 네박자 걸음 0.1 m/s, 시드 0–2, `nav/drive_test.py` | 인수인계에 기록된 `DRIVE_TEST_OK`: 목표 9/9, SLAM 위치 오차 0.1–3.7 cm, 벽과 5–6 cm, 정지·재개 통과, 넘어짐 0 | [시험 기록](../experiments/ros2-nav/README.md), [MuJoCo 안내](../mujoco_sim/README.md), [주행 시험](../mujoco_sim/nav/drive_test.py), [오프라인 시험](../mujoco_sim/test_nav_sim.py) | ROS 2 실행은 인수인계에만 있고 원시 출력은 Git에 없음. 정책 #6 NOT_RUN. 실물 NOT_RUN. Ubuntu apt ROS 2, RViz, MuJoCo 창, macOS NOT_RUN. 라이다·IMU 값과 센서 무게는 가정 |
 | C018 하중 강성 측정 도구 | 가짜 직렬 SDK, 정답 kp를 아는 가상 서보, 12비트 엔코더, `test_stiffness.py` | 가짜 서보에서 kp 25 → 25 (25–26), 176 → 160 (134–197), 352 → 426 (284–852). 시험 뒤 토크를 끔 | [절차와 결과](../robot/sts_bus/README.md#강성-측정-stiffnesspy-2026-12-24), [도구](../robot/sts_bus/stiffness.py), [가짜 서보 시험](../robot/sts_bus/test_stiffness.py) | 시험과 추정이 같은 선형 서보 모델을 씀. 실제 C018 측정 NOT_RUN. 강성, 회전자 관성, 감쇠를 측정값으로 다루지 않는다 |
 | STS3215-C018 후보와 서기 부하 비교 | Ubuntu, PyBullet과 Isaac Sim 5.1 / Isaac Lab 2.3.2, 후보 서보 한계와 무게 가정 | 기록한 PyBullet 조건에서 C018은 넘어지지 않지만 추정 관절 부하가 정격에 가깝다. Isaac 서기 시험은 액추에이터 한계 이름 문제가 있어 두 모델의 토크 비교로 쓸 수 없다 | [C018 보고서](../experiments/servo-c018/README.md), [시뮬레이션 스크립트](../experiments/servo-c018/servo_sim_headless.py), [Isaac 스크립트](../experiments/servo-c018/isaac_servo_stand.py) | 실물 서보 시험 아님. 3c 학습 로그와 체크포인트는 로컬에만 있음. 실행별 소스 SHA와 전체 원시 로그는 보고서에 없음 |
