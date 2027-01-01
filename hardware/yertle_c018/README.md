@@ -5,6 +5,7 @@ Yertle의 다리 길이와 외장 모양을 유지하고, 서보 자리를 STS32
 - [백구 1호기 조립 모델(STEP)](baekgu_yertle_c018.step)
 - [백구 1호기 출력 부품(STL)](stl/) · 출력 방향으로 배치, 단위 mm
 - [부품별 출력 설정(CSV)](prints.csv) · 수량, 재질, 벽, 채움
+- 이전 설계와의 차이: [설계 비교](../../docs/DESIGN_COMPARISON.md)
 - 로봇용 설정: [unit1.py](../../robot/deploy/unit1.py) · [시험](../../experiments/unit1-runtime-0101/README.md)
 - 시뮬레이션: [URDF](../../simulation/yertle_c018/README.md) · [무게 시험](../../experiments/yertle-c018-weight/README.md)
 

@@ -16,6 +16,12 @@ Through January 25, prioritize a C++ ROS 2 distributed swarm-control portfolio; 
 - 기존 결과와 진행 중인 작업을 확인해 중복 실행을 피한다. 재실험할 때는 바꾼 조건이나 재현 목적을 적는다. 맥북에서 가능한 분석과 문서화는 병행한다.
 - 1월 25일까지 C++ ROS 2 군집제어 개발을 우선한다. GPU 배정 원칙은 아래 재학습 보류와 안전·검증 기준을 그대로 따른다. [반납 전 보존 계획](docs/QUAD-SWARM.md)과 [실험 운영 기록](isaac_lab/swarm/RISK.md)을 참고한다.
 
+## 기본 설계 / Default design
+
+- **기본 설계는 백구 1호기다 (Ace, 2027-01-01).** 설계를 따로 지정하지 않은 요청, 출력, 조립, 새 시험, 로봇용 코드는 [hardware/yertle_c018](hardware/yertle_c018/README.md), [URDF](simulation/yertle_c018/README.md), [robot/deploy/unit1.py](robot/deploy/unit1.py)를 쓴다.
+- 구버전 D2와 Yertle 원본은 이전 결과를 재현하거나 비교할 때만 쓰고, 그때는 어느 설계인지 적는다. 부품, 영점 파일, 관절 각도를 섞지 않는다. 차이는 [설계 비교](docs/DESIGN_COMPARISON.md)에 있다.
+- `crawl_gait.py`, `servo_map.py`, `baekgu.urdf`와 기존 학습 정책의 수치는 D2 또는 기존 모델 기준이다. 이전 결과를 지키기 위해 그대로 두며, 1호기의 기준으로 쓰지 않는다.
+
 ## 개발 원칙 / Development rules
 
 - 최신 사용자 요청과 현재 목표를 우선한다. 1월 25일까지 C++ 군집제어를 우선한다. 기존 안전·검증 기준은 낮추지 않는다.
@@ -57,6 +63,7 @@ README, 개발일지, 아카이브 글처럼 밖에 보여 주는 글에 적용�
 ## 참고 문서 / Read as relevant
 
 - [README](README.md): 프로젝트 상태와 근거 링크
+- [설계 비교](docs/DESIGN_COMPARISON.md): Yertle 원본, 구버전 D2, 백구 1호기
 - [실험 기록](docs/EXPERIMENTS.md): 실험 증거 및 기록 방법
 - [검증대장](docs/VERIFICATION.md): 안전 및 정량 검증 기준
 - [개발 환경과 작업 흐름](docs/WORKFLOW.md): 장비 역할, 코드 보호 및 Git 규율

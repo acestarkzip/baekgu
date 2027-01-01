@@ -82,7 +82,7 @@ Through January 25, 2027, prioritize distributed swarm control in C++ and ROS 2:
 
 ## What is different from Yertle
 
-BAEKGU aims to be a robot dog that **feels its own body**. Yertle's PWM servos only receive commands; the STS3215-C018 smart servos also report their real angle, temperature, load and voltage. BAEKGU shows this on the phone and slows down or sits to rest when a servo gets hot (simulation and offline tests so far). The [comparison page](docs/YERTLE_VS_BAEKGU.md) (Korean, English summary) also lists what got worse and what is not proven yet.
+BAEKGU aims to be a robot dog that **feels its own body**. Yertle's PWM servos only receive commands; the STS3215-C018 smart servos also report their real angle, temperature, load and voltage. BAEKGU shows this on the phone and slows down or sits to rest when a servo gets hot (simulation and offline tests so far). Unit 1 is the default design; the [design comparison](docs/DESIGN_COMPARISON.md) (Korean) covers the original Yertle, legacy D2 and Unit 1. The [servo and control comparison](docs/YERTLE_VS_BAEKGU.md) (Korean, English summary) also lists what got worse and what is not proven yet.
 
 ## Roadmap
 

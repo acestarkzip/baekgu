@@ -25,6 +25,7 @@
   <a href="#백구-1호기">백구 1호기</a> ·
   <a href="#빠른-길찾기">빠른 길찾기</a> ·
   <a href="#폴더-안내">폴더 안내</a> ·
+  <a href="docs/DESIGN_COMPARISON.md">설계 비교</a> ·
   <a href="docs/YERTLE_VS_BAEKGU.md">Yertle과의 차이</a> ·
   <a href="docs/VERIFICATION.md">검증대장</a>
 </p>
@@ -38,6 +39,8 @@
 | **백구 1호기 · 현재 설계** | [설계·조립도](hardware/yertle_c018/README.md) · [출력 설정](hardware/yertle_c018/prints.csv) · [전용 URDF](simulation/yertle_c018/baekgu_yertle_c018.urdf) | [Isaac Lab 저속 전진](experiments/unit1-isaac-0101/README.md) · [MuJoCo 무게 시험](experiments/yertle-c018-weight/README.md) |
 | 구버전 D2 | [이전 다리 설계](hardware/d2/README.md) | [6동작 평가](experiments/d2-preprint/README.md)와 이전 시험편 기록을 비교할 때만 사용 |
 | 원본·기존 시뮬레이션 | [Yertle 원본](yertle/design/README.md) · [기존 백구 URDF](simulation/baekgu.urdf) | 원본 참고 및 이전 정책·군집 실험 재현 |
+
+설계, 출력, 새 시험, 로봇용 코드의 기본은 백구 1호기입니다. 세 설계의 장단점은 [설계 비교](docs/DESIGN_COMPARISON.md)에 정리했습니다.
 
 **첫 출력은 [맞춤 확인용 부품 4종](hardware/yertle_c018/README.md#먼저-할-일)부터 시작합니다.** D2 부품을 섞지 마세요. [백구 1호기 모델](simulation/yertle_c018/README.md)은 기존 모델과 관절 영점과 각도 부호가 달라 정책 #6을 그대로 적용할 수 없습니다.
 
