@@ -6,6 +6,7 @@ main에 병합된 변경을 적는다. 항목은 날짜별 최신순이며, 각 
 
 ## 2027-01-02 하루 요약
 
+- [야간 중간 집계](experiments/night-0102/README.md)에 1호기 장시간 보행의 실패 시드, 시험편 목록과 평면 교차 결과를 추가했습니다.
 - [README](README.md)의 대표 비교를 "3대 교차 0/40 → 40/40"에서 [안전 여유를 똑같이 맞춘 비교](experiments/swarm-control/equal_margin_20270101.md)로 바꿨습니다. 기존 CBF의 실패는 최대 0.6 mm 미달이었고, 여유를 1 mm만 줘도 40/40이었습니다. 여유 2 cm에서 정면 2대 2 → 50, 원형 6대 9 → 49, 무작위 10대 39 → 36회입니다 (각 50회, 평면 모델).
 - 1호기 5만 개 환경 시험에 평균 전진 거리 24 cm를 함께 적었습니다. 이미 실행한 군집 시험을 NOT_RUN이나 미구현으로 적은 [군집 안내](robot/swarm_ros2/README.md)와 [요구사항](docs/REQUIREMENTS.md)을 고치고, [검증대장](docs/VERIFICATION.md)에 NOT_RUN을 읽는 법을 적었습니다.
 
