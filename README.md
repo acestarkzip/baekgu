@@ -36,7 +36,7 @@
 
 | 실험 환경 | 확인한 결과 | 검증 범위 |
 |---|---|---|
-| [백구 D2 제작 전 평가](experiments/d2-preprint/README.md) | 단일 GPU **50,000대** 6동작 완료(시드 17) · [43,000대 3개 시드 검증](experiments/d2-capacity/README.md) | 독립 환경 시뮬레이션이며 서보 과부하 개선 필요 |
+| [백구 D2 제작 전 평가](experiments/d2-preprint/README.md) | 단일 GPU **50,000대** 기준 6동작 완료(시드 17·19) · [43,000대 3개 시드 검증](experiments/d2-capacity/README.md) | 독립 환경 시뮬레이션이며 서보 과부하 개선 필요 |
 | [교차로 · 평면 원판 모델](experiments/swarm-control/brake_aware_crossing_20261230.md) | 3대 교차에서 최소 중심 거리 **0.6698 m** | 지연·유실·위치 잡음과 느린 이동을 함께 적용한 4대 사거리에서는 **4/50회**만 성공했습니다. |
 | [대형 유지 · Isaac Lab](isaac_lab/swarm/README.md) | 걷는 3대를 30초씩 평가해 MAPPO **853/1,024회**, 기존 규칙 **649/1,024회** 성공 | 학습 시드는 하나이며 규칙은 해당 환경에서 조정하기 전입니다. |
 | [통신 중단 · ROS 2와 MuJoCo](robot/ros2/README.md) | **180/180회** 마지막 명령 후 **0.52초 이내**에 속도 명령이 0이 됐습니다. | 서로 다른 가상 환경에서 명령 출력을 측정했습니다. 실물 정지 시간은 미측정입니다. |
@@ -47,6 +47,8 @@
   <img src="robot/deploy/phone/media/sim_teleop_2026-12-22.gif" alt="휴대폰으로 시뮬레이션 속 백구 조종" width="640"><br>
   <em>휴대폰 조종 시뮬레이션 (Isaac Lab, 2026-12-22, 이전 정책) · <a href="robot/deploy/README.md">기록</a></em>
 </p>
+
+**[1호기 Isaac Lab 시험](experiments/unit1-isaac-0101/README.md)** · 총중량 2.9 kg에서 14초간 저속 전진한 50,000개 환경 모두 넘어지지 않았습니다. 실물 허용 중량과 연속 운전 시간은 아직 확인하지 않았습니다.
 
 **1호기 구성**
 

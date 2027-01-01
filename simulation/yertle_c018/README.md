@@ -21,12 +21,12 @@
 - 무릎은 실제로 어깨의 서보가 링크로 움직인다. URDF는 고리를 표현하지 못해 독립 관절로 적었고, 허벅지와 무릎 서보가 서로 묶이는 한계는 `mujoco_sim/weight_test.py`의 `cut()`에 있다. URDF 한계만 쓰면 실제로 갈 수 없는 자세가 나온다.
 - 로커와 크랭크는 어깨 링크에, 긴 링크는 허벅지 링크에 붙은 것으로 셈했다.
 
-## Isaac Sim / Isaac Lab (NOT_RUN)
+## Isaac Sim / Isaac Lab
 
 ```sh
-python IsaacLab/scripts/tools/convert_urdf.py simulation/yertle_c018/baekgu_yertle_c018.urdf simulation/usd/baekgu_yertle_c018.usd --merge-joints --headless
+python IsaacLab/scripts/tools/convert_urdf.py simulation/yertle_c018/baekgu_yertle_c018.urdf simulation/usd/baekgu_yertle_c018.usd --merge-joints --joint-target-type none --headless
 ```
 
-변환은 아직 실행하지 않았다. `BAEKGU_USD_PATH`로 이 USD를 넣을 때는 `isaac_lab/yertle_cfg.py`의 시작 자세(허벅지 -0.6, 정강이 +0.9)가 한계 밖이므로 위의 선 자세로 바꿔야 한다. 정책 #6은 다리 비율, 부호, 기본 자세가 달라 그대로 쓸 수 없다.
+USD로 변환해 [1호기 전용 저속 보행 시험](../../experiments/unit1-isaac-0101/README.md)을 실행했다. 생성된 USD와 하위 구성 파일을 함께 보관한다. `BAEKGU_USD_PATH`로 이 USD를 넣을 때는 `isaac_lab/yertle_cfg.py`의 시작 자세(허벅지 -0.6, 정강이 +0.9)가 한계 밖이므로 위의 선 자세로 바꿔야 한다. 정책 #6은 다리 비율, 부호, 기본 자세가 달라 그대로 쓸 수 없다.
 
 원본 Yertle: Copyright (c) 2022 Jerome Alexander Graves, MIT License ([NOTICE](../../NOTICE.md)).
