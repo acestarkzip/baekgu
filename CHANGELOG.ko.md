@@ -6,6 +6,7 @@ main에 병합된 변경을 적는다. 항목은 날짜별 최신순이며, 각 
 
 ## 2027-01-01 하루 요약
 
+- [추가 시드 비교](experiments/unit1-isaac-0101/README.md)에서 2.9 kg의 추정 과부하 1건을 확인하고 각 실행의 최대 부하 관절과 시드를 기록했습니다.
 - [1호기 Isaac Lab 시험](experiments/unit1-isaac-0101/README.md)에 2.9 kg 50,000대 저속 전진, 3 kg 실패 분석, 야간 검증 계획을 기록하고 D2 기준 시험에 시드 19를 추가했습니다.
 - [1호기 무게 시험](experiments/yertle-c018-weight/README.md)과 Yertle 원본 비율 [설계](hardware/yertle_c018/README.md)·[URDF](simulation/yertle_c018/README.md)를 추가했습니다. MuJoCo에서 3.0 kg까지 30/30회 걸었고 3.25 kg에서 처음 넘어졌습니다. 이 단계에서는 MuJoCo만 실행했습니다.
 - [D2 제작 전 평가](experiments/d2-preprint/README.md)에 50,000대 시드 17 완료, VRAM 보호 중단, 관절 범위와 STL 22개 검사 결과를 기록했습니다.

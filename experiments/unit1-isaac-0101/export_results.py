@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-FIELDS = """job n seed mass cap hip_height sway base_dx_mm seconds speed falls joint_out coupling_out overload mean_cm max_rms p95_rms min_free_mib gpu_peak_c cpu_peak_c both link_first same_ms fall_first""".split()
+FIELDS = """job n seed mass cap hip_height sway base_dx_mm seconds speed falls joint_out coupling_out overload mean_cm max_rms p95_rms min_free_mib gpu_peak_c cpu_peak_c both link_first same_ms fall_first peak_seed peak_joint""".split()
 
 
 def read(path):
@@ -40,7 +40,10 @@ def extract(folder):
     mean = sum(float(r["distance_m"]) for r in rows) / len(rows)
     require(abs(mean - z["mean"]["distance_m"]) < 1e-5)
     out = {k: z[k] for k in FIELDS[1:14]}
+    peak = max(rows, key=lambda row: float(row["rms_pct"]))
     out.update(
+        peak_seed=peak["seed"],
+        peak_joint=peak["worst_joint"],
         job=folder.name,
         mean_cm=round(mean * 100, 5),
         max_rms=round(z["max_rms"], 5),
