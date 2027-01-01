@@ -6,6 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2027-01-01 daily summary
 
+- Reorganized the [README](README.en.md) around distributed control and BAEKGU Unit 1. Charted 40 matched trials across three controllers and separated simulation results from servo bench measurements.
 - Added a [design comparison, Korean](docs/DESIGN_COMPARISON.md) of the original Yertle, legacy D2 and BAEKGU Unit 1, and made Unit 1 the default design ([AGENTS.md](AGENTS.md)).
 - Added the [robot-side configuration for BAEKGU Unit 1](experiments/unit1-runtime-0101/README.md). The zero pose, knee conversion and joint ranges were still those of the D2 leg; the default torque limit is now 40 %. 60/60 demos at 2.6 kg (MuJoCo, no hardware). Laid the closed nose STL flat for printing.
 - Standardized the display name **BAEKGU Unit 1** across design and experiment guides. File paths and models are unchanged.
