@@ -12,8 +12,14 @@
 </p>
 
 <p align="center">
+  <strong>C++17 · ROS 2 Jazzy · Python · Isaac Lab · MuJoCo · GitHub Actions</strong>
+</p>
+
+<p align="center">
   <a href="README.md">한국어</a> ·
   <a href="#distributed-control">Control</a> ·
+  <a href="#debugging-example">Debugging</a> ·
+  <a href="#try-it">Try it</a> ·
   <a href="#baekgu-unit-1">Unit 1</a> ·
   <a href="#quick-links">Demos</a> ·
   <a href="#folders">Code</a>
@@ -25,9 +31,14 @@
   <sub>Unit 1 in MuJoCo &nbsp; · &nbsp; 12 physical servos before assembly</sub>
 </p>
 
+<p align="center">
+  <a href="experiments/swarm-control/equal_margin_20270101.md#움직이는-그림"><img src="docs/media/crossing-circle6.en.gif" width="640" alt="Planar simulation of six robots, drawn as circles, swapping places across a ring. On the left the original controller jams in the middle and only three arrive in 60 s. On the right the new controller brings all six home in 28 s."></a><br>
+  <sub>Planar simulation at 6x speed: six robots swap places across a ring. Robots are drawn as circles, not walking models.</sub>
+</p>
+
 - **[Two robots meeting head-on, 2/50 → 50/50](experiments/swarm-control/equal_margin_20270101.md)** · Planar simulation against the original controller, both with the same 2 cm safety margin. Random layouts did not improve.
 - **[Command loss, 180/180 trials](robot/ros2/README.md)** · In ROS 2 and MuJoCo, commanded velocity reached zero within 0.52 s of the last input.
-- **[Zero falls in 50,000 environments](experiments/unit1-isaac-0101/README.md)** · Each independent Isaac Lab world ran one 2.9 kg robot, which walked 24 cm on average in 14 s.
+- **[Zero falls in 50,000 environments, 14 s forward walk](experiments/unit1-isaac-0101/README.md)** · Each independent Isaac Lab world ran one 2.9 kg robot, which walked 24 cm on average. This covers forward walking only: [some robots fell](#baekgu-unit-1) when walking backward or turning.
 
 ## Distributed control
 
@@ -41,9 +52,37 @@ With a safety margin, the original control barrier function (CBF) controller kee
 
 Both controllers used a 2 cm safety margin and the same starting conditions, with 50 trials per layout. A trial passed when all simulated disks stayed **at least 0.60 m apart**, center to center, and reached their goals **within the time limit** (30 s for the three-robot crossing, 60 s otherwise). Neither controller breached the distance. Three-robot crossings succeeded equally often, and mean time fell from 27.0 s to 19.7 s. **Random layouts did not improve.**
 
-**Open problem** · With delay, packet loss, position noise and slower motion combined, only 4 of 50 four-way crossings succeeded. Still to do: resolve right of way, compare with a published avoidance algorithm (ORCA), and test three walking quadrupeds in simulation.
+**Open problem** · With delay, packet loss, position noise and slower motion combined, only [102 of 1,000](experiments/night-0102/README.md) four-way crossings succeeded. Still to do: resolve right of way, compare with a published avoidance algorithm (ORCA), and test three walking quadrupeds in simulation.
 
 [C++ controller](robot/swarm_ros2/src/brake_aware.cpp) · [Earlier failure analysis](experiments/swarm-control/cbf_guard_crossing_20261230.md) · [Trial data](experiments/swarm-control/equal_margin_20270101.csv) · [Reproduction commands](experiments/swarm-control/equal_margin_20270101.md#재현)
+
+## Debugging example
+
+**One odd message from a neighbor left a robot stopped until someone reset it.**
+
+- **Reproduce** · A ROS 2 node received one message stamped 5 ms in the future, one out of order and one duplicate. Each latched a stop.
+- **Cause** · On an odd message, the [receiving code](robot/swarm_ros2/src/controller.cpp) also threw away the last good position. The controller treated that as lost data and asked the command guard to stop.
+- **Fix** · Only the odd message is ignored. The last good position stays usable until its original 0.3 s deadline. Stamps up to 50 ms ahead are accepted as clock differences.
+- **Check** · Robots keep moving in all three cases. They still stop when only odd messages arrive or a value is invalid. The [unit tests](robot/swarm_ros2/test/test_controller.cpp) and [ROS 2 integration test](robot/swarm_ros2/test/three_robots_integration.launch.py) cover this, and [GitHub Actions](.github/workflows/swarm-ros2-jazzy.yml) runs them whenever the swarm code changes.
+
+Verified in simulation. [Full record, Korean](experiments/swarm-control/brake_aware_crossing_20261230.md#이상한-메시지-하나에-영구-정지하던-문제)
+
+## Try it
+
+A C++ compiler is enough to recompute the head-on comparison above, without ROS.
+
+```bash
+git clone --depth 1 https://github.com/acestarkzip/baekgu.git && cd baekgu
+S=robot/swarm_ros2; G=robot/ros2/baekgu_safety
+g++ -std=c++17 -O2 -I$S/include -I$G/include $S/experiments/scenario_eval.cpp $S/src/controller.cpp $S/src/brake_aware.cpp $G/src/command_guard.cpp -o /tmp/scenario_eval
+for mode in cbf brake; do
+  /tmp/scenario_eval headon2 $mode 0.02 0 0 1 0 5001 50 | awk -F, -v m=$mode 'NR>1 {ok += $11} END {print m, ok "/" NR-1}'
+done
+# cbf 2/50
+# brake 50/50
+```
+
+These counts come from GCC on Linux. Other standard libraries, such as Clang’s on macOS, draw different random starting positions, so the counts may differ slightly. To launch nodes for three robots in ROS 2 Jazzy, follow the [swarm guide, Korean](robot/swarm_ros2/README.md#단순-모델-실행과-시험).
 
 ## BAEKGU Unit 1
 
@@ -53,20 +92,21 @@ Both controllers used a 2 cm safety margin and the same starting conditions, wit
 |---|---|
 | [Servo bench](experiments/servo-arrival/README.md) | All 12 servos responded and moved through ±10° without load. Load, heat and physical stopping after link loss remain untested. |
 | [MuJoCo](experiments/unit1-runtime-0101/README.md) | With the Unit 1 code at 2.6 kg, all 60 runs ended in a seated stop after walking and turning. At 2.9 kg, 5 of 60 runs triggered a protective stop before sitting. |
-| [Isaac Lab](experiments/unit1-isaac-0101/README.md) | Across 50,000 environments at 2.9 kg, robots walked 24 cm on average, against about 46 cm at the commanded speed. Peak estimated servo RMS load reached 98.85% of the reference torque. With different seeds, 1 of 8,192 environments exceeded 100%. |
+| [Isaac Lab, 14 s forward](experiments/unit1-isaac-0101/README.md) | Across 50,000 environments at 2.9 kg, robots walked 24 cm on average, against about 46 cm at the commanded speed. Peak estimated servo RMS load reached 98.85% of the reference torque. With different seeds, 1 of 8,192 environments exceeded 100%. |
+| [Isaac Lab, longer walks and other motions](experiments/night-0102/README.md) | None of 8,192 robots fell during a 120 s forward walk at 2.6 kg, but 3 ended behind their starting point. In 30 s tests at 2.9 kg, 407 of 8,192 fell walking backward, and 741 and 724 fell turning left and right. |
 
 These results support a **2.6 kg total mass target** for the build. Next comes a [fit check with four printed parts](hardware/yertle_c018/README.md#먼저-할-일). Physical walking and load capacity remain unverified.
 
 [Design and assembly](hardware/yertle_c018/README.md) · [Print settings](hardware/yertle_c018/prints.csv) · [Unit 1 URDF](simulation/yertle_c018/baekgu_yertle_c018.urdf) · [Servo tools](robot/sts_bus/README.md) · [Design comparison](docs/DESIGN_COMPARISON.md)
-
-> **Legacy models** · Use [D2](hardware/d2/README.md) to reproduce earlier experiments. Keep its parts and calibration files separate. Policy #6 from the [earlier model](simulation/baekgu.urdf) needs adaptation because Unit 1 uses different joint zeros and signs.
 
 ## Quick links
 
 [Experiment index](docs/EXPERIMENTS.en.md) · [Verification ledger](docs/VERIFICATION.md) · [Reproduction guide](docs/REPRODUCIBILITY.md) · [Roadmap](docs/QUAD-SWARM.md) · [Changelog](CHANGELOG.md)
 
 <details>
-<summary><strong>Earlier model demos</strong> · Phone control and policy transfer from Isaac Lab to MuJoCo</summary>
+<summary><strong>Earlier model demos</strong> · Phone control, policy transfer and legacy parts</summary>
+
+> **Legacy models** · Use [D2](hardware/d2/README.md) to reproduce earlier experiments. Keep its parts and calibration files separate. Policy #6 from the [earlier model](simulation/baekgu.urdf) needs adaptation because Unit 1 uses different joint zeros and signs.
 
 Both recordings show simulations of the earlier model.
 
