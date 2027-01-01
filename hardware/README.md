@@ -2,7 +2,7 @@
 
 **한국어** · [English](README.en.md)
 
-## 현재 1호기 · Yertle 원본 비율 + C018
+## 백구 1호기 제작 자료
 
 [설계와 STEP](yertle_c018/README.md) · [출력용 STL](yertle_c018/stl/) · [부품별 출력 설정](yertle_c018/prints.csv) · [전용 URDF](../simulation/yertle_c018/README.md)
 

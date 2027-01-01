@@ -2,7 +2,7 @@
 
 [한국어](README.md) · **English**
 
-> **Legacy D2 experiment** · The [current unit 1 crawl](../unit1-isaac-0101/README.md) uses different motions and controls.
+> **Legacy D2 experiment** · The [BAEKGU Unit 1 crawl](../unit1-isaac-0101/README.md) uses different motions and controls.
 
 > Follow-up on January 1: [50,000 environments completed on seeds 17 and 19](../d2-preprint/README.en.md) with a 500 MiB guard. The original study below used 2,500 MiB.
 
