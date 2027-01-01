@@ -25,25 +25,25 @@
   <sub>백구 1호기 무게 시험 모델(MuJoCo) · 조립 전 실물 서보 12개</sub>
 </p>
 
-- **[3대 교차 성공 0/40 → 40/40](experiments/swarm-control/brake_aware_crossing_20261230.md)** · 평면 시뮬레이션에서 제동 경로를 예측해 거리를 지켰습니다.
+- **[마주 오는 2대의 통과 성공 2/50 → 50/50](experiments/swarm-control/equal_margin_20270101.md)** · 평면 시뮬레이션에서 안전 여유를 2 cm로 똑같이 맞춰 기존 제어기와 비교했습니다. 무작위 배치에서는 나아지지 않았습니다.
 - **[명령 중단 시험 180/180](robot/ros2/README.md)** · ROS 2와 MuJoCo에서 입력이 끊긴 뒤 0.52초 안에 속도 명령이 0이 됐습니다.
-- **[독립 환경 50,000개, 낙상 0건](experiments/unit1-isaac-0101/README.md)** · Isaac Lab에서 환경마다 1호기 한 대(총 2.9 kg)가 14초간 저속 전진했습니다.
+- **[독립 환경 50,000개, 낙상 0건](experiments/unit1-isaac-0101/README.md)** · Isaac Lab에서 환경마다 1호기 한 대(총 2.9 kg)가 14초 동안 평균 24 cm를 천천히 전진했습니다.
 
 ## 분산 군집제어
 
-**세 로봇이 교차로에서 언제 속도를 줄여야 할까요?** 각 로봇의 [ROS 2 노드](robot/swarm_ros2/src/swarm_node.cpp)가 자신의 목표와 이웃의 위치·속도를 바탕으로 속도를 정합니다.
+**마주 오는 로봇들이 서로 막히지 않으려면 어떻게 비켜야 할까요?** 각 로봇의 [ROS 2 노드](robot/swarm_ros2/src/swarm_node.cpp)가 자신의 목표와 이웃의 위치·속도를 바탕으로 속도를 정합니다.
 
-기존 제어기(CBF)는 때로 [안전 노드](robot/ros2/baekgu_safety/src/command_guard.cpp)가 허용하는 것보다 급한 감속을 요구했습니다. 여유 거리를 5 cm 늘리자 거리 위반은 사라졌지만 17회는 시간 안에 도착하지 못했습니다. 새 제어기는 **자신과 이웃이 감속할 때의 경로**를 계산하고 오른쪽으로 비킵니다.
+기존 제어기(CBF)는 안전 여유를 두면 거리를 지키지만 어느 쪽으로 비킬지 정하는 규칙이 없어, 마주 오면 제한 시간 안에 지나가지 못할 때가 많았습니다. 새 제어기는 **자신과 이웃이 감속할 때의 경로**를 계산하고 오른쪽으로 비킵니다.
 
 <p align="center">
-  <a href="experiments/swarm-control/brake_aware_crossing_20261230.csv"><img src="docs/media/crossing-results.svg" width="800" alt="같은 40회 중 기존 CBF는 거리 미달 40회, 여유 5 cm는 성공 23회와 시간 초과 17회, 제동 경로 예측은 40회 모두 성공"></a>
+  <a href="experiments/swarm-control/equal_margin_20270101.md"><img src="docs/media/crossing-results.svg" width="800" alt="같은 안전 여유에서 50회 중 성공 횟수. 정면 2대는 기존 CBF 2회와 새 제어기 50회, 원형 6대 9회와 49회, 사거리 4대 30회와 49회, 3대 교차는 두 배치 모두 50회로 같음, 무작위 5대 45회로 같음, 무작위 10대 39회와 36회"></a>
 </p>
 
-각 열은 동일한 출발 조건에서 세 제어기를 비교한 결과입니다. 원판으로 표현한 로봇 세 대가 중심 간 거리 **0.60 m 이상**을 유지하며 **30초 안에 모두 도착**하면 성공으로 셌습니다. 최소 중심 거리는 기존 0.5994 m에서 0.6698 m로 늘었습니다.
+두 제어기의 안전 여유를 2 cm로 맞추고 배치마다 같은 출발 조건으로 50회씩 시험했습니다. 원판으로 표현한 로봇이 중심 간 거리 **0.60 m 이상**을 유지하며 **제한 시간(3대 교차 30초, 나머지 60초) 안에 모두 도착**하면 성공으로 셌습니다. 거리 위반은 두 제어기 모두 없었습니다. 3대 교차는 성공 횟수가 같고 평균 시간이 27.0초에서 19.7초로 줄었습니다. **무작위 배치에서는 나아지지 않았습니다.**
 
-**남은 과제** · 통신 지연·패킷 유실·위치 오차와 느린 이동이 겹친 4대 사거리에서는 50회 중 4회만 성공했습니다. 통과 순서를 정하는 방법과 걷는 가상 로봇 3대의 교차는 아직 검증하지 않았습니다.
+**남은 과제** · 통신 지연·패킷 유실·위치 오차와 느린 이동이 겹친 4대 사거리에서는 50회 중 4회만 성공했습니다. 통과 순서를 정하는 방법, 공개 회피 알고리즘(ORCA)과의 비교, 걷는 가상 로봇 3대의 교차가 남았습니다.
 
-[C++ 코드](robot/swarm_ros2/src/brake_aware.cpp) · [실패 분석](experiments/swarm-control/cbf_guard_crossing_20261230.md) · [실험 CSV](experiments/swarm-control/brake_aware_crossing_20261230.csv) · [재현 명령](experiments/swarm-control/brake_aware_crossing_20261230.md#재현)
+[C++ 코드](robot/swarm_ros2/src/brake_aware.cpp) · [이전 실패 분석](experiments/swarm-control/cbf_guard_crossing_20261230.md) · [실험 CSV](experiments/swarm-control/equal_margin_20270101.csv) · [재현 명령](experiments/swarm-control/equal_margin_20270101.md#재현)
 
 ## 백구 1호기
 
@@ -53,7 +53,7 @@
 |---|---|
 | [실물 서보](experiments/servo-arrival/README.md) | 12개 모두 통신과 무부하 ±10° 왕복을 확인했습니다. 부하·발열과 통신 중단 시 정지는 미검증입니다. |
 | [MuJoCo](experiments/unit1-runtime-0101/README.md) | 1호기 코드로 총중량 2.6 kg에서 60회 모두 이동·회전 후 앉아 멈췄습니다. 2.9 kg으로 늘리자 60회 중 5회는 앉기 전에 보호 정지가 작동했습니다. |
-| [Isaac Lab](experiments/unit1-isaac-0101/README.md) | 2.9 kg으로 설정한 5만 개 환경에서 최대 추정 서보 부하(RMS)는 기준의 98.85%였습니다. 시드를 바꾸자 8,192개 중 한 환경에서 100%를 넘었습니다. |
+| [Isaac Lab](experiments/unit1-isaac-0101/README.md) | 2.9 kg으로 설정한 5만 개 환경에서 평균 24 cm 전진했습니다. 명령 속도대로라면 약 46 cm입니다. 최대 추정 서보 부하(RMS)는 기준의 98.85%였습니다. 시드를 바꾸자 8,192개 중 한 환경에서 100%를 넘었습니다. |
 
 이 결과를 바탕으로 **총중량 2.6 kg**을 제작 목표로 잡았습니다. 다음 단계는 [부품 4종의 맞춤 확인](hardware/yertle_c018/README.md#먼저-할-일)입니다. 조립 후 보행과 실물 허용 하중은 아직 검증하지 않았습니다.
 
