@@ -1,0 +1,191 @@
+<?xml version="1.0"?>
+<!-- BAEKGU unit 1: original Yertle link lengths with twelve STS3215-C018 servos. Calculated from the 3D design of 2027-01-01, not weighed.
+     Derived from Yertle, Copyright (c) 2022 Jerome Alexander Graves, MIT License (see NOTICE.md). Units: m, kg, rad. x forward, y left, z up.
+     Zero pose: legs straight down. Thigh + turns the knee backward, shin - bends the knee, as in robot/deploy/crawl_gait.py.
+     Loose wires are NOT in the masses. The thigh and shin limits are the outer box: the knee servo limits them together (see README.md). -->
+<robot name="baekgu_yertle_c018">
+  <material name="white"><color rgba="0.96 0.96 0.96 1"/></material>
+  <material name="dark"><color rgba="0.2 0.2 0.22 1"/></material>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0.00447953 0.000722875 -0.0125159" rpy="0 0 0"/>
+      <mass value="1.24554"/>
+      <inertia ixx="1.502370e-03" ixy="1.810524e-05" ixz="4.719678e-06" iyy="1.063212e-02" iyz="-1.090158e-05" izz="1.108286e-02"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/base_link_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/base_link_d.stl"/></geometry><material name="dark"/></visual>
+    <collision><origin xyz="0.0005 0 -0.01235"/><geometry><box size="0.374 0.1136 0.0859"/></geometry></collision>
+  </link>
+  <link name="lf_shoulder">
+    <inertial>
+      <origin xyz="0.00854744 0.0123635 -0.00859791" rpy="0 0 0"/>
+      <mass value="0.20575"/>
+      <inertia ixx="1.177815e-04" ixy="2.166804e-06" ixz="8.847483e-06" iyy="1.231481e-04" iyz="-1.740515e-05" izz="1.184278e-04"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/lf_shoulder_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/lf_shoulder_d.stl"/></geometry><material name="dark"/></visual>
+  </link>
+  <link name="lf_thigh">
+    <inertial>
+      <origin xyz="-0.00427528 -0.00133882 -0.0397726" rpy="0 0 0"/>
+      <mass value="0.06123"/>
+      <inertia ixx="1.104162e-04" ixy="2.676312e-07" ixz="-4.380922e-06" iyy="1.145777e-04" iyz="4.329003e-06" izz="9.261646e-06"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/lf_thigh_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/lf_thigh_d.stl"/></geometry><material name="dark"/></visual>
+  </link>
+  <link name="lf_shin">
+    <inertial>
+      <origin xyz="0.000787974 0.000335718 -0.0441903" rpy="0 0 0"/>
+      <mass value="0.05559"/>
+      <inertia ixx="1.423757e-04" ixy="-1.218990e-07" ixz="4.698635e-06" iyy="1.420399e-04" iyz="-1.140155e-06" izz="5.968590e-06"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/lf_shin_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/lf_shin_d.stl"/></geometry><material name="dark"/></visual>
+    <collision><origin xyz="0 0 -0.12405" rpy="1.570796 0 0"/><geometry><cylinder radius="0.011" length="0.0221"/></geometry></collision>
+  </link>
+  <link name="rf_shoulder">
+    <inertial>
+      <origin xyz="0.0085475 -0.0123635 -0.00859792" rpy="0 0 0"/>
+      <mass value="0.20575"/>
+      <inertia ixx="1.177815e-04" ixy="-2.166675e-06" ixz="8.847371e-06" iyy="1.231480e-04" iyz="1.740521e-05" izz="1.184277e-04"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/rf_shoulder_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/rf_shoulder_d.stl"/></geometry><material name="dark"/></visual>
+  </link>
+  <link name="rf_thigh">
+    <inertial>
+      <origin xyz="-0.00427527 0.00133882 -0.0397726" rpy="0 0 0"/>
+      <mass value="0.06123"/>
+      <inertia ixx="1.104163e-04" ixy="-2.676294e-07" ixz="-4.380920e-06" iyy="1.145778e-04" iyz="-4.329009e-06" izz="9.261653e-06"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/rf_thigh_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/rf_thigh_d.stl"/></geometry><material name="dark"/></visual>
+  </link>
+  <link name="rf_shin">
+    <inertial>
+      <origin xyz="0.000787972 -0.000335718 -0.0441903" rpy="0 0 0"/>
+      <mass value="0.05559"/>
+      <inertia ixx="1.423757e-04" ixy="1.218990e-07" ixz="4.698640e-06" iyy="1.420399e-04" iyz="1.140155e-06" izz="5.968591e-06"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/rf_shin_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/rf_shin_d.stl"/></geometry><material name="dark"/></visual>
+    <collision><origin xyz="0 0 -0.12405" rpy="1.570796 0 0"/><geometry><cylinder radius="0.011" length="0.0221"/></geometry></collision>
+  </link>
+  <link name="lb_shoulder">
+    <inertial>
+      <origin xyz="0.010318 0.0123662 -0.00858222" rpy="0 0 0"/>
+      <mass value="0.20575"/>
+      <inertia ixx="1.176952e-04" ixy="6.670778e-06" ixz="5.694890e-06" iyy="1.235085e-04" iyz="-1.736229e-05" izz="1.188282e-04"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/lb_shoulder_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/lb_shoulder_d.stl"/></geometry><material name="dark"/></visual>
+  </link>
+  <link name="lb_thigh">
+    <inertial>
+      <origin xyz="-0.00427528 -0.00133882 -0.0397726" rpy="0 0 0"/>
+      <mass value="0.06123"/>
+      <inertia ixx="1.104162e-04" ixy="2.676312e-07" ixz="-4.380922e-06" iyy="1.145777e-04" iyz="4.329003e-06" izz="9.261646e-06"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/lb_thigh_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/lb_thigh_d.stl"/></geometry><material name="dark"/></visual>
+  </link>
+  <link name="lb_shin">
+    <inertial>
+      <origin xyz="0.000787974 0.000335718 -0.0441903" rpy="0 0 0"/>
+      <mass value="0.05559"/>
+      <inertia ixx="1.423757e-04" ixy="-1.218990e-07" ixz="4.698635e-06" iyy="1.420399e-04" iyz="-1.140155e-06" izz="5.968590e-06"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/lb_shin_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/lb_shin_d.stl"/></geometry><material name="dark"/></visual>
+    <collision><origin xyz="0 0 -0.12405" rpy="1.570796 0 0"/><geometry><cylinder radius="0.011" length="0.0221"/></geometry></collision>
+  </link>
+  <link name="rb_shoulder">
+    <inertial>
+      <origin xyz="0.010318 -0.0123662 -0.00858222" rpy="0 0 0"/>
+      <mass value="0.20575"/>
+      <inertia ixx="1.176953e-04" ixy="-6.670615e-06" ixz="5.694822e-06" iyy="1.235084e-04" iyz="1.736232e-05" izz="1.188281e-04"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/rb_shoulder_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/rb_shoulder_d.stl"/></geometry><material name="dark"/></visual>
+  </link>
+  <link name="rb_thigh">
+    <inertial>
+      <origin xyz="-0.00427527 0.00133882 -0.0397726" rpy="0 0 0"/>
+      <mass value="0.06123"/>
+      <inertia ixx="1.104163e-04" ixy="-2.676294e-07" ixz="-4.380920e-06" iyy="1.145778e-04" iyz="-4.329009e-06" izz="9.261653e-06"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/rb_thigh_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/rb_thigh_d.stl"/></geometry><material name="dark"/></visual>
+  </link>
+  <link name="rb_shin">
+    <inertial>
+      <origin xyz="0.000787972 -0.000335718 -0.0441903" rpy="0 0 0"/>
+      <mass value="0.05559"/>
+      <inertia ixx="1.423757e-04" ixy="1.218990e-07" ixz="4.698640e-06" iyy="1.420399e-04" iyz="1.140155e-06" izz="5.968591e-06"/>
+    </inertial>
+    <visual><geometry><mesh filename="meshes/rb_shin_w.stl"/></geometry><material name="white"/></visual>
+    <visual><geometry><mesh filename="meshes/rb_shin_d.stl"/></geometry><material name="dark"/></visual>
+    <collision><origin xyz="0 0 -0.12405" rpy="1.570796 0 0"/><geometry><cylinder radius="0.011" length="0.0221"/></geometry></collision>
+  </link>
+  <joint name="lf_shoulder" type="revolute">
+    <parent link="base_link"/><child link="lf_shoulder"/>
+    <origin xyz="0.11968 0.039 0" rpy="0 0 0"/><axis xyz="1 0 0"/>
+    <limit lower="-0.0873" upper="0.3491" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="lf_thigh" type="revolute">
+    <parent link="lf_shoulder"/><child link="lf_thigh"/>
+    <origin xyz="0 0.0382569 0" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <limit lower="0.2443" upper="1.0996" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="lf_shin" type="revolute">
+    <parent link="lf_thigh"/><child link="lf_shin"/>
+    <origin xyz="0 0 -0.13" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <limit lower="-2.3670" upper="-0.8674" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="rf_shoulder" type="revolute">
+    <parent link="base_link"/><child link="rf_shoulder"/>
+    <origin xyz="0.11968 -0.039 0" rpy="0 0 0"/><axis xyz="1 0 0"/>
+    <limit lower="-0.3491" upper="0.0873" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="rf_thigh" type="revolute">
+    <parent link="rf_shoulder"/><child link="rf_thigh"/>
+    <origin xyz="0 -0.0382569 0" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <limit lower="0.2443" upper="1.0996" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="rf_shin" type="revolute">
+    <parent link="rf_thigh"/><child link="rf_shin"/>
+    <origin xyz="0 0 -0.13" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <limit lower="-2.3670" upper="-0.8674" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="lb_shoulder" type="revolute">
+    <parent link="base_link"/><child link="lb_shoulder"/>
+    <origin xyz="-0.11968 0.039 0" rpy="0 0 0"/><axis xyz="1 0 0"/>
+    <limit lower="-0.0873" upper="0.3491" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="lb_thigh" type="revolute">
+    <parent link="lb_shoulder"/><child link="lb_thigh"/>
+    <origin xyz="0 0.0382569 0" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <limit lower="0.2443" upper="1.0996" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="lb_shin" type="revolute">
+    <parent link="lb_thigh"/><child link="lb_shin"/>
+    <origin xyz="0 0 -0.13" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <limit lower="-2.3670" upper="-0.8674" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="rb_shoulder" type="revolute">
+    <parent link="base_link"/><child link="rb_shoulder"/>
+    <origin xyz="-0.11968 -0.039 0" rpy="0 0 0"/><axis xyz="1 0 0"/>
+    <limit lower="-0.3491" upper="0.0873" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="rb_thigh" type="revolute">
+    <parent link="rb_shoulder"/><child link="rb_thigh"/>
+    <origin xyz="0 -0.0382569 0" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <limit lower="0.2443" upper="1.0996" effort="2.94" velocity="4.71"/>
+  </joint>
+  <joint name="rb_shin" type="revolute">
+    <parent link="rb_thigh"/><child link="rb_shin"/>
+    <origin xyz="0 0 -0.13" rpy="0 0 0"/><axis xyz="0 1 0"/>
+    <limit lower="-2.3670" upper="-0.8674" effort="2.94" velocity="4.71"/>
+  </joint>
+</robot>

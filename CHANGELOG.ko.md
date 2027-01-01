@@ -6,6 +6,7 @@ main에 병합된 변경을 적는다. 항목은 날짜별 최신순이며, 각 
 
 ## 2027-01-01 하루 요약
 
+- [1호기 무게 시험](experiments/yertle-c018-weight/README.md)과 Yertle 원본 비율 [설계](hardware/yertle_c018/README.md)·[URDF](simulation/yertle_c018/README.md)를 추가했습니다. MuJoCo에서 3.0 kg까지 30/30회 걸었고 3.25 kg에서 처음 넘어졌습니다. Isaac과 실물은 미실행입니다.
 - [D2 제작 전 평가](experiments/d2-preprint/README.md)에 50,000대 시드 17 완료, VRAM 보호 중단, 관절 범위와 STL 22개 검사 결과를 기록했습니다.
 - [D2 병렬 평가](experiments/d2-capacity/README.md)에 단일 GPU 43,000대 반복 완료, 40,000대 선정 근거, 보호 중단 기록과 서보 부하 재계산 도구를 추가했습니다.
 
