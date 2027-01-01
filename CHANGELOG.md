@@ -6,7 +6,8 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2027-01-01 daily summary
 
-- Added the [unit 1 weight test](experiments/yertle-c018-weight/README.md) with the original-ratio [design](hardware/yertle_c018/README.md) and [URDF](simulation/yertle_c018/README.md). In MuJoCo it walked 30/30 times up to 3.0 kg and first fell at 3.25 kg. Isaac and hardware were not run.
+- Recorded the [unit 1 Isaac Lab evaluation](experiments/unit1-isaac-0101/README.md) with 50,000 environments at 2.9 kg, the 3 kg failure analysis and the overnight plan. Added seed 19 to the D2 baseline.
+- Added the [unit 1 weight test](experiments/yertle-c018-weight/README.md) with the original-ratio [design](hardware/yertle_c018/README.md) and [URDF](simulation/yertle_c018/README.md). In MuJoCo it walked 30/30 times up to 3.0 kg and first fell at 3.25 kg. That initial study covered MuJoCo only.
 - Recorded [D2 preprint results](experiments/d2-preprint/README.en.md) for 50,000 environments on seed 17, the VRAM guard stop, joint range checks and 22 STL files.
 - Added [D2 parallel evaluation](experiments/d2-capacity/README.en.md) with repeated 43,000-environment runs on one GPU, the 40,000 selection, guard stops and servo load recalculation.
 

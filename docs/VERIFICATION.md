@@ -4,6 +4,8 @@
 
 ## 현재 상태와 근거
 
+2027-01-01 [1호기 저속 전진](../experiments/unit1-isaac-0101/README.md)은 독립 환경의 단일 동작 시뮬레이션이다. 2.9 kg 조건이 실험 내 선별 기준을 충족했다. 3 kg은 미충족이다. 실물 부하·발열·통신 끊김 정지와 정식 관문의 상태는 변경하지 않는다.
+
 원본 기준선 9d04e2d2c1da07d5845807bd36b242b1d0eff843: 초기화 이전 122 tree entries, 98 blobs, 22 STL 및 원본 tag v1.0.0/MIT 일치가 기존 기록에 남아 있다. 이번 문서 수정 전 main ed547217d0bffb193897b0ca6a779e78000447b5. 원형 코드/파일 보존은 Git 검증이며 runtime 검증은 아니다. 원본 README의 실험은 upstream evidence. BAEKGU 자체 USD 생성, ROS 실행, 학습, 조립, 보행, 군집, LeRobot은 이 문서 개정에서 시험하지 않았다. Go2 환경 실습도 별개이다.
 
 2026-12-21 서보 후보 평가(STS3215-C018 선택, 시뮬레이션 근거만, 실물 NOT_RUN): [experiments/servo-c018](../experiments/servo-c018/README.md). 유통사 샘플 판매 불가로 G04a 샘플 단계 없이 일괄 구매 결정; G04a/G04b 상태는 변경하지 않음.
