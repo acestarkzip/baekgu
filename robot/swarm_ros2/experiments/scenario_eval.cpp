@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cmath>
 #include <deque>
+#include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <limits>
@@ -68,7 +69,7 @@ Layout make(const std::string & name, unsigned seed) {
 
 struct Row { bool arrived{false}, overlap{false}; double time{0}, nearest{1e9}, changed{0}, us{0}; };
 
-Row run(const Layout & layout, const std::string & mode, double margin, int late_steps, double loss, double follow, double noise, unsigned seed) {
+Row run(const Layout & layout, const std::string & mode, double margin, int late_steps, double loss, double follow, double noise, unsigned seed, std::ostream * trace) {
   const std::size_t n = layout.start.size();
   std::mt19937 gen(seed + 7919u);
   std::uniform_real_distribution<double> chance(0, 1);
@@ -116,6 +117,8 @@ Row run(const Layout & layout, const std::string & mode, double margin, int late
     }
     spent += std::chrono::steady_clock::now() - begin;
     state = next;
+    if (trace) for (std::size_t i = 0; i < n; ++i)
+      *trace << (k + 1) * kDt << ',' << i << ',' << state[i].x << ',' << state[i].y << ',' << layout.goal[i].x << ',' << layout.goal[i].y << '\n';
     bool there = true;
     for (std::size_t i = 0; i < n; ++i) {
       there = there && std::hypot(state[i].x - layout.goal[i].x, state[i].y - layout.goal[i].y) <= kTolerance;
@@ -133,7 +136,7 @@ Row run(const Layout & layout, const std::string & mode, double margin, int late
 
 int main(int argc, char ** argv) {
   try {
-    if (argc != 10) throw std::invalid_argument("usage: scenario_eval LAYOUT MODE(cbf|brake) MARGIN_M LATE_STEPS LOSS FOLLOW NOISE_M FIRST_SEED TRIALS");
+    if (argc != 10 && argc != 11) throw std::invalid_argument("usage: scenario_eval LAYOUT MODE(cbf|brake) MARGIN_M LATE_STEPS LOSS FOLLOW NOISE_M FIRST_SEED TRIALS [TRACE_CSV of the first trial]");
     const std::string layout = argv[1], mode = argv[2];
     const double margin = std::stod(argv[3]), loss = std::stod(argv[5]);
     const int late = std::stoi(argv[4]), trials = std::stoi(argv[9]);
@@ -141,11 +144,17 @@ int main(int argc, char ** argv) {
     const long seed = std::stol(argv[8]);
     if ((mode != "cbf" && mode != "brake") || !(margin >= 0 && margin < 1) || !(loss >= 0 && loss < 1) || late < 0 || late > 100 || !(follow > 0 && follow <= 1.5) || !(noise >= 0 && noise < 0.5) ||
         trials < 1 || trials > 100000 || seed < 0 || seed > 1000000000L) throw std::invalid_argument("a value is out of range");
+    std::ofstream trace;
+    if (argc == 11) {
+      trace.open(argv[10]);
+      if (!trace) throw std::runtime_error("cannot write the trace file");
+      trace << "time_s,robot,x_m,y_m,goal_x_m,goal_y_m\n";
+    }
     std::cout << "layout,mode,margin_m,late_ms,loss,follow,noise_m,seed,arrived,overlap,success,time_s,min_center_distance_m,max_guard_change_mps,compute_us\n"
               << std::fixed;
     for (int t = 0; t < trials; ++t) {
       const unsigned id = static_cast<unsigned>(seed + t);
-      const Row r = run(make(layout, id), mode, margin, late, loss, follow, noise, id);
+      const Row r = run(make(layout, id), mode, margin, late, loss, follow, noise, id, trace.is_open() && t == 0 ? &trace : nullptr);
       std::cout << layout << ',' << mode << ',' << std::setprecision(3) << margin << ',' << late * 20 << ',' << loss << ',' << follow << ',' << noise << ',' << id << ','
                 << r.arrived << ',' << r.overlap << ',' << (r.arrived && !r.overlap) << ',' << std::setprecision(2) << r.time << ','
                 << std::setprecision(6) << r.nearest << ',' << r.changed << ',' << std::setprecision(2) << r.us << '\n';

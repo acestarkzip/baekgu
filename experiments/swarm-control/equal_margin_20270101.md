@@ -54,4 +54,18 @@ g++ -std=c++17 -O2 -I$D/include -I$G/include $D/experiments/scenario_eval.cpp $D
 
 회차별 결과: [820회 CSV](equal_margin_20270101.csv). 새 제어기의 350회는 12월 30일 CSV와 조건이 같고 성공 여부, 시간, 최소 거리가 모두 같았다.
 
+## 움직이는 그림
+
+![원으로 표현한 로봇 6대가 맞은편과 자리를 바꾸는 모습. 왼쪽 기존 CBF는 60초 동안 3대만 도착, 오른쪽 새 제어기는 28초에 모두 도착](../../docs/media/crossing-circle6.gif)
+
+원형 6대 시험의 첫 시드 5001이다. 이 배치에서 CBF는 50회 중 41회, 새 제어기는 1회 실패했다. 원의 반지름은 0.30 m라서 두 원이 닿으면 중심 거리 기준 0.60 m다. 실제보다 6배 빠르게 재생한다.
+
+2027-01-02에 `scenario_eval`의 마지막 인자로 경로를 저장하는 기능을 더했다. 배치 4종, 각 50회에서 계산 시간을 뺀 모든 값이 추가 전과 같았다.
+
+```bash
+/tmp/scenario_eval circle6 cbf 0.02 0 0 1 0 5001 1 /tmp/cbf.csv
+/tmp/scenario_eval circle6 brake 0.02 0 0 1 0 5001 1 /tmp/brake.csv
+python3 robot/swarm_ros2/experiments/render_traces.py /tmp/cbf.csv /tmp/brake.csv docs/media/crossing-circle6.gif --labels "기존 CBF" "제동 경로 예측"
+```
+
 **쓸 곳:** 이동 로봇의 회피 방식을 고를 때 안전 여유를 맞춰 성공률과 시간을 비교하는 기준.
