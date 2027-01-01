@@ -10,6 +10,8 @@
 
 백구(흰색), 황구(노란색), 흑구(검은색)는 외장 색만 다른 [baekgu.urdf](baekgu.urdf), [hwanggu.urdf](hwanggu.urdf), [heukgu.urdf](heukgu.urdf)를 쓴다. 색을 정하고 확인하는 방법은 [색상 기록 (영어)](COLORS.md)에 있다.
 
+실물 1호기 설계의 부품 무게를 넣은 모델은 [yertle_c018/](yertle_c018/README.md)에 있다. 관절 각도의 부호와 0도가 위 모델과 다르다.
+
 NVIDIA Isaac Sim / Isaac Lab에서 쓰려면 Isaac Lab의 변환기로 USD를 만든다. 만들어진 `usd/` 폴더는 언제든 다시 만들 수 있어 커밋하지 않는다.
 
 ```
