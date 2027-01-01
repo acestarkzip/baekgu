@@ -39,7 +39,7 @@ The original control barrier function (CBF) controller sometimes requested sharp
   <a href="experiments/swarm-control/brake_aware_crossing_20261230.csv"><img src="docs/media/crossing-results.en.svg" width="800" alt="Of 40 matched trials, baseline CBF breached the distance threshold 40 times. Adding 5 cm gave 23 successes and 17 timeouts. Braking prediction passed all 40."></a>
 </p>
 
-Each column uses the same starting conditions across controllers. All three simulated disks had to reach their goals **within 30 seconds** and stay **at least 0.60 m apart**, center to center. The new controller’s minimum separation was 0.6698 m.
+Each column uses the same starting conditions across controllers. All three simulated disks had to reach their goals **within 30 seconds** and stay **at least 0.60 m apart**, center to center. Minimum separation increased from 0.5994 m with the original CBF to 0.6698 m with braking prediction.
 
 **Open problem** · With delay, packet loss, position noise and slower motion combined, only 4 of 50 four-way crossings succeeded. The next steps are to resolve right of way and test the controller with three walking quadrupeds in simulation.
 
