@@ -1,6 +1,6 @@
-# 백구 1호기 설계: Yertle 원본 비율 + C018
+# 현재 백구 1호기 설계 · Yertle 원본 비율 + C018
 
-Yertle의 다리 길이와 외장 모양을 유지하고, 서보 자리를 STS3215-C018에 맞춘 설계다. **계산만 했다. 출력, 조립, 부하, 발열은 NOT_RUN이며 전체 출력이나 주문의 승인이 아니다.**
+Yertle의 다리 길이와 외장 모양을 유지하고, 서보 자리를 STS3215-C018에 맞춘 설계다. [Isaac Lab 저속 전진](../../experiments/unit1-isaac-0101/README.md)은 시뮬레이션 결과다. **이 설계의 실물 맞춤·조립·부하·발열은 미검증이며 전체 출력이나 주문은 승인되지 않았다.**
 
 - [baekgu_yertle_c018.step](baekgu_yertle_c018.step): 조립된 전체 모양
 - [stl/](stl/): 출력 부품, 출력 방향으로 놓음 (단위 mm)
@@ -10,13 +10,13 @@ Yertle의 다리 길이와 외장 모양을 유지하고, 서보 자리를 STS32
 ## 요점
 
 - 무게 약 2.54 kg (전선 제외, 계산). 처음 목표 2 kg보다 무겁다.
-- 서보 자리 여유는 한쪽 0.30 mm다. [시험편](../d2/print_I/README.md)이 꽉 끼었던 기록과 공개된 STS3215 STEP을 근거로 정했고, 이 여유로는 아직 끼워 보지 않았다.
+- 서보 자리 여유는 한쪽 0.30 mm다. [이전 D2 시험편](../d2/print_I/README.md)이 꽉 끼었던 기록과 공개된 STS3215 STEP을 근거로 정했고, 이 여유로는 아직 끼워 보지 않았다.
 - 볼트 M3·M4, 베어링 6805ZZ·624ZZ 같은 국내에서 살 수 있는 규격으로 맞췄다.
 - 1호기 앞 덮개는 눈·귀 구멍이 막힌 `nose_closed_unit1.stl`을 쓴다. `nose.stl`은 카메라와 마이크를 달 때 쓴다.
 
 ## 먼저 할 일
 
-`leg_mount_front_left`, `rocker_left`, `crank_left`, `link_left`를 1개씩만 뽑아 서보, 혼, 베어링을 손으로 끼워 본다. 맞기 전에는 나머지를 출력하지 않는다.
+[leg_mount_front_left.stl](stl/leg_mount_front_left.stl), [rocker_left.stl](stl/rocker_left.stl), [crank_left.stl](stl/crank_left.stl), [link_left.stl](stl/link_left.stl)를 1개씩만 뽑아 서보, 혼, 베어링을 손으로 끼워 본다. 맞기 전에는 나머지를 출력하지 않는다.
 
 ## 남은 문제
 

@@ -1,5 +1,7 @@
 # MuJoCo로 백구 다루기
 
+> **현재 1호기** · [무게 시험](../experiments/yertle-c018-weight/README.md)은 [전용 URDF](../simulation/yertle_c018/README.md)와 [weight_test.py](weight_test.py)를 사용한다. 아래 정책 #6 영상은 이전 모델이다.
+
 ![정책 #6이 MuJoCo에서 걷는 모습](../docs/media/baekgu-mujoco-policy6.webp)
 
 *Isaac Lab에서 학습한 정책 #6이 MuJoCo에서 앞으로 걷다가 도는 모습. 시뮬레이션이며 실물 보행은 NOT_RUN.*

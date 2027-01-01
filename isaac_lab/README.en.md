@@ -2,6 +2,8 @@
 
 [한국어](README.md) · **English**
 
+> **Current unit 1** · Use the [dedicated model conversion](../simulation/yertle_c018/README.md) and [evaluation code](../experiments/unit1-isaac-0101/README.md). The training examples below use upstream Yertle.
+
 
 > **Scope:** This describes the inherited Yertle simulation pipeline. Its simulation and ROS 2 results are not physical BAEKGU validation. Current BAEKGU-specific results are indexed in [docs/EXPERIMENTS.md](../docs/EXPERIMENTS.en.md).
 

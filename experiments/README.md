@@ -2,9 +2,17 @@
 
 시험 하나에 폴더 하나. 기록, 그 시험에 쓴 스크립트, 결과 자료를 함께 둔다. 합격 여부는 [검증대장](../docs/VERIFICATION.md)에서만 관리하고, 하지 않은 시험은 PASS로 쓰지 않는다.
 
-- [1호기 Isaac Lab 검증](unit1-isaac-0101/README.md) · 50,000대 저속 보행, 3 kg 낙상 분석, 재현 도구
-- [D2 병렬 평가](d2-capacity/README.md) · 단일 GPU 실행 규모, 처리량 및 서보 과부하 집계
-- [yertle-c018-weight](yertle-c018-weight/README.md): 2027-01-01 Yertle 원본 비율 1호기의 무게 시험 (MuJoCo CPU 시뮬레이션, 실물 미실시)
+## 현재 1호기 · yertle_c018
+
+- [Isaac Lab 저속 전진](unit1-isaac-0101/README.md) · 독립 환경 50,000대, 중량별 낙상과 부하, 재현 도구
+- [MuJoCo 무게 시험](yertle-c018-weight/README.md) · Yertle 원본 비율과 C018을 적용한 1호기
+
+## 구버전 D2
+
+- [병렬 규모 선정](d2-capacity/README.md) · [6동작 평가](d2-preprint/README.md)
+
+## 부품 및 기타 연구 기록
+
 - [servo-c018](servo-c018/README.md): 2026-12-21 국내 조달 서보(STS3215-C018) 평가, 시뮬레이션 근거
 - [gait-c018](gait-c018/README.md): 2026-12-21 C018 보행 (무릎 방향, 토크 벌점, 트롯 참고 걸음, PhysX 설정 원인 확인), 출력물 사전 점검, 시뮬레이션 근거. 대표 수치는 그 문서의 "현재 결과" 표
 - [servo-arrival](servo-arrival/README.md): 서보 도착 점검과 무부하 특성 측정 (실물, 2026-12-22). 통신 끊김 정지·부하·발열은 NOT_RUN

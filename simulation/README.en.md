@@ -4,6 +4,14 @@
 
 [한국어](README.md) · **English**
 
+## Current BAEKGU unit 1
+
+[baekgu_yertle_c018.urdf](yertle_c018/baekgu_yertle_c018.urdf) · [Joint conventions and USD conversion](yertle_c018/README.md) · [Isaac Lab example](../experiments/unit1-isaac-0101/README.md)
+
+The joint names match the earlier [baekgu.urdf](baekgu.urdf), but signs and zeros differ. Do not reuse policy #6 or its initial pose unchanged.
+
+## Upstream Yertle and earlier models
+
 <a href=""><img src="https://img.shields.io/badge/-pyBullet-green?style=for-the-badge" /></a> 
 <a href=""><img src="https://img.shields.io/badge/-.urdf-orange?style=for-the-badge" /></a> 
 

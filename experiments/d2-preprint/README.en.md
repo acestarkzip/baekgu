@@ -2,6 +2,8 @@
 
 [한국어](README.md) · **English**
 
+> **Legacy D2 experiment** · The [current unit 1 crawl](../unit1-isaac-0101/README.md) uses different motions and controls.
+
 On one RTX 5070 Ti Laptop 12 GB, **50,000 independent environments** completed six 10-second motions. The lowest sampled free VRAM across three retries was **833 MiB**. All three retries used seed 17. This measures policy evaluation, without training, swarm interactions or physical walking.
 
 ## Why the earlier runs stopped

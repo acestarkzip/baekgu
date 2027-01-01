@@ -2,6 +2,14 @@
 
 [한국어](README.md) · **English**
 
+## Current unit 1 · Yertle proportions and C018 mounts
+
+[Design and STEP](yertle_c018/README.md) · [Print STL files](yertle_c018/stl/) · [Print settings](yertle_c018/prints.csv) · [Unit 1 URDF](../simulation/yertle_c018/README.md)
+
+Print one each of `leg_mount_front_left`, `rocker_left`, `crank_left` and `link_left` first. Check servo, horn and bearing fit before considering the rest. Keep [legacy D2](d2/README.md) parts separate.
+
+## Purchase and test history
+
 
 Status (2026-12-23): 12 servos arrived and passed unloaded communication, centering and small-motion checks ([record](../experiments/servo-arrival/README.md)); fit, load and thermal tests are NOT_RUN. First print coupons ordered. Original parts list: [Yertle design](../yertle/design/README.en.md).
 
@@ -31,9 +39,9 @@ Older planning note: track original part, quantity, domestic supplier/model, sto
 
 Tools: [sts_bus](../robot/sts_bus/README.md) (two-bus STS3215 setid/check/monitor/center, the settings check before every start (`prepare`, offline tests only), unloaded characterization, max-acceleration register; used on the 12 physical servos 2026-12-22, safety stops on hardware NOT_RUN).
 
-## Baseline first
+## Compatibility with earlier parts
 
-Legs are the exception since 2026-12-21: the original leg parts do not fit the STS3215-C018, so unit #1 uses the redesigned D2 leg ([d2](d2/README.md), draft in PR 31, not printable yet), and the inherited PWM firmware does not drive bus servos. For everything else (body, shell, layout) stay with the original Yertle design for the first physical BAEKGU. The custom smart-head CAD prototype is retired; do not generate, print or install it. Defer new head design until the original-form physical robot is built and basic locomotion and Sim2Real are validated. Any later head must be designed anew and revalidated for mounting, mass, inertia, centre of gravity and clearance.
+D2 was an earlier leg design. Unit 1 keeps Yertle’s leg proportions with C018-specific mounts. The inherited PWM firmware cannot drive the bus servos. The custom smart-head CAD prototype is retired; do not generate, print or install it. Defer new head design until the original-form physical robot is built and basic locomotion and Sim2Real are validated. Any later head must be designed anew and revalidated for mounting, mass, inertia, centre of gravity and clearance.
 
 ## Procurement and safety gates
 
