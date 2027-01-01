@@ -3,12 +3,13 @@
 [한국어](EXPERIMENTS.md) · **English**
 
 
-Updated: 2027-01-01. This page points to evidence already present in the repository and records gaps that matter for reproduction. It does not turn a simulation result into a hardware PASS.
+Updated: 2027-01-02. This page points to evidence already present in the repository and records gaps that matter for reproduction. It does not turn a simulation result into a hardware PASS.
 
 ## BAEKGU-specific experiments
 
 | Experiment | Environment and setup recorded | Result recorded | Evidence and reproduction | Limits / missing provenance |
 |---|---|---|---|---|
+| Jan 2 overnight snapshot | Isaac Lab, 2.6 kg, 120 s and separate C++ disk simulation | 3 of 8,192 had no net forward progress. 60,000 crossing trials analyzed. | [Report in Korean and CSVs](../experiments/night-0102/README.md) | No hardware validation |
 | BAEKGU Unit 1 robot-side code | CPU, MuJoCo, 2.6 kg, 50 s demo, three servo pairs | Upright, sat down and stopped in 60/60 | [Record, Korean](../experiments/unit1-runtime-0101/README.md) | 55/60 at 2.9 kg. No hardware test |
 | BAEKGU Unit 1 crawl | Isaac Lab, 2.9 kg, 14 s | No falls in 50,000 simultaneous environments | [Results and reproduction, Korean](../experiments/unit1-isaac-0101/README.md) | Hardware heat and endurance unverified |
 | D2 parallel evaluation | Isaac Lab, 2.325 kg | 43,000 repeated, 40,000 selected | [Evidence](../experiments/d2-capacity/README.en.md) | Simulation aggregates only |

@@ -1,0 +1,5 @@
+file,test_count,material,walls,infill_pct,sha256,fit,interference,notes
+leg_mount_front_left.stl,1,PLA,4,30,1c32fc9920ee9acb0e1514c3e5d16aa22bba1da23011ac651e3c2b9431ed8935,,,
+rocker_left.stl,1,PLA,3,35,17ef6b05be995cdb5e638fb569685def8fb0e485f68e43b10c285a3b7c72930d,,,
+crank_left.stl,1,PLA,6,100,73de37d23b752bcb23c963632a50088b74ec9e44ebf73468083951ef49b176cc,,,
+link_left.stl,1,PLA,6,100,f8f35a0ab5c7a882f6a9ba959ba2d928bb1f9cb202ee07179bf7372800851a26,,,
