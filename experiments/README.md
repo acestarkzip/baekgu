@@ -4,6 +4,7 @@
 
 ## 백구 1호기 시험
 
+- [로봇용 코드 시험](unit1-runtime-0101/README.md) · 휴대폰 명령부터 엔코더 값까지, MuJoCo, 2.6 kg 60/60
 - [Isaac Lab 저속 전진](unit1-isaac-0101/README.md) · 독립 환경 50,000대, 중량별 낙상과 부하, 재현 도구
 - [MuJoCo 무게 시험](yertle-c018-weight/README.md) · Yertle 원본 비율과 C018을 적용한 1호기
 

@@ -348,7 +348,8 @@ def main():
     p.add_argument("--max-temp", type=int, default=60)
     p.add_argument("--min-volt", type=float, default=10.5)
     p.add_argument("--accel", type=int, default=254, help="prepare: register 41 (254 = fastest measured)")
-    p.add_argument("--torque-limit", type=int, default=1000, help="prepare: register 48, 0-1000 (=0-100%%)")
+    p.add_argument("--torque-limit", type=int, default=400,
+                   help="prepare: register 48, 0-1000 (=0-100%%). 400 = the strength unit 1 was calculated for")
     p.add_argument("--read-only", action="store_true", help="prepare: only read and judge")
     p.add_argument("--out", default="sts_char_logs", help="prepare: folder of the log (not in Git)")
     a = p.parse_args()

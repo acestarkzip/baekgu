@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """BAEKGU zero-jig calibration capture: torque OFF, read-only (never moves a servo).
 
-With every leg held in the zero jig (shoulder 0, thigh 0.35, knee -0.52 rad; see
-experiments/gait-c018/linkage/step_c/servo_zero_definition.md), this reads all 12 encoders
+With every leg held in the zero jig, this reads all 12 encoders
 for ~2 s, checks each one is steady, and writes the calibration CSV that
-robot/deploy/servo_map.py loads (step_c template columns).
+robot/deploy loads (step_c template columns). The jig pose depends on the leg (--robot):
+  unit1 (default)  shoulder 0, thigh 0.5179, knee -1.0634 rad = the assembled STEP of hardware/yertle_c018; unit1.py loads it
+  d2               shoulder 0, thigh 0.35, knee -0.52 rad (experiments/gait-c018/linkage/step_c/servo_zero_definition.md).
+                   Unit 1 cannot reach this pose: its knee stop comes first. Do not force it.
 
   zero   record reference_encoder_count per joint (sign column left as is)
   sign   per joint, YOU move the link a little in the + direction by hand, torque off;
@@ -19,6 +21,7 @@ robot/deploy/servo_map.py loads (step_c template columns).
 """
 import argparse
 import csv
+import math
 import os
 import statistics
 import sys
@@ -26,7 +29,8 @@ import time
 
 from joints import BUSES
 
-STANCE = {"shoulder": 0.0, "thigh": 0.35, "knee": -0.52}
+STANCES = {"unit1": {"shoulder": 0.0, "thigh": 0.5179, "knee": -1.0634},      # same as robot/deploy/unit1.py
+           "d2": {"shoulder": 0.0, "thigh": 0.35, "knee": -0.52}}             # same as robot/deploy/servo_map.py
 HINT = {"shoulder": "발끝이 로봇 왼쪽(+y)으로", "thigh": "발끝이 뒤쪽(-x)으로", "knee": "무릎이 펴지는 쪽으로"}
 COLS = ["leg", "axis", "serial_id", "reference_q_rad", "reference_encoder_count", "physical_sign",
         "observed_positive_direction", "verified_range_rad", "notes"]
@@ -62,7 +66,7 @@ def sign_from(before, after):
     return 1 if d > 0 else -1, d
 
 
-def load(path):
+def load(path, stance=STANCES["unit1"]):
     rows = {}
     if os.path.exists(path):
         with open(path) as f:
@@ -72,7 +76,10 @@ def load(path):
         for j in joints.values():
             leg, axis = leg_axis(j)
             rows.setdefault((leg, axis), {c: "" for c in COLS} | {"leg": leg.upper(), "axis": axis,
-                                                                 "reference_q_rad": STANCE[axis]})
+                                                                 "reference_q_rad": stance[axis]})
+    for (leg, axis), r in rows.items():
+        if abs(float(r["reference_q_rad"] or stance[axis]) - stance[axis]) > 1e-6:
+            raise ValueError(f"{path}: {leg}_{axis}의 영점 자세가 {r['reference_q_rad']} rad라 다른 로봇의 파일이에요 (--robot 확인)")
     return rows
 
 
@@ -156,13 +163,19 @@ def main():
     p.add_argument("--front", default="/dev/ttyACM0")
     p.add_argument("--rear", default="/dev/ttyACM1")
     p.add_argument("--out", default="calibration.csv")
+    p.add_argument("--robot", choices=list(STANCES), default="unit1", help="which leg, so which jig pose")
     a = p.parse_args()
-    rows = load(a.out)
+    stance = STANCES[a.robot]
+    try:
+        rows = load(a.out, stance)
+    except ValueError as e:
+        sys.exit(str(e))
     if a.mode != "show":
         buses, reads = open_reads(a)
         try:
             if a.mode == "zero":
-                print("12개 다리가 모두 영점 지그에 고정돼 있어야 해요. 토크 OFF 확인. 진행하려면 yes:")
+                print(f"{a.robot} 영점 자세: 어깨 0도, 허벅지 {math.degrees(stance['thigh']):.1f}도, 무릎 {math.degrees(stance['knee']):.1f}도")
+                print("네 다리가 모두 영점 지그에 고정돼 있어야 해요. 토크 OFF 확인. 진행하려면 yes:")
                 if input().strip() != "yes":
                     sys.exit("취소했어요.")
                 errs = do_zero(reads, rows, time.strftime("%Y-%m-%d %H:%M"))
@@ -176,10 +189,10 @@ def main():
                 bus.close()
         save(rows, a.out)
         print(f"저장: {a.out}")
-    for r in load(a.out).values():
+    for r in load(a.out, stance).values():
         print(f"  {r['leg']:2s} {r['axis']:8s} count {str(r['reference_encoder_count']):>5s}  sign {str(r['physical_sign']):>2s}")
-    m = missing(load(a.out))
-    print("남은 항목: " + (", ".join(m) if m else "없음 (servo_map.py에서 사용 가능)"))
+    m = missing(load(a.out, stance))
+    print("남은 항목: " + (", ".join(m) if m else "없음 (robot/deploy에서 사용 가능)"))
 
 
 if __name__ == "__main__":

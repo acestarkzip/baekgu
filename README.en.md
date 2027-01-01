@@ -67,6 +67,7 @@ The original control barrier function (CBF) controller assumed it could brake fa
 - 12 smart servos (STS3215-C018, 12 V, in hand) that report angle, temperature, load and voltage
 - Phone control demonstrated in the earlier simulation
 - [BAEKGU Unit 1 URDF](simulation/yertle_c018/README.md) mass estimate of 2.536 kg excluding loose wires. Test masses vary by run.
+- Robot-side code for BAEKGU Unit 1 ([simulation record, Korean](experiments/unit1-runtime-0101/README.md))
 - Not chosen yet: IMU, control computer, battery, emergency stop
 
 Based on the open-source [Yertle](https://github.com/Jerome-Graves/yertle) platform. Inherited files are adapted for BAEKGU, with attribution and the MIT license kept.
@@ -81,7 +82,7 @@ Through January 25, 2027, prioritize distributed swarm control in C++ and ROS 2:
 
 ## What is different from Yertle
 
-BAEKGU aims to be a robot dog that **feels its own body**. Yertle's PWM servos only receive commands; the STS3215-C018 smart servos also report their real angle, temperature, load and voltage. BAEKGU shows this on the phone and slows down or sits to rest when a servo gets hot (simulation and offline tests so far). The [comparison page](docs/YERTLE_VS_BAEKGU.md) (Korean, English summary) also lists what got worse and what is not proven yet.
+BAEKGU aims to be a robot dog that **feels its own body**. Yertle's PWM servos only receive commands; the STS3215-C018 smart servos also report their real angle, temperature, load and voltage. BAEKGU shows this on the phone and slows down or sits to rest when a servo gets hot (simulation and offline tests so far). Unit 1 is the default design; the [design comparison](docs/DESIGN_COMPARISON.md) (Korean) covers the original Yertle, legacy D2 and Unit 1. The [servo and control comparison](docs/YERTLE_VS_BAEKGU.md) (Korean, English summary) also lists what got worse and what is not proven yet.
 
 ## Roadmap
 

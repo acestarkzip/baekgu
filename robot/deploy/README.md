@@ -6,6 +6,7 @@
 |---|---|---|
 | [export_policy.py](export_policy.py) | 학생 체크포인트를 `policy.npz`(가중치) + `policy.json`(입력 순서, 관절 순서, 기본 자세, 행동 크기, 트롯 시계) + `parity.npz`(시뮬레이션 입력·출력 기록)로 내보냄 | Isaac Lab 노트북 |
 | [policy_runtime.py](policy_runtime.py) | numpy만으로 관측 구성, MLP, 잔차 트롯 목표 계산 (torch·Isaac 불필요) | 로봇 제어 컴퓨터 |
+| **[unit1.py](unit1.py)** | **1호기(Yertle 원본 비율)는 이 설정을 쓴다.** 영점 자세, 무릎 링크 식, 관절 범위, 걸음, 힘 40 %, 온도 기준. 이 표의 다른 파일에 적힌 수치는 D2 다리 기준이다 ([시험](../../experiments/unit1-runtime-0101/README.md)) | 로봇 제어 컴퓨터 |
 | [crawl_gait.py](crawl_gait.py) | 정책 없이 걷는 0.1 m/s 네박자 걸음 실행기 (표준 라이브러리만). 명령에 따라 보폭이 바뀌고, 손을 떼면 한 주기 안에 네 발로 섬. 걸음 설정의 유일한 원본 | 로봇 제어 컴퓨터 |
 | [servo_map.py](servo_map.py) | 관절 각도 ↔ 엔코더 카운트. 무릎은 D2 링크 표로 변환·역변환. 영점 지그 보정값이 비어 있으면 거부. 목표는 `clamp_targets`로 다리 작업 범위(허벅지 -0.05\~+0.70, 무릎 -1.20\~-0.30 rad) 안에 두고, 읽은 값이 표를 많이 벗어나면 NaN → 감시기 STOP | 로봇 제어 컴퓨터 |
 | [dry_run.py](dry_run.py) | `parity`: 시뮬레이션과 numpy 결과 비교. `range`: 모든 목표를 카운트로 바꿔 링크 표·카운트 범위 확인 | 어디서나 |
@@ -79,7 +80,7 @@ python3 robot/deploy/dry_run.py range --policy /tmp/baekgu_policy --fake-cal
 4. **개선**: 걸음 계산을 `crawl_gait.py`로 옮기고 [low_speed_gait_check.py](../../mujoco_sim/low_speed_gait_check.py)가 가져다 씀 (이동 전후 관절 각도 차이 1e-15 rad 이하). 전후진은 다리 순서가 달라 반대로 밀면 먼저 네 발로 선 뒤 바꾼다. 속도와 회전은 |vx|/0.1 + |wz|/0.3 ≤ 1로 묶음. 옆걸음은 없음. 휴대폰이 한 번도 연결되지 않았으면 앉지 않고 서서 기다린다. 관절 이름을 주지 않은 감시기(`phone/sim_teleop.py`)는 앉을 수 없으므로 예전처럼 서 있기만 한다.
 5. **전후**: 결과는 [low-speed-gait](../../experiments/low-speed-gait/README.md#로봇-실행기까지-넣은-확인-2026-12-23-밤)에 한 번만 적는다. 발 하나가 들린 순간에 정지를 눌러도 되는지 따로 확인함: 들린 발이 내려올 때까지 기다린 뒤 앉으면 정지가 1.9초에서 3.7초로 늦어지기만 하고 넘어짐(둘 다 0 / 20)과 최대 기울기(4.2°와 3.8°)는 거의 같아, 기다리는 규칙은 넣지 않음. 10초는 예비값. 실물 NOT_RUN.
 
-네박자 걸음 루프 (서보 쓰기 루프는 아직 없음, 승인 후 작성):
+네박자 걸음 루프 (D2 다리 기준. 1호기는 [unit1.py](unit1.py) 맨 위의 순서를 따른다. 서보 쓰기 루프는 아직 없음, 승인 후 작성):
 
 ```python
 sup, gait = Supervisor(range(1, 13), crawl_limits(), joint_names=JOINTS), CrawlController()
@@ -160,7 +161,7 @@ $LAB/isaaclab.sh -p robot/deploy/phone/sim_teleop.py --armature 0.018 --checkpoi
 
 남은 것: 시계가 늦은 휴대폰의 이동 명령은 여전히 무시된다 (정지만 항상 받음). 정지 버튼은 Wi-Fi가 끊기면 전달되지 않으므로 전원 비상정지를 대신하지 않는다.
 
-영점·부호 기록: [sts_bus/capture_zero.py](../sts_bus/capture_zero.py) (토크 OFF, 읽기만)가 `servo_map.py`용 보정 CSV를 만든다.
+영점·부호 기록: [sts_bus/capture_zero.py](../sts_bus/capture_zero.py) (토크 OFF, 읽기만)가 보정 CSV를 만든다. 1호기는 `--robot unit1`(기본), D2 다리는 `--robot d2`이고 서로 바꿔 쓰면 거부한다.
 
 ### 휴대폰으로 시뮬레이션 조종 (2026-12-22, 화면 녹화에서 발췌)
 

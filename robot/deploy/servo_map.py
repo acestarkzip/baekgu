@@ -13,6 +13,8 @@ Commands and readings are treated differently. to_counts refuses a target outsid
 the count range, clamp_targets a NaN (ValueError: the loop must cut torque). to_joints never raises on a reading: a knee
 pushed a little past the table edge is extrapolated, anything further is NaN, which supervisor.py turns
 into a STOP. clamp_targets keeps policy targets inside the mechanical working range of the leg.
+
+Everything here is the D2 leg (training and MuJoCo use it). Unit 1 is NOT a D2 leg: use unit1.py on the robot.
 """
 from __future__ import annotations
 
@@ -65,6 +67,7 @@ def clamp_targets(q):
 
 class Linkage:
     """m(q_thigh, q_knee) on the regular D2 grid; out-of-grid poses raise."""
+    stance = STANCE                  # zero-jig pose; ServoMap takes it from its linkage
 
     def __init__(self, path=D2_CSV):
         with open(path) as f:
@@ -137,7 +140,7 @@ class Cal:
     q_ref: float
 
 
-def load_calibration(path):
+def load_calibration(path, stance=STANCE):
     """leg,axis,...,reference_q_rad,reference_encoder_count,physical_sign rows (step_c template)."""
     cal, missing = {}, []
     with open(path) as f:
@@ -148,9 +151,9 @@ def load_calibration(path):
         if not n or s not in ("1", "-1", "+1"):
             missing.append(f"{leg}_{axis}")
             continue
-        q = float(r["reference_q_rad"] or STANCE[axis])
-        if abs(q - STANCE[axis]) > 1e-6:
-            raise ValueError(f"{leg}_{axis}: calibration must be taken at the jig stance ({STANCE[axis]} rad)")
+        q = float(r["reference_q_rad"] or stance[axis])
+        if abs(q - stance[axis]) > 1e-6:
+            raise ValueError(f"{leg}_{axis}: calibration must be taken at the jig stance ({stance[axis]} rad)")
         cal[(leg, axis)] = Cal(int(n), int(s), q)
     missing += [f"{l}_{a}" for l in LEGS for a in AXES if (l, a) not in cal and f"{l}_{a}" not in missing]
     if missing:
@@ -160,16 +163,17 @@ def load_calibration(path):
 
 class ServoMap:
     def __init__(self, calibration, linkage=None):
-        self.cal = load_calibration(calibration) if isinstance(calibration, (str, Path)) else calibration
         self.link = linkage or Linkage()
+        self.stance = self.link.stance
+        self.cal = load_calibration(calibration, self.stance) if isinstance(calibration, (str, Path)) else calibration
 
     def to_counts(self, q: dict) -> dict:
         """{joint_name: rad} for all 12 joints -> {joint_name: encoder count}; raises if out of range."""
         out = {}
         for leg in LEGS:
             qt, qk = q[joint_name(leg, "thigh")], q[joint_name(leg, "knee")]
-            rel = {"shoulder": q[joint_name(leg, "shoulder")] - STANCE["shoulder"],
-                   "thigh": qt - STANCE["thigh"],
+            rel = {"shoulder": q[joint_name(leg, "shoulder")] - self.stance["shoulder"],
+                   "thigh": qt - self.stance["thigh"],
                    "knee": float(self.link.motor(qt, qk)) - self.link.m0}
             for axis in AXES:
                 c = self.cal[(leg, axis)]
@@ -185,8 +189,8 @@ class ServoMap:
         out = {}
         for leg in LEGS:
             rel = {a: self.cal[(leg, a)].sign * (n[joint_name(leg, a)] - self.cal[(leg, a)].n_ref) / K for a in AXES}
-            qt = STANCE["thigh"] + rel["thigh"]
-            out[joint_name(leg, "shoulder")] = STANCE["shoulder"] + rel["shoulder"]
+            qt = self.stance["thigh"] + rel["thigh"]
+            out[joint_name(leg, "shoulder")] = self.stance["shoulder"] + rel["shoulder"]
             out[joint_name(leg, "thigh")] = qt
             out[joint_name(leg, "knee")] = self.link.knee_reading(qt, self.link.m0 + rel["knee"])
         return out

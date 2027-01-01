@@ -57,8 +57,8 @@ python3 sts_char.py hold  --id 3 --seconds 600 --torque-limit 1000 --label C4_kn
 
 ```
 python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1 --read-only
-python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1                       # 41 = 254, 48 = 1000
-python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1 --torque-limit 500    # 첫 조립 시험용으로 힘 제한
+python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1                       # 41 = 254, 48 = 400 (힘 40 %, 2027-01-01부터 기본값)
+python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1 --torque-limit 1000   # 힘 제한 없음. 1호기 부품은 40 %로 계산했으므로 쓰지 않는다
 ```
 
 41과 48은 RAM이라 전원이 꺼지거나 전압이 꺼지면 돌아간다. 48을 낮추면 서보가 부품에 주는 힘도 줄지만, 토크 상한과 실제 N·m의 관계는 측정 전이다 (C3).
@@ -72,7 +72,9 @@ python3 baekgu_bus.py prepare --front /dev/ttyACM0 --rear /dev/ttyACM1 --torque-
 
 ## 영점 보정 기록 (capture_zero.py, 2026-12-22)
 
-토크 OFF, 읽기만 한다. 다리를 영점 지그(어깨 0, 허벅지 0.35, 무릎 -0.52 rad)에 고정하고 `zero`로 12개 엔코더 값을 2초간 읽어 흔들림(4 counts 이내)을 확인한 뒤 저장. `sign`은 손으로 관절을 + 방향으로 조금 움직여 부호를 기록 (기어 서보를 손으로 돌려도 되는지 공급사 안내 확인, 천천히 작은 각도). 결과 CSV는 [deploy/servo_map.py](../deploy/servo_map.py)가 그대로 읽는다. 흔들린 관절은 값을 지우고 다시 하라고 알려 준다.
+토크 OFF, 읽기만 한다. 다리를 영점 지그에 고정하고 `zero`로 12개 엔코더 값을 2초간 읽어 흔들림(4 counts 이내)을 확인한 뒤 저장. `sign`은 손으로 관절을 + 방향으로 조금 움직여 부호를 기록 (기어 서보를 손으로 돌려도 되는지 공급사 안내 확인, 천천히 작은 각도). 결과 CSV는 [deploy/unit1.py](../deploy/unit1.py)가 그대로 읽는다. 흔들린 관절은 값을 지우고 다시 하라고 알려 준다.
+
+영점 자세는 다리마다 다르다. 1호기(`--robot unit1`, 기본)는 어깨 0, 허벅지 0.5179, 무릎 -1.0634 rad로 CAD 조립 자세와 같다. D2 다리(`--robot d2`)는 0, 0.35, -0.52 rad이며, **1호기를 이 자세로 억지로 맞추면 안 된다** (무릎 멈춤턱에 먼저 걸린다). 1호기용 지그는 아직 설계하지 않았다.
 
 ```
 python3 capture_zero.py zero --front /dev/ttyACM0 --rear /dev/ttyACM1 --out calibration.csv

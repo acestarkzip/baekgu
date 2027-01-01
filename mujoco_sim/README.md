@@ -17,6 +17,7 @@
 | [sysid_servo.py](sysid_servo.py) | 실제 C018 기록에 서보 모델을 맞춤 (system identification) | `pip install "mujoco[sysid]"`, 서보 기록(비공개) |
 | [mjlab_task.py](mjlab_task.py) | mjlab(MuJoCo Warp)에서 직접 걷기 학습 | 학습은 NVIDIA GPU, `pip install mjlab==1.6.2` |
 | [mjlab_export.py](mjlab_export.py) | mjlab 정책(.onnx)을 `policy_walk.py`와 실물 실행기가 읽는 폴더로 변환 | `onnx` (mjlab과 함께 설치됨) |
+| [unit1_runtime_check.py](unit1_runtime_check.py) | 1호기 로봇용 코드를 휴대폰 명령부터 엔코더 값까지 돌리는 시험 ([기록](../experiments/unit1-runtime-0101/README.md)) |
 | [weight_test.py](weight_test.py), [test_weight.py](test_weight.py) | 1호기 설계(Yertle 원본 비율)가 몇 kg까지 걷는지 시험 ([기록](../experiments/yertle-c018-weight/README.md)) | CPU |
 | [test_mujoco.py](test_mujoco.py) | 모델, 정책 실행기, 서보 맞춤의 오프라인 시험 (PR마다 자동 실행) | CPU |
 
