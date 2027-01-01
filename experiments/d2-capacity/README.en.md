@@ -2,6 +2,8 @@
 
 [한국어](README.md) · **English**
 
+> Follow-up on January 1: [50,000 environments completed on seed 17](../d2-preprint/README.en.md) with a 500 MiB guard. The original study below used 2,500 MiB.
+
 On one RTX 5070 Ti Laptop 12 GB, **43,000** simulated robots completed all six motions on three seeds. **31,232** environments gave the highest throughput. We selected **40,000** for large load comparisons.
 
 ## Results and operating choice

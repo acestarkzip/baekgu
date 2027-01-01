@@ -6,6 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2027-01-01 daily summary
 
+- Recorded [D2 preprint results](experiments/d2-preprint/README.en.md) for 50,000 environments on seed 17, the VRAM guard stop, joint range checks and 22 STL files.
 - Added [D2 parallel evaluation](experiments/d2-capacity/README.en.md) with repeated 43,000-environment runs on one GPU, the 40,000 selection, guard stops and servo load recalculation.
 
 ## 2026-12-30 daily summary
