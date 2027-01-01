@@ -69,6 +69,7 @@
 - 각도·온도·부하·전압을 알려 주는 스마트서보 STS3215-C018 12개 (12 V, 보유)
 - 휴대폰 웹 조종은 기존 시뮬레이션에서 확인했습니다.
 - [백구 1호기 URDF](simulation/yertle_c018/README.md) 계산 무게 2.536 kg(전선 제외). 시험별 총중량은 별도로 설정합니다.
+- 백구 1호기 전용 로봇 코드 ([시뮬레이션 기록](experiments/unit1-runtime-0101/README.md))
 - 아직 고르지 않음: IMU, 제어 컴퓨터, 배터리, 비상 정지
 
 오픈소스 [Yertle](https://github.com/Jerome-Graves/yertle)을 바탕으로 합니다. 물려받은 파일은 백구에 맞게 고치며, 원저작자 표시와 MIT 라이선스는 유지합니다.

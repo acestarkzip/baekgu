@@ -6,6 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2027-01-01 daily summary
 
+- Added the [robot-side configuration for BAEKGU Unit 1](experiments/unit1-runtime-0101/README.md). The zero pose, knee conversion and joint ranges were still those of the D2 leg; the default torque limit is now 40 %. 60/60 demos at 2.6 kg (MuJoCo, no hardware). Laid the closed nose STL flat for printing.
 - Standardized the display name **BAEKGU Unit 1** across design and experiment guides. File paths and models are unchanged.
 - Separated BAEKGU Unit 1 build files and results from legacy D2 and upstream Yertle, and corrected the mass description.
 - Added [additional seeds](experiments/unit1-isaac-0101/README.md) and peak joint attribution. One of 8,192 environments exceeded the RMS reference at 2.9 kg.

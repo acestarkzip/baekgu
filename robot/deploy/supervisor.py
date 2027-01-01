@@ -75,10 +75,10 @@ class SupervisorLimits:
 
 
 class Supervisor:
-    def __init__(self, servo_ids, limits: SupervisorLimits | None = None, joint_names=None):
-        """joint_names: the 12 names in the order of q and target; enables SIT."""
+    def __init__(self, servo_ids, limits: SupervisorLimits | None = None, joint_names=None, crouch=CROUCH):
+        """joint_names: the 12 names in the order of q and target; enables SIT. crouch: pose the SIT ends in (D2 leg by default)."""
         self.L = limits or SupervisorLimits()
-        self.crouch = None if joint_names is None else [CROUCH[joint_axis(n)] for n in joint_names]
+        self.crouch = None if joint_names is None else [crouch[joint_axis(n)] for n in joint_names]
         if self.crouch is not None and len(set(joint_names)) != N_JOINTS:
             raise ValueError(f"joint_names must be {N_JOINTS} different joints")
         self.servo = SafetyMonitor(list(servo_ids), self.L.servo)

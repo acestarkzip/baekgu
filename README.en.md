@@ -67,6 +67,7 @@ The original control barrier function (CBF) controller assumed it could brake fa
 - 12 smart servos (STS3215-C018, 12 V, in hand) that report angle, temperature, load and voltage
 - Phone control demonstrated in the earlier simulation
 - [BAEKGU Unit 1 URDF](simulation/yertle_c018/README.md) mass estimate of 2.536 kg excluding loose wires. Test masses vary by run.
+- Robot-side code for BAEKGU Unit 1 ([simulation record, Korean](experiments/unit1-runtime-0101/README.md))
 - Not chosen yet: IMU, control computer, battery, emergency stop
 
 Based on the open-source [Yertle](https://github.com/Jerome-Graves/yertle) platform. Inherited files are adapted for BAEKGU, with attribution and the MIT license kept.

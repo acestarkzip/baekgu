@@ -32,11 +32,12 @@ class T(unittest.TestCase):
         reads = {n: (lambda i: pos[i]) for n in BUSES}
         d = tempfile.mkdtemp()
         path = os.path.join(d, "cal.csv")
-        rows = cz.load(path)
+        d2 = cz.STANCES["d2"]
+        rows = cz.load(path, d2)
         cz.sample.__defaults__ = (3, 0.0)
         self.assertEqual(cz.do_zero(reads, rows, "test"), [])
         cz.save(rows, path)
-        self.assertEqual(len(cz.missing(cz.load(path))), 12)       # signs still missing
+        self.assertEqual(len(cz.missing(cz.load(path, d2))), 12)       # signs still missing
         # sign: every "move" step adds +60 counts on odd IDs, -60 on even IDs
 
         def ask(prompt):
@@ -44,10 +45,10 @@ class T(unittest.TestCase):
                 for i in ALL:
                     pos[i] += 60 if i % 2 else -60
             return ""
-        rows = cz.load(path)
+        rows = cz.load(path, d2)
         cz.do_sign(reads, rows, ask=ask)
         cz.save(rows, path)
-        self.assertEqual(cz.missing(cz.load(path)), [])
+        self.assertEqual(cz.missing(cz.load(path, d2)), [])
         from servo_map import ServoMap, load_calibration
         cal = load_calibration(path)
         self.assertEqual(cal[("lf", "shoulder")].n_ref, 1537)
