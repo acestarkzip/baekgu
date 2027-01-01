@@ -4,15 +4,21 @@
 
 **한국어** · [English](README.en.md)
 
+## 현재 백구 1호기
+
+[baekgu_yertle_c018.urdf](yertle_c018/baekgu_yertle_c018.urdf) · [관절 영점과 USD 변환](yertle_c018/README.md) · [Isaac Lab 실행 예시](../experiments/unit1-isaac-0101/README.md)
+
+기존 `baekgu.urdf`와 관절 이름은 같지만 각도 부호와 영점이 다르다. 기존 정책 #6과 시작 자세를 그대로 적용하지 않는다.
+
+## 원본 Yertle과 기존 색상별 모델
+
 <img width="400" alt="Yertle 로봇 모델" src="https://user-images.githubusercontent.com/12387040/177196016-99242a4f-4778-4c39-b6a1-576d3acc98ad.png">
 
 로봇 모델은 URDF 파일 [yertle.urdf](yertle.urdf)이다. 바로 시뮬레이션에 쓸 수 있다. 관성 값이 물리적으로 맞고, 다리 관절 12개는 펌웨어에서 가져온 한계가 있는 회전 관절이며, 액추에이터에는 힘과 속도 한계가 있다. 그래서 같은 모델이 PyBullet과 PhysX 기반 시뮬레이터에서 모두 동작한다.
 
 백구(흰색), 황구(노란색), 흑구(검은색)는 외장 색만 다른 [baekgu.urdf](baekgu.urdf), [hwanggu.urdf](hwanggu.urdf), [heukgu.urdf](heukgu.urdf)를 쓴다. 색을 정하고 확인하는 방법은 [색상 기록 (영어)](COLORS.md)에 있다.
 
-실물 1호기 설계의 부품 무게를 넣은 모델은 [yertle_c018/](yertle_c018/README.md)에 있다. 관절 각도의 부호와 0도가 위 모델과 다르다.
-
-NVIDIA Isaac Sim / Isaac Lab에서 쓰려면 Isaac Lab의 변환기로 USD를 만든다. 만들어진 `usd/` 폴더는 언제든 다시 만들 수 있어 커밋하지 않는다.
+아래 예시는 원본 Yertle용이다. NVIDIA Isaac Sim / Isaac Lab에서 쓰려면 Isaac Lab의 변환기로 USD를 만든다. 만들어진 `usd/` 폴더는 언제든 다시 만들 수 있어 커밋하지 않는다.
 
 ```
 python IsaacLab/scripts/tools/convert_urdf.py simulation/yertle.urdf simulation/usd/yertle.usd --merge-joints --headless

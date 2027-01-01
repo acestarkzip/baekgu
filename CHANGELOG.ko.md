@@ -6,6 +6,7 @@ main에 병합된 변경을 적는다. 항목은 날짜별 최신순이며, 각 
 
 ## 2027-01-01 하루 요약
 
+- 현재 1호기 `yertle_c018`과 구버전 D2, 원본 Yertle의 설계·출력 파일·시험 기록을 구분하고 모델 질량 안내를 바로잡았습니다.
 - [추가 시드 비교](experiments/unit1-isaac-0101/README.md)에서 2.9 kg의 추정 과부하 1건을 확인하고 각 실행의 최대 부하 관절과 시드를 기록했습니다.
 - [1호기 Isaac Lab 시험](experiments/unit1-isaac-0101/README.md)에 2.9 kg 50,000대 저속 전진, 3 kg 실패 분석, 야간 검증 계획을 기록하고 D2 기준 시험에 시드 19를 추가했습니다.
 - [1호기 무게 시험](experiments/yertle-c018-weight/README.md)과 Yertle 원본 비율 [설계](hardware/yertle_c018/README.md)·[URDF](simulation/yertle_c018/README.md)를 추가했습니다. MuJoCo에서 3.0 kg까지 30/30회 걸었고 3.25 kg에서 처음 넘어졌습니다. 이 단계에서는 MuJoCo만 실행했습니다.
