@@ -36,6 +36,9 @@ class Evidence(unittest.TestCase):
             self.assertEqual(
                 len([r for r in rows if r["seed"] == seed and r["n"] == "16384" and r["mass"] == "2.9"]), 1
             )
+        extra = index["eve-margin2"]
+        self.assertEqual((extra["peak_seed"], extra["peak_joint"], extra["overload"]), ("302910", "lb_shin", "1"))
+        self.assertEqual(index["eve-margin4"]["overload"], "0")
         a = index["eve-base"]
         self.assertEqual(
             [int(a[k]) for k in ("falls", "coupling_out", "overload", "link_first", "same_ms", "fall_first")],
