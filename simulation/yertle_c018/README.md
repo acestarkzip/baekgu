@@ -1,10 +1,10 @@
-# 현재 백구 1호기 URDF (Yertle 원본 비율 + C018)
+# 백구 1호기 URDF
 
 총무게 **2.536 kg**인 시뮬레이션 모델이다. 3D 설계에서 계산한 값이며 저울로 재지 않았다. 느슨한 전선(약 0.06~0.1 kg 추정)은 들어 있지 않다.
 
-- [baekgu_yertle_c018.urdf](baekgu_yertle_c018.urdf), [meshes/](meshes/) (단위 m, 면 수를 줄인 보기용 모양)
+- [백구 1호기 모델(URDF)](baekgu_yertle_c018.urdf), [meshes/](meshes/) (단위 m, 면 수를 줄인 보기용 모양)
 - [parts.csv](parts.csv): 링크마다 들어간 부품과 무게
-- 설계 파일: [hardware/yertle_c018](../../hardware/yertle_c018/README.md) · 무게 시험: [기록](../../experiments/yertle-c018-weight/README.md)
+- 설계 파일: [백구 1호기 설계와 3D 출력](../../hardware/yertle_c018/README.md) · 무게 시험: [기록](../../experiments/yertle-c018-weight/README.md)
 
 | 링크 | 무게 |
 |---|---:|

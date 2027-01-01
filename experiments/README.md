@@ -2,7 +2,7 @@
 
 시험 하나에 폴더 하나. 기록, 그 시험에 쓴 스크립트, 결과 자료를 함께 둔다. 합격 여부는 [검증대장](../docs/VERIFICATION.md)에서만 관리하고, 하지 않은 시험은 PASS로 쓰지 않는다.
 
-## 현재 1호기 · yertle_c018
+## 백구 1호기 시험
 
 - [Isaac Lab 저속 전진](unit1-isaac-0101/README.md) · 독립 환경 50,000대, 중량별 낙상과 부하, 재현 도구
 - [MuJoCo 무게 시험](yertle-c018-weight/README.md) · Yertle 원본 비율과 C018을 적용한 1호기

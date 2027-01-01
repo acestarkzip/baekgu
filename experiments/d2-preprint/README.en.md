@@ -2,7 +2,7 @@
 
 [한국어](README.md) · **English**
 
-> **Legacy D2 experiment** · The [current unit 1 crawl](../unit1-isaac-0101/README.md) uses different motions and controls.
+> **Legacy D2 experiment** · The [BAEKGU Unit 1 crawl](../unit1-isaac-0101/README.md) uses different motions and controls.
 
 On one RTX 5070 Ti Laptop 12 GB, **50,000 independent environments** completed six 10-second motions. The lowest sampled free VRAM across three retries was **833 MiB**. All three retries used seed 17. This measures policy evaluation, without training, swarm interactions or physical walking.
 
@@ -22,7 +22,7 @@ At 3 kg the lower acceleration reduced rightward overload by only 0.028 percenta
 
 Join [runs](runs.csv) and [motions](motions.csv) by series and id. Five mass40 runs used 40,000 environments and seed 19. The guard stop has no motion rows. Three retries used seed 17. Four design runs used 50,000 environments across two masses and seeds 17 and 19. The seed 17 design run at 3 kg and 18 rad/s² repeats a retry condition with extra instrumentation. It adds no independent seed.
 
-The [36-run plan](plan.csv) crosses two masses and two seeds with nine settings. The baseline uses 18 rad/s², zero base link COM shift, 1–2 steps of delay, full commands and no added stops. Variants change acceleration to 14 or 22, shift the base COM by ±10 mm, extend delay to three steps, halve commands, add angular stops or combine stops and half speed. Each motion has one second of settling. Both baseline masses completed seeds 17 and 19. The remaining 32 runs, including mechanical stops, were cancelled at the [unit 1 handover](../unit1-isaac-0101/README.md).
+The [36-run plan](plan.csv) crosses two masses and two seeds with nine settings. The baseline uses 18 rad/s², zero base link COM shift, 1–2 steps of delay, full commands and no added stops. Variants change acceleration to 14 or 22, shift the base COM by ±10 mm, extend delay to three steps, halve commands, add angular stops or combine stops and half speed. Each motion has one second of settling. Both baseline masses completed seeds 17 and 19. The remaining 32 runs, including mechanical stops, were cancelled at the [BAEKGU Unit 1 handover](../unit1-isaac-0101/README.md).
 
 Count columns use unique environments per motion. Divide by n and multiply by 100 for percentages. Overload means any joint exceeds the model reference of 0.98 N·m RMS. Group RMS takes the worst pooled joint. P95 and maximum use the worst joint per environment. Empty fields are unmeasured. Velocity units are m/s and rad/s. Adding hip checks found 126 additional environments outside the working range during the 3 kg baseline forward test. Reaching a stop angle does not establish contact force. The clean count excludes falls, invalid environments, overload and excursions. Check velocity separately.
 

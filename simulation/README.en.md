@@ -4,9 +4,9 @@
 
 [한국어](README.md) · **English**
 
-## Current BAEKGU unit 1
+## BAEKGU Unit 1 simulation model
 
-[baekgu_yertle_c018.urdf](yertle_c018/baekgu_yertle_c018.urdf) · [Joint conventions and USD conversion](yertle_c018/README.md) · [Isaac Lab example](../experiments/unit1-isaac-0101/README.md)
+[BAEKGU Unit 1 URDF](yertle_c018/baekgu_yertle_c018.urdf) · [Joint conventions and USD conversion](yertle_c018/README.md) · [Isaac Lab example](../experiments/unit1-isaac-0101/README.md)
 
 The joint names match the earlier [baekgu.urdf](baekgu.urdf), but signs and zeros differ. Do not reuse policy #6 or its initial pose unchanged.
 

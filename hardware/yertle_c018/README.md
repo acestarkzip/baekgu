@@ -1,10 +1,10 @@
-# 현재 백구 1호기 설계 · Yertle 원본 비율 + C018
+# 백구 1호기 설계와 3D 출력
 
 Yertle의 다리 길이와 외장 모양을 유지하고, 서보 자리를 STS3215-C018에 맞춘 설계다. [Isaac Lab 저속 전진](../../experiments/unit1-isaac-0101/README.md)은 시뮬레이션 결과다. **이 설계의 실물 맞춤·조립·부하·발열은 미검증이며 전체 출력이나 주문은 승인되지 않았다.**
 
-- [baekgu_yertle_c018.step](baekgu_yertle_c018.step): 조립된 전체 모양
-- [stl/](stl/): 출력 부품, 출력 방향으로 놓음 (단위 mm)
-- [prints.csv](prints.csv): 개수, 재질, 벽, 채움. 부품마다 다르다
+- [백구 1호기 조립 모델(STEP)](baekgu_yertle_c018.step)
+- [백구 1호기 출력 부품(STL)](stl/) · 출력 방향으로 배치, 단위 mm
+- [부품별 출력 설정(CSV)](prints.csv) · 수량, 재질, 벽, 채움
 - 시뮬레이션: [URDF](../../simulation/yertle_c018/README.md) · [무게 시험](../../experiments/yertle-c018-weight/README.md)
 
 ## 요점

@@ -4,9 +4,9 @@
 
 **한국어** · [English](README.en.md)
 
-## 현재 백구 1호기
+## 백구 1호기 시뮬레이션 모델
 
-[baekgu_yertle_c018.urdf](yertle_c018/baekgu_yertle_c018.urdf) · [관절 영점과 USD 변환](yertle_c018/README.md) · [Isaac Lab 실행 예시](../experiments/unit1-isaac-0101/README.md)
+[백구 1호기 URDF](yertle_c018/baekgu_yertle_c018.urdf) · [관절 영점과 USD 변환](yertle_c018/README.md) · [Isaac Lab 실행 예시](../experiments/unit1-isaac-0101/README.md)
 
 기존 `baekgu.urdf`와 관절 이름은 같지만 각도 부호와 영점이 다르다. 기존 정책 #6과 시작 자세를 그대로 적용하지 않는다.
 

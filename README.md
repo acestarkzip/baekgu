@@ -22,23 +22,24 @@
 <p align="center">
   <b>한국어</b> ·
   <a href="README.en.md">English</a> ·
+  <a href="#백구-1호기">백구 1호기</a> ·
   <a href="#빠른-길찾기">빠른 길찾기</a> ·
   <a href="#폴더-안내">폴더 안내</a> ·
   <a href="docs/YERTLE_VS_BAEKGU.md">Yertle과의 차이</a> ·
   <a href="docs/VERIFICATION.md">검증대장</a>
 </p>
 
-## 현재 제작 기준 · 백구 1호기
+## 백구 1호기
 
-**2027년 1월 1일 기준, 백구 1호기는 Yertle 원본 비율에 STS3215-C018을 맞춘 `yertle_c018` 설계입니다.** 부품과 시뮬레이션 모델을 고를 때 같은 폴더명을 확인하세요.
+**백구 1호기**는 지금 제작을 준비하는 첫 번째 사족보행 로봇입니다. Yertle의 다리 비율을 유지하고 STS3215-C018 서보에 맞게 장착부를 설계했습니다.
 
 | 구분 | 설계와 모델 | 어디에 쓰나요? |
 |---|---|---|
-| **현재 1호기** | [설계·조립도](hardware/yertle_c018/README.md) · [출력 설정](hardware/yertle_c018/prints.csv) · [전용 URDF](simulation/yertle_c018/baekgu_yertle_c018.urdf) | [Isaac Lab 저속 전진](experiments/unit1-isaac-0101/README.md) · [MuJoCo 무게 시험](experiments/yertle-c018-weight/README.md) |
+| **백구 1호기 · 현재 설계** | [설계·조립도](hardware/yertle_c018/README.md) · [출력 설정](hardware/yertle_c018/prints.csv) · [전용 URDF](simulation/yertle_c018/baekgu_yertle_c018.urdf) | [Isaac Lab 저속 전진](experiments/unit1-isaac-0101/README.md) · [MuJoCo 무게 시험](experiments/yertle-c018-weight/README.md) |
 | 구버전 D2 | [이전 다리 설계](hardware/d2/README.md) | [6동작 평가](experiments/d2-preprint/README.md)와 이전 시험편 기록을 비교할 때만 사용 |
 | 원본·기존 시뮬레이션 | [Yertle 원본](yertle/design/README.md) · [기존 백구 URDF](simulation/baekgu.urdf) | 원본 참고 및 이전 정책·군집 실험 재현 |
 
-**첫 출력은 [맞춤 확인용 부품 4종](hardware/yertle_c018/README.md#먼저-할-일)부터 시작합니다.** D2 부품을 섞지 마세요. [1호기 모델](simulation/yertle_c018/README.md)은 기존 모델과 관절 영점과 각도 부호가 달라 정책 #6을 그대로 적용할 수 없습니다.
+**첫 출력은 [맞춤 확인용 부품 4종](hardware/yertle_c018/README.md#먼저-할-일)부터 시작합니다.** D2 부품을 섞지 마세요. [백구 1호기 모델](simulation/yertle_c018/README.md)은 기존 모델과 관절 영점과 각도 부호가 달라 정책 #6을 그대로 적용할 수 없습니다.
 
 ## 대표 실험
 
@@ -53,21 +54,21 @@
 | [대형 유지 · Isaac Lab](isaac_lab/swarm/README.md) | 걷는 3대를 30초씩 평가해 MAPPO **853/1,024회**, 기존 규칙 **649/1,024회** 성공 | 학습 시드는 하나이며 규칙은 해당 환경에서 조정하기 전입니다. |
 | [통신 중단 · ROS 2와 MuJoCo](robot/ros2/README.md) | **180/180회** 마지막 명령 후 **0.52초 이내**에 속도 명령이 0이 됐습니다. | 서로 다른 가상 환경에서 명령 출력을 측정했습니다. 실물 정지 시간은 미측정입니다. |
 
-> **실물 1호기 제작 준비 중** · [서보 12개](experiments/servo-arrival/README.md)의 통신과 무부하 동작을 확인했습니다. 조립 후 보행과 걷는 로봇 3대의 C++ 교차 제어는 아직 검증하지 않았습니다. 아래 영상과 로봇 이미지는 시뮬레이션입니다.
+> **백구 1호기 제작 준비 중** · [서보 12개](experiments/servo-arrival/README.md)의 통신과 무부하 동작을 확인했습니다. 조립 후 보행과 걷는 로봇 3대의 C++ 교차 제어는 아직 검증하지 않았습니다. 아래 영상과 로봇 이미지는 시뮬레이션입니다.
 
 <p align="center">
   <img src="robot/deploy/phone/media/sim_teleop_2026-12-22.gif" alt="휴대폰으로 시뮬레이션 속 백구 조종" width="640"><br>
   <em>휴대폰 조종 시뮬레이션 (Isaac Lab, 2026-12-22, 이전 정책) · <a href="robot/deploy/README.md">기록</a></em>
 </p>
 
-**[1호기 Isaac Lab 시험](experiments/unit1-isaac-0101/README.md)** · 총중량 2.9 kg에서 14초간 저속 전진한 50,000개 환경 모두 넘어지지 않았습니다. 다른 시드로 시험한 8,192개 환경 중 1개에서 추정 서보 부하가 기준을 넘었습니다. 실물 허용 중량과 연속 운전 시간은 아직 확인하지 않았습니다.
+**[백구 1호기 Isaac Lab 시험](experiments/unit1-isaac-0101/README.md)** · 총중량 2.9 kg에서 14초간 저속 전진한 50,000개 환경 모두 넘어지지 않았습니다. 다른 시드로 시험한 8,192개 환경 중 1개에서 추정 서보 부하가 기준을 넘었습니다. 실물 허용 중량과 연속 운전 시간은 아직 확인하지 않았습니다.
 
-**1호기 구성**
+**백구 1호기 구성**
 
 - 다리 4개, 다리마다 관절 3개
 - 각도·온도·부하·전압을 알려 주는 스마트서보 STS3215-C018 12개 (12 V, 보유)
 - 휴대폰 웹 조종은 기존 시뮬레이션에서 확인했습니다.
-- [1호기 URDF](simulation/yertle_c018/README.md) 계산 무게 2.536 kg(전선 제외). 시험별 총중량은 별도로 설정합니다.
+- [백구 1호기 URDF](simulation/yertle_c018/README.md) 계산 무게 2.536 kg(전선 제외). 시험별 총중량은 별도로 설정합니다.
 - 아직 고르지 않음: IMU, 제어 컴퓨터, 배터리, 비상 정지
 
 오픈소스 [Yertle](https://github.com/Jerome-Graves/yertle)을 바탕으로 합니다. 물려받은 파일은 백구에 맞게 고치며, 원저작자 표시와 MIT 라이선스는 유지합니다.
@@ -79,7 +80,7 @@
 | 분야 | 바로가기 |
 |---|---|
 | 현재 진행과 검증 | [실험 기록](docs/EXPERIMENTS.md) · [테스트 목록](experiments/README.md) · [검증대장](docs/VERIFICATION.md) · [요구사항](docs/REQUIREMENTS.md) · [변경 기록](CHANGELOG.ko.md) |
-| 실물 백구와 하드웨어 | [하드웨어 안내](hardware/README.md) · [현재 1호기 설계](hardware/yertle_c018/README.md) · [배포·휴대폰 조종](robot/deploy/README.md) · [C++ ROS 2 안전 노드](robot/ros2/README.md) · [STS 버스](robot/sts_bus/README.md) |
+| 실물 백구와 하드웨어 | [하드웨어 안내](hardware/README.md) · [백구 1호기 설계](hardware/yertle_c018/README.md) · [배포·휴대폰 조종](robot/deploy/README.md) · [C++ ROS 2 안전 노드](robot/ros2/README.md) · [STS 버스](robot/sts_bus/README.md) |
 | 사족보행·보행 학습 | [보행 학습·평가](experiments/gait-c018/README.md) · [Isaac Lab](isaac_lab/README.md) · [MuJoCo 교차 검증](mujoco_sim/README.md) |
 | 가상 군집제어 | [C++ ROS 2 분산 제어](robot/swarm_ros2/README.md) · [Isaac Lab 3대 MAPPO](isaac_lab/swarm/README.md) · [2대 추종·통신 실험](experiments/swarm-control/README.md) · [연구 계획](docs/QUAD-SWARM.md) · [진행 중 코드 PR #157](https://github.com/acestarkzip/baekgu/pull/157) |
 | ROS 2·SLAM·Nav2 | [가상 자율주행 시험](experiments/ros2-nav/README.md) · [MuJoCo ROS 2 안내](mujoco_sim/README.md) |
@@ -136,7 +137,7 @@
 
 | 로봇 | 기본 색상 | 개발 상태 |
 |---|---|---|
-| 백구 (BAEKGU) | 흰색 | 1호기 개발 중 |
+| 백구 (BAEKGU) | 흰색 | 백구 1호기 개발 중 |
 | 황구 (HWANGGU) | 노란색 | 향후 확장 |
 | 흑구 (HEUKGU) | 검은색 | 향후 확장 |
 
@@ -163,8 +164,8 @@
 | 폴더 | 들어 있는 것 |
 |---|---|
 | [robot/](robot/) | 실제 로봇에서 쓸 코드: [서보 버스 도구](robot/sts_bus/README.md), [걸음·안전 감시·휴대폰 조종](robot/deploy/README.md), [C++ ROS 2 안전 노드](robot/ros2/README.md) |
-| [hardware/](hardware/README.md) | [현재 1호기](hardware/yertle_c018/README.md), 구매 내역, [구버전 D2](hardware/d2/README.md) |
-| [simulation/](simulation/README.md) | [1호기 전용 URDF](simulation/yertle_c018/README.md)와 기존 시뮬레이션 모델 |
+| [hardware/](hardware/README.md) | [백구 1호기](hardware/yertle_c018/README.md), 구매 내역, [구버전 D2](hardware/d2/README.md) |
+| [simulation/](simulation/README.md) | [백구 1호기 전용 URDF](simulation/yertle_c018/README.md)와 기존 시뮬레이션 모델 |
 | [isaac_lab/](isaac_lab/README.md) | Isaac Sim / Isaac Lab: GPU 보행 학습 |
 | [mujoco_sim/](mujoco_sim/README.md) | MuJoCo: 백구 모델, 정책 옮겨 보기, 창과 휴대폰으로 조종하는 시뮬레이션 |
 | [experiments/](experiments/README.md) | 시험 기록: 서보 평가와 도착 점검, 보행 학습, 저속 걸음 |

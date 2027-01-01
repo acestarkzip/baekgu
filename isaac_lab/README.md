@@ -2,7 +2,7 @@
 
 **한국어** · [English](README.en.md)
 
-> **현재 1호기** · [전용 모델 변환](../simulation/yertle_c018/README.md)과 [평가 코드](../experiments/unit1-isaac-0101/README.md)를 사용하세요. 아래 학습 예제는 원본 Yertle용입니다.
+> **백구 1호기** · [전용 모델 변환](../simulation/yertle_c018/README.md)과 [평가 코드](../experiments/unit1-isaac-0101/README.md)를 사용하세요. 아래 학습 예제는 원본 Yertle용입니다.
 
 > **범위:** 물려받은 Yertle 시뮬레이션 과정을 설명한다. 여기 나오는 시뮬레이션과 ROS 2 결과는 실물 백구 검증이 아니다. 백구의 현재 결과는 [실험 기록](../docs/EXPERIMENTS.md)에 있다. 여러 대가 함께 걷는 학습은 [Isaac Lab 군집](swarm/README.md)에 있다.
 

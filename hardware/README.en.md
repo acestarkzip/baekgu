@@ -2,9 +2,9 @@
 
 [한국어](README.md) · **English**
 
-## Current unit 1 · Yertle proportions and C018 mounts
+## BAEKGU Unit 1 build files
 
-[Design and STEP](yertle_c018/README.md) · [Print STL files](yertle_c018/stl/) · [Print settings](yertle_c018/prints.csv) · [Unit 1 URDF](../simulation/yertle_c018/README.md)
+[Design and STEP](yertle_c018/README.md) · [Print STL files](yertle_c018/stl/) · [Print settings](yertle_c018/prints.csv) · [BAEKGU Unit 1 URDF](../simulation/yertle_c018/README.md)
 
 Print one each of `leg_mount_front_left`, `rocker_left`, `crank_left` and `link_left` first. Check servo, horn and bearing fit before considering the rest. Keep [legacy D2](d2/README.md) parts separate.
 
@@ -41,7 +41,7 @@ Tools: [sts_bus](../robot/sts_bus/README.md) (two-bus STS3215 setid/check/monito
 
 ## Compatibility with earlier parts
 
-D2 was an earlier leg design. Unit 1 keeps Yertle’s leg proportions with C018-specific mounts. The inherited PWM firmware cannot drive the bus servos. The custom smart-head CAD prototype is retired; do not generate, print or install it. Defer new head design until the original-form physical robot is built and basic locomotion and Sim2Real are validated. Any later head must be designed anew and revalidated for mounting, mass, inertia, centre of gravity and clearance.
+D2 was an earlier leg design. BAEKGU Unit 1 keeps Yertle’s leg proportions with C018-specific mounts. The inherited PWM firmware cannot drive the bus servos. The custom smart-head CAD prototype is retired; do not generate, print or install it. Defer new head design until the original-form physical robot is built and basic locomotion and Sim2Real are validated. Any later head must be designed anew and revalidated for mounting, mass, inertia, centre of gravity and clearance.
 
 ## Procurement and safety gates
 

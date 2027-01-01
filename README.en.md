@@ -22,23 +22,24 @@
 <p align="center">
   <a href="README.md">한국어</a> ·
   <b>English</b> ·
+  <a href="#baekgu-unit-1">BAEKGU Unit 1</a> ·
   <a href="#quick-links">Quick links</a> ·
   <a href="#folders">Folders</a>
 </p>
 
 > The Korean page is the main one and is updated first. Pages marked (Korean) have no English version yet.
 
-## Current build · BAEKGU unit 1
+## BAEKGU Unit 1
 
-**As of January 1, 2027, use `yertle_c018` for unit 1.** It keeps Yertle’s original proportions and adapts the mounts for the STS3215-C018. Match the folder name across hardware and simulation.
+**BAEKGU Unit 1** is our first quadruped under development. It keeps Yertle’s leg proportions and uses mounts designed for STS3215-C018 servos.
 
 | Version | Design and model | Use |
 |---|---|---|
-| **Current unit 1** | [Design and assembly](hardware/yertle_c018/README.md) · [Print settings](hardware/yertle_c018/prints.csv) · [Unit 1 URDF](simulation/yertle_c018/baekgu_yertle_c018.urdf) | [Isaac Lab crawl](experiments/unit1-isaac-0101/README.md) · [MuJoCo mass study](experiments/yertle-c018-weight/README.md) |
+| **BAEKGU Unit 1 · Current build** | [Design and assembly](hardware/yertle_c018/README.md) · [Print settings](hardware/yertle_c018/prints.csv) · [BAEKGU Unit 1 URDF](simulation/yertle_c018/baekgu_yertle_c018.urdf) | [Isaac Lab crawl](experiments/unit1-isaac-0101/README.md) · [MuJoCo mass study](experiments/yertle-c018-weight/README.md) |
 | Legacy D2 | [Previous legs](hardware/d2/README.md) | Compare [six-motion results](experiments/d2-preprint/README.en.md) and earlier fit tests |
 | Upstream and earlier simulations | [Original Yertle](yertle/design/README.en.md) · [Earlier BAEKGU URDF](simulation/baekgu.urdf) | Reference and reproduction of earlier policy and swarm experiments |
 
-**Start with the [four fit-check parts](hardware/README.en.md).** Keep D2 parts separate. The [unit 1 model](simulation/yertle_c018/README.md) changes joint zeros and signs, so policy #6 cannot be used unchanged.
+**Start with the [four fit-check parts](hardware/README.en.md).** Keep D2 parts separate. The [BAEKGU Unit 1 model](simulation/yertle_c018/README.md) changes joint zeros and signs, so policy #6 cannot be used unchanged.
 
 ## Selected experiments
 
@@ -60,12 +61,12 @@ The original control barrier function (CBF) controller assumed it could brake fa
   <em>Phone teleoperation in simulation (Isaac Lab, 2026-12-22, earlier policy) · <a href="robot/deploy/README.md">Record (Korean)</a></em>
 </p>
 
-**Unit #1**
+**BAEKGU Unit 1 configuration**
 
 - 4 legs with 3 joints each
 - 12 smart servos (STS3215-C018, 12 V, in hand) that report angle, temperature, load and voltage
 - Phone control demonstrated in the earlier simulation
-- [Unit 1 URDF](simulation/yertle_c018/README.md) mass estimate of 2.536 kg excluding loose wires. Test masses vary by run.
+- [BAEKGU Unit 1 URDF](simulation/yertle_c018/README.md) mass estimate of 2.536 kg excluding loose wires. Test masses vary by run.
 - Not chosen yet: IMU, control computer, battery, emergency stop
 
 Based on the open-source [Yertle](https://github.com/Jerome-Graves/yertle) platform. Inherited files are adapted for BAEKGU, with attribution and the MIT license kept.
@@ -95,7 +96,7 @@ Checked items were carried out within the scope in parentheses. Pass/fail is tra
 - [ ] Assemble one leg, then the full robot (physical)
 - [ ] Supported standing, then low-speed walking, turning and stopping (physical)
 
-**Current bottleneck:** resolving gridlock under degraded communication and testing the crossing controller on three walking robots. On the hardware side, IMU, control computer, battery, fuses and emergency stop are not chosen yet, unit 1 fit and strength remain unverified, and servo load and thermal tests are NOT_RUN. Earlier models have two recorded gait approaches. These include a policy-free [0.1 m/s crawl](experiments/low-speed-gait/README.md) that stays upright in a simplified simulation with the measured servo response, and [policy #6](experiments/gait-c018/README.md), which walks in Isaac Lab but still has open differences to the robot. Neither has walked on hardware.
+**Current bottleneck:** resolving gridlock under degraded communication and testing the crossing controller on three walking robots. On the hardware side, IMU, control computer, battery, fuses and emergency stop are not chosen yet, BAEKGU Unit 1 fit and strength remain unverified, and servo load and thermal tests are NOT_RUN. Earlier models have two recorded gait approaches. These include a policy-free [0.1 m/s crawl](experiments/low-speed-gait/README.md) that stays upright in a simplified simulation with the measured servo response, and [policy #6](experiments/gait-c018/README.md), which walks in Isaac Lab but still has open differences to the robot. Neither has walked on hardware.
 
 **Out of scope for the first milestone:** high-speed running, jumping, voice/VLA and physical swarm operation. Later plans are in the [long-term roadmap](docs/QUAD-SWARM.md).
 
@@ -103,7 +104,7 @@ Checked items were carried out within the scope in parentheses. Pass/fail is tra
 
 **Status as of 2026-12-30** · [Swarm results and limits](experiments/swarm-control/README.en.md)
 
-**[Unit 1 Isaac Lab evaluation, Korean](experiments/unit1-isaac-0101/README.md)** · At a total mass of 2.9 kg, all 50,000 simulated environments stayed upright during a 14-second forward crawl. In a separate sample with different seeds, one of 8,192 environments exceeded the estimated servo load threshold. Physical load capacity and endurance remain unverified.
+**[BAEKGU Unit 1 Isaac Lab evaluation, Korean](experiments/unit1-isaac-0101/README.md)** · At a total mass of 2.9 kg, all 50,000 simulated environments stayed upright during a 14-second forward crawl. In a separate sample with different seeds, one of 8,192 environments exceeded the estimated servo load threshold. Physical load capacity and endurance remain unverified.
 
 Earlier C018 gait, actuator and deploy-path evaluations are documented in simulation. A stance-offset bug (legs nearly straight in every policy since the robustness training) was found and fixed on 2026-12-22; the retrained policy now stands and walks in the designed stance in simulation (see the [current-results table](experiments/gait-c018/README.md)). After fixing the PhysX solver settings, the simulated robot trots with all four legs extended at the 2.3 kg test mass, but estimated joint torque still exceeds the servo's rated torque; see the [current-results table](experiments/gait-c018/README.md). Results recorded before that fix are kept as history only. All 12 physical servos have been checked for communication and no-load motion before assembly ([servo record](experiments/servo-arrival/README.md)); communication-loss stop, load and thermal tests are NOT_RUN. Physical BAEKGU operation, sim-to-real transfer, and multi-robot operation are not validated. See the [experiment index](docs/EXPERIMENTS.en.md) and [verification ledger](docs/VERIFICATION.md).
 
@@ -132,7 +133,7 @@ Earlier C018 gait, actuator and deploy-path evaluations are documented in simula
 | Topic | Links |
 |---|---|
 | Status and evidence | [Experiment index](docs/EXPERIMENTS.en.md) · [Test list (Korean)](experiments/README.md) · [Verification ledger (Korean)](docs/VERIFICATION.md) · [Requirements (Korean)](docs/REQUIREMENTS.md) · [Changelog](CHANGELOG.md) |
-| Physical BAEKGU | [Hardware](hardware/README.en.md) · [Current unit 1 design (Korean)](hardware/yertle_c018/README.md) · [Deploy and phone control (Korean)](robot/deploy/README.md) · [C++ ROS 2 command guard (Korean)](robot/ros2/README.md) · [STS bus tools (Korean)](robot/sts_bus/README.md) |
+| Physical BAEKGU | [Hardware](hardware/README.en.md) · [BAEKGU Unit 1 design (Korean)](hardware/yertle_c018/README.md) · [Deploy and phone control (Korean)](robot/deploy/README.md) · [C++ ROS 2 command guard (Korean)](robot/ros2/README.md) · [STS bus tools (Korean)](robot/sts_bus/README.md) |
 | Quadruped locomotion | [Gait training and evaluation (Korean)](experiments/gait-c018/README.md) · [Isaac Lab](isaac_lab/README.en.md) · [MuJoCo cross-check (Korean)](mujoco_sim/README.md) |
 | Multi-robot coordination | [C++ ROS 2 distributed control (Korean)](robot/swarm_ros2/README.md) · [Three robots with MAPPO in Isaac Lab (Korean)](isaac_lab/swarm/README.md) · [Two-robot following](experiments/swarm-control/README.en.md) · [Research plan (Korean)](docs/QUAD-SWARM.md) · [Code in progress, PR #157](https://github.com/acestarkzip/baekgu/pull/157) |
 | ROS 2, SLAM, Nav2 | [Simulated navigation trial](experiments/ros2-nav/README.en.md) · [MuJoCo ROS 2 guide (Korean)](mujoco_sim/README.md) |
@@ -148,8 +149,8 @@ Earlier C018 gait, actuator and deploy-path evaluations are documented in simula
 | Folder | What is in it |
 |---|---|
 | [robot/](robot/) | Code for the real robot: servo bus tools, gait, safety supervisor, phone control |
-| [hardware/](hardware/README.en.md) | [Current unit 1](hardware/yertle_c018/README.md), purchases and [legacy D2](hardware/d2/README.md) |
-| [simulation/](simulation/README.en.md) | [Unit 1 URDF](simulation/yertle_c018/README.md) and earlier simulation models |
+| [hardware/](hardware/README.en.md) | [BAEKGU Unit 1](hardware/yertle_c018/README.md), purchases and [legacy D2](hardware/d2/README.md) |
+| [simulation/](simulation/README.en.md) | [BAEKGU Unit 1 URDF](simulation/yertle_c018/README.md) and earlier simulation models |
 | [isaac_lab/](isaac_lab/README.en.md) | Walking policy training on GPU |
 | [mujoco_sim/](mujoco_sim/README.md) | BAEKGU model, sim-to-sim, simulation driven from a phone |
 | [experiments/](experiments/README.md) | Test records: servos, gait training, low-speed gait |
