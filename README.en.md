@@ -25,25 +25,25 @@
   <sub>Unit 1 in MuJoCo &nbsp; · &nbsp; 12 physical servos before assembly</sub>
 </p>
 
-- **[Three-robot crossings, 0/40 → 40/40](experiments/swarm-control/brake_aware_crossing_20261230.md)** · Braking prediction kept the simulated disks apart.
+- **[Two robots meeting head-on, 2/50 → 50/50](experiments/swarm-control/equal_margin_20270101.md)** · Planar simulation against the original controller, both with the same 2 cm safety margin. Random layouts did not improve.
 - **[Command loss, 180/180 trials](robot/ros2/README.md)** · In ROS 2 and MuJoCo, commanded velocity reached zero within 0.52 s of the last input.
-- **[Zero falls in 50,000 environments](experiments/unit1-isaac-0101/README.md)** · Each independent Isaac Lab world ran one 2.9 kg robot for a 14 s slow walk.
+- **[Zero falls in 50,000 environments](experiments/unit1-isaac-0101/README.md)** · Each independent Isaac Lab world ran one 2.9 kg robot, which walked 24 cm on average in 14 s.
 
 ## Distributed control
 
-**When should three robots slow down to let each other cross?** Each robot runs its own [ROS 2 node](robot/swarm_ros2/src/swarm_node.cpp). It chooses a velocity using its goal and its neighbors’ positions and velocities.
+**How should robots that meet head-on give way without blocking each other?** Each robot runs its own [ROS 2 node](robot/swarm_ros2/src/swarm_node.cpp). It chooses a velocity using its goal and its neighbors’ positions and velocities.
 
-The original control barrier function (CBF) controller sometimes requested sharper braking than the [command guard](robot/ros2/baekgu_safety/src/command_guard.cpp) allowed. Adding 5 cm of clearance eliminated distance violations, but 17 trials timed out. The new controller **predicts how each robot would brake to a stop** and has all three yield to the right.
+With a safety margin, the original control barrier function (CBF) controller keeps its distance, but it has no rule for which side to pass on, so robots that met head-on often ran out of time. The new controller **predicts how each robot would brake to a stop** and has every robot yield to the right.
 
 <p align="center">
-  <a href="experiments/swarm-control/brake_aware_crossing_20261230.csv"><img src="docs/media/crossing-results.en.svg" width="800" alt="Of 40 matched trials, baseline CBF breached the distance threshold 40 times. Adding 5 cm gave 23 successes and 17 timeouts. Braking prediction passed all 40."></a>
+  <a href="experiments/swarm-control/equal_margin_20270101.md"><img src="docs/media/crossing-results.en.svg" width="800" alt="Successes out of 50 at the same safety margin, CBF then braking prediction. Head-on with 2 robots: 2 and 50. Circle swap with 6: 9 and 49. Four-way with 4: 30 and 49. Both three-robot crossings: 50 and 50. Random with 5: 45 and 45. Random with 10: 39 and 36."></a>
 </p>
 
-Each column uses the same starting conditions across controllers. All three simulated disks had to reach their goals **within 30 seconds** and stay **at least 0.60 m apart**, center to center. Minimum separation increased from 0.5994 m with the original CBF to 0.6698 m with braking prediction.
+Both controllers used a 2 cm safety margin and the same starting conditions, with 50 trials per layout. A trial passed when all simulated disks stayed **at least 0.60 m apart**, center to center, and reached their goals **within the time limit** (30 s for the three-robot crossing, 60 s otherwise). Neither controller breached the distance. Three-robot crossings succeeded equally often, and mean time fell from 27.0 s to 19.7 s. **Random layouts did not improve.**
 
-**Open problem** · With delay, packet loss, position noise and slower motion combined, only 4 of 50 four-way crossings succeeded. The next steps are to resolve right of way and test the controller with three walking quadrupeds in simulation.
+**Open problem** · With delay, packet loss, position noise and slower motion combined, only 4 of 50 four-way crossings succeeded. Still to do: resolve right of way, compare with a published avoidance algorithm (ORCA), and test three walking quadrupeds in simulation.
 
-[C++ controller](robot/swarm_ros2/src/brake_aware.cpp) · [Failure analysis](experiments/swarm-control/cbf_guard_crossing_20261230.md) · [Trial data](experiments/swarm-control/brake_aware_crossing_20261230.csv) · [Reproduction commands](experiments/swarm-control/brake_aware_crossing_20261230.md#재현)
+[C++ controller](robot/swarm_ros2/src/brake_aware.cpp) · [Earlier failure analysis](experiments/swarm-control/cbf_guard_crossing_20261230.md) · [Trial data](experiments/swarm-control/equal_margin_20270101.csv) · [Reproduction commands](experiments/swarm-control/equal_margin_20270101.md#재현)
 
 ## BAEKGU Unit 1
 
@@ -53,7 +53,7 @@ Each column uses the same starting conditions across controllers. All three simu
 |---|---|
 | [Servo bench](experiments/servo-arrival/README.md) | All 12 servos responded and moved through ±10° without load. Load, heat and physical stopping after link loss remain untested. |
 | [MuJoCo](experiments/unit1-runtime-0101/README.md) | With the Unit 1 code at 2.6 kg, all 60 runs ended in a seated stop after walking and turning. At 2.9 kg, 5 of 60 runs triggered a protective stop before sitting. |
-| [Isaac Lab](experiments/unit1-isaac-0101/README.md) | Across 50,000 environments at 2.9 kg, peak estimated servo RMS load reached 98.85% of the reference torque. With different seeds, 1 of 8,192 environments exceeded 100%. |
+| [Isaac Lab](experiments/unit1-isaac-0101/README.md) | Across 50,000 environments at 2.9 kg, robots walked 24 cm on average, against about 46 cm at the commanded speed. Peak estimated servo RMS load reached 98.85% of the reference torque. With different seeds, 1 of 8,192 environments exceeded 100%. |
 
 These results support a **2.6 kg total mass target** for the build. Next comes a [fit check with four printed parts](hardware/yertle_c018/README.md#먼저-할-일). Physical walking and load capacity remain unverified.
 

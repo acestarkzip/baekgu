@@ -12,10 +12,10 @@
 | CPU RL | yertle/learning/yertle_env.py, train.py, smoke_test.py, deploy.py | 상속 코드; 로컬 실행 미검증 | PyBullet 정적 서기 시험만 사용 ([servo-c018](../experiments/servo-c018/README.md)). 학습은 GPU 쪽으로 진행, CPU RL 경로는 사용 안 함 |
 | GPU RL | isaac_lab/train.py, play.py, yertle_cfg.py, flat/rough_env_cfg.py | 상속 코드; USD/체크포인트 생성 필요 | USD 생성, 솔버 반복 16/2로 물리 수정, C018 서보 모델 반영 학습 다수. 시뮬레이션에서 보행 (넘어짐·추종·서보 부하 기록: [gait-c018](../experiments/gait-c018/README.md)) |
 | 정책 증류 | isaac_lab/distill.py, distill_env_cfg.py | 상속 코드; base_lin_vel 제거 필요 | 관측 그룹 버그 수정(PR 37) 후 몸통 속도 없는 47입력 학생 사용. 실물 후보는 회전자 관성을 넣은 재학습 #6 학생 (시뮬레이션, [현재 결과 표](../experiments/gait-c018/README.md#현재-결과-이-표가-대표-수치의-유일한-기준)) |
-| ROS 2 | yertle/ros2/yertle_rl, demo_ros2_loop.py, isaac_lab/ros2_bridge.py | 상속 코드; 인터페이스 불일치 | 변경 없음. 1호기 기본 보행 경로에서는 사용하지 않음 (후속 과제) |
+| ROS 2 | yertle/ros2/yertle_rl, demo_ros2_loop.py, isaac_lab/ros2_bridge.py | 상속 코드; 인터페이스 불일치 | 상속 코드는 변경 없음. 1호기 기본 보행 경로에서는 사용하지 않음 (후속 과제). 2027-01-01 갱신: [C++ 명령 안전 노드](../robot/ros2/README.md)와 [C++ 군집 패키지](../robot/swarm_ros2/README.md)를 새로 만듦 (시뮬레이션) |
 | 펌웨어 | yertle/software/ESP32/firmware, PCA9685, IMU, UDP/serial | 상속 코드; 실물 안전/빌드 미검증 | 상속 펌웨어는 PWM(PCA9685)용이라 STS 버스 서보에 그대로 못 씀. 현재 서보는 PC에서 [sts_bus](../robot/sts_bus/README.md) 도구로 직접 제어(ID 설정·통신·무부하 소동작). ESP32 펌웨어 NOT_RUN |
 | Sim2Real | yertle/learning/deploy.py | 상속 코드; 상태 추정/zero-fill, 실측 검증 필요 | 새 경로 [deploy](../robot/deploy/): 정책 내보내기, numpy 실행기, 관절↔서보 변환, 안전 감시기, 휴대폰 페이지. 시뮬레이터와 일치 검사 PARITY_OK. 실물 구동 NOT_RUN |
-| KR BOM, LeRobot, BC, swarm, 관제 | [장기 로드맵](QUAD-SWARM.md#아직-코드가-없는-영역) | 신규 개발; 미구현 | KR BOM 구매 완료 ([hardware README](../hardware/README.md), 누계 675,600원). LeRobot, BC, swarm, 관제는 후속 과제로 미구현 |
+| KR BOM, LeRobot, BC, swarm, 관제 | [장기 로드맵](QUAD-SWARM.md#아직-코드가-없는-영역) | 신규 개발; 미구현 | KR BOM 구매 완료 ([hardware README](../hardware/README.md), 누계 675,600원). 2027-01-01 갱신: swarm은 [C++ ROS 2 분산 제어](../robot/swarm_ros2/README.md)(평면 단순 모델)와 [걷는 3대의 대형 유지](../isaac_lab/swarm/README.md)(Isaac Lab, G08 미달)를 구현. BC는 [MuJoCo 실험](../mujoco_sim/imitation/README.md)에서 폐루프 기준 미달. LeRobot과 관제는 미구현. 실물 군집 NOT_RUN |
 
 원본 문서의 실험 결과는 upstream 결과이며 BAEKGU PASS가 아니다. Go2 연습 학습 역시 Yertle 정책 검증으로 대체할 수 없다.
 

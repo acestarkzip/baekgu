@@ -4,6 +4,10 @@
 
 ## 현재 상태와 근거
 
+**읽는 법:** 아래 관문은 실물 제작까지 이어지는 합격선이다. 표의 NOT_RUN은 그 조건 그대로 시험한 적이 없다는 뜻이다. 조건이 다른 시뮬레이션과 무부하 서보 시험의 결과는 [연구 근거 목록](EXPERIMENTS.md)에 있다.
+
+2027-01-01 [C++ 분산 교차 제어](../experiments/swarm-control/equal_margin_20270101.md)는 평면 원판 모델의 비교이며 G08의 조건(가상 2대 leader/follower)이 아니다. G08 상태는 변경하지 않는다.
+
 2027-01-01 [1호기 저속 전진](../experiments/unit1-isaac-0101/README.md)은 독립 환경의 단일 동작 시뮬레이션이다. 2.9 kg은 50,000개 환경에서 실험 내 선별 기준을 충족했으나 추가 시드에서는 추정 과부하 1건으로 미충족이다. 3 kg은 미충족이다. 실물 부하·발열·통신 끊김 정지와 정식 관문의 상태는 변경하지 않는다.
 
 원본 기준선 9d04e2d2c1da07d5845807bd36b242b1d0eff843: 초기화 이전 122 tree entries, 98 blobs, 22 STL 및 원본 tag v1.0.0/MIT 일치가 기존 기록에 남아 있다. 이번 문서 수정 전 main ed547217d0bffb193897b0ca6a779e78000447b5. 원형 코드/파일 보존은 Git 검증이며 runtime 검증은 아니다. 원본 README의 실험은 upstream evidence. BAEKGU 자체 USD 생성, ROS 실행, 학습, 조립, 보행, 군집, LeRobot은 이 문서 개정에서 시험하지 않았다. Go2 환경 실습도 별개이다.
@@ -15,7 +19,7 @@
 2026-12-23 G03·G06과 현재 평가의 차이 (통과 주장 전에 맞출 것): 학습 seed는 0 하나(기준 3개), 평가 명령은 0.30 / -0.20 / ±0.15 m/s와 0.80 rad/s(기준 초기 예 ±0.1 m/s, ±0.3 rad/s), 추종은 평균만 출력(기준 RMSE), 지연은 40 ms까지 평가(실물 서보만 35~45 ms), 내보내기 일치 검사는 750 스텝(기준 1000 이상). G03·G06 상태 변경 없음.
 2026-12-21 재현성 점검표(G11 준비 목록, 빠진 항목과 다음 조치): [REPRODUCIBILITY.md](REPRODUCIBILITY.md).
 
-상태 정의: INHERITED = 파일 존재; PLANNED = 요구사항만; NOT_RUN = BAEKGU 시험 미실시; BLOCKED = 선행 조건/증거 부족; PASS/FAIL = 날짜/커밋/로그가 있는 실제 시험 결과만. 현재 G00은 Git 기준선 기록만 존재, 로컬 환경 부분 NOT_RUN; 나머지는 NOT_RUN 또는 BLOCKED. 부분 검증을 전체 PASS로 승격하지 않는다.
+상태 정의: INHERITED = 파일 존재; PLANNED = 요구사항만; NOT_RUN = 해당 관문 조건의 BAEKGU 시험 미실시; BLOCKED = 선행 조건/증거 부족; PASS/FAIL = 날짜/커밋/로그가 있는 실제 시험 결과만. 현재 G00은 Git 기준선 기록만 존재, 로컬 환경 부분 NOT_RUN; 나머지는 NOT_RUN 또는 BLOCKED. 부분 검증을 전체 PASS로 승격하지 않는다.
 
 ## 관문 표
 

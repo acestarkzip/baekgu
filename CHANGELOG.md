@@ -4,6 +4,11 @@
 
 Changes merged into main; the Korean page is the main one. Entries are grouped by date, newest first. Each day's summary comes before its detailed changes.
 
+## 2027-01-02 daily summary
+
+- Replaced the README headline "three-robot crossings, 0/40 → 40/40" with a [comparison at the same safety margin, Korean](experiments/swarm-control/equal_margin_20270101.md). The CBF failures were shortfalls of at most 0.6 mm, and a 1 mm margin already gives 40/40. At 2 cm: head-on with 2 robots 2 → 50, circle swap with 6 robots 9 → 49, random with 10 robots 39 → 36 (50 trials each, planar model).
+- Added the mean distance of 24 cm to the 50,000-environment Unit 1 result. Corrected the [swarm guide](robot/swarm_ros2/README.md) and [requirements](docs/REQUIREMENTS.md), which still listed completed swarm tests as NOT_RUN or not implemented, and explained how to read NOT_RUN in the [verification ledger](docs/VERIFICATION.md).
+
 ## 2027-01-01 daily summary
 
 - Reorganized the [README](README.en.md) around distributed control and BAEKGU Unit 1. Charted 40 matched trials across three controllers and separated simulation results from servo bench measurements.

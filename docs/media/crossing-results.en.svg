@@ -1,153 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 210" width="800" height="210" role="img" aria-labelledby="title desc">
-  <title id="title">Three-robot crossing results by controller</title>
-  <desc id="desc">All 40 baseline runs breached the distance threshold. With 5 cm extra clearance, 23 passed and 17 timed out. Braking prediction passed all 40.</desc>
-  <!-- experiments/swarm-control/brake_aware_crossing_20261230.csv, one mark per trial in seed order (3001–3020, 4001–4020). -->
-  <defs>
-    <rect id="pass" width="9" height="20" rx="2" y="-10" fill="#55dfbd"/>
-    <circle id="timeout" r="4.8" cx="4.5" fill="#ffd083"/>
-    <path id="breach" d="M0 -7h9V7H0z" fill="#ff8292"/>
-  </defs>
-  <rect width="800" height="210" rx="16" fill="#101e30"/>
-  <g font-family="Arial, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="21" fill="#eff6ff">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 418" width="800" height="418" role="img" aria-labelledby="title desc">
+  <title id="title">Successful trials per layout at the same safety margin</title>
+  <desc id="desc">Both controllers used a 2 cm margin, 50 trials per layout. Head-on, 2: CBF 2, Braking prediction 50, Circle swap, 6: CBF 9, Braking prediction 49, Four-way, 4: CBF 30, Braking prediction 49, Crossing, 3: CBF 50, Braking prediction 50, Crossing mirrored, 3: CBF 50, Braking prediction 50, Random, 5: CBF 45, Braking prediction 45, Random, 10: CBF 39, Braking prediction 36.</desc>
+  <!-- experiments/swarm-control/equal_margin_20270101.csv: margin 0.02 m, seeds 5001-5050, 50 trials per layout and controller. -->
+  <rect width="800" height="418" rx="16" fill="#101e30"/>
+  <g font-family="Arial, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" font-size="20" fill="#eff6ff">
     <g font-size="19" fill="#c5d4e6">
-      <text x="26" y="38">Controller</text>
-      <use href="#pass" x="211" y="31"/><text x="231" y="38">Success</text>
-      <use href="#timeout" x="365" y="31"/><text x="385" y="38">Timeout</text>
-      <use href="#breach" x="514" y="31"/><text x="534" y="38">Too close</text>
-      <text x="773" y="38" text-anchor="end">Passed</text>
+      <text x="26" y="40">Successes out of 50</text>
+      <rect x="262" y="27" width="14" height="14" rx="3" fill="#c98500"/><text x="284" y="40">CBF</text>
+      <rect x="412" y="27" width="14" height="14" rx="3" fill="#19a98a"/><text x="434" y="40">Braking prediction</text>
     </g>
-    <path d="M25 55H775" stroke="#36475b"/>
-    <g transform="translate(0 83)">
-      <text x="26" y="7">Baseline CBF</text>
-      <text x="773" y="8" font-size="24" font-weight="bold" text-anchor="end">0 / 40</text>
-      <use href="#breach" x="174"/>
-      <use href="#breach" x="186"/>
-      <use href="#breach" x="198"/>
-      <use href="#breach" x="210"/>
-      <use href="#breach" x="222"/>
-      <use href="#breach" x="234"/>
-      <use href="#breach" x="246"/>
-      <use href="#breach" x="258"/>
-      <use href="#breach" x="270"/>
-      <use href="#breach" x="282"/>
-      <use href="#breach" x="294"/>
-      <use href="#breach" x="306"/>
-      <use href="#breach" x="318"/>
-      <use href="#breach" x="330"/>
-      <use href="#breach" x="342"/>
-      <use href="#breach" x="354"/>
-      <use href="#breach" x="366"/>
-      <use href="#breach" x="378"/>
-      <use href="#breach" x="390"/>
-      <use href="#breach" x="402"/>
-      <use href="#breach" x="424"/>
-      <use href="#breach" x="436"/>
-      <use href="#breach" x="448"/>
-      <use href="#breach" x="460"/>
-      <use href="#breach" x="472"/>
-      <use href="#breach" x="484"/>
-      <use href="#breach" x="496"/>
-      <use href="#breach" x="508"/>
-      <use href="#breach" x="520"/>
-      <use href="#breach" x="532"/>
-      <use href="#breach" x="544"/>
-      <use href="#breach" x="556"/>
-      <use href="#breach" x="568"/>
-      <use href="#breach" x="580"/>
-      <use href="#breach" x="592"/>
-      <use href="#breach" x="604"/>
-      <use href="#breach" x="616"/>
-      <use href="#breach" x="628"/>
-      <use href="#breach" x="640"/>
-      <use href="#breach" x="652"/>
-    </g>
-    <g transform="translate(0 130)">
-      <text x="26" y="7">CBF + 5 cm</text>
-      <text x="773" y="8" font-size="24" font-weight="bold" text-anchor="end">23 / 40</text>
-      <use href="#pass" x="174"/>
-      <use href="#pass" x="186"/>
-      <use href="#pass" x="198"/>
-      <use href="#pass" x="210"/>
-      <use href="#pass" x="222"/>
-      <use href="#pass" x="234"/>
-      <use href="#timeout" x="246"/>
-      <use href="#timeout" x="258"/>
-      <use href="#pass" x="270"/>
-      <use href="#pass" x="282"/>
-      <use href="#timeout" x="294"/>
-      <use href="#pass" x="306"/>
-      <use href="#pass" x="318"/>
-      <use href="#timeout" x="330"/>
-      <use href="#timeout" x="342"/>
-      <use href="#pass" x="354"/>
-      <use href="#timeout" x="366"/>
-      <use href="#timeout" x="378"/>
-      <use href="#timeout" x="390"/>
-      <use href="#timeout" x="402"/>
-      <use href="#pass" x="424"/>
-      <use href="#timeout" x="436"/>
-      <use href="#timeout" x="448"/>
-      <use href="#timeout" x="460"/>
-      <use href="#timeout" x="472"/>
-      <use href="#pass" x="484"/>
-      <use href="#pass" x="496"/>
-      <use href="#pass" x="508"/>
-      <use href="#pass" x="520"/>
-      <use href="#pass" x="532"/>
-      <use href="#timeout" x="544"/>
-      <use href="#timeout" x="556"/>
-      <use href="#pass" x="568"/>
-      <use href="#pass" x="580"/>
-      <use href="#pass" x="592"/>
-      <use href="#timeout" x="604"/>
-      <use href="#pass" x="616"/>
-      <use href="#pass" x="628"/>
-      <use href="#pass" x="640"/>
-      <use href="#timeout" x="652"/>
-    </g>
-    <g transform="translate(0 177)" font-weight="bold" fill="#55dfbd">
-      <text x="26" y="7">Brake-aware</text>
-      <text x="773" y="8" font-size="24" font-weight="bold" text-anchor="end">40 / 40</text>
-      <use href="#pass" x="174"/>
-      <use href="#pass" x="186"/>
-      <use href="#pass" x="198"/>
-      <use href="#pass" x="210"/>
-      <use href="#pass" x="222"/>
-      <use href="#pass" x="234"/>
-      <use href="#pass" x="246"/>
-      <use href="#pass" x="258"/>
-      <use href="#pass" x="270"/>
-      <use href="#pass" x="282"/>
-      <use href="#pass" x="294"/>
-      <use href="#pass" x="306"/>
-      <use href="#pass" x="318"/>
-      <use href="#pass" x="330"/>
-      <use href="#pass" x="342"/>
-      <use href="#pass" x="354"/>
-      <use href="#pass" x="366"/>
-      <use href="#pass" x="378"/>
-      <use href="#pass" x="390"/>
-      <use href="#pass" x="402"/>
-      <use href="#pass" x="424"/>
-      <use href="#pass" x="436"/>
-      <use href="#pass" x="448"/>
-      <use href="#pass" x="460"/>
-      <use href="#pass" x="472"/>
-      <use href="#pass" x="484"/>
-      <use href="#pass" x="496"/>
-      <use href="#pass" x="508"/>
-      <use href="#pass" x="520"/>
-      <use href="#pass" x="532"/>
-      <use href="#pass" x="544"/>
-      <use href="#pass" x="556"/>
-      <use href="#pass" x="568"/>
-      <use href="#pass" x="580"/>
-      <use href="#pass" x="592"/>
-      <use href="#pass" x="604"/>
-      <use href="#pass" x="616"/>
-      <use href="#pass" x="628"/>
-      <use href="#pass" x="640"/>
-      <use href="#pass" x="652"/>
-    </g>
+    <path d="M25 60H775" stroke="#36475b"/>
+    <text x="26" y="105">Head-on, 2</text>
+    <path d="M262 84h14.8q4 0 4 4v5q0 4 -4 4H262z" fill="#c98500"/><path d="M262 99h466.0q4 0 4 4v5q0 4 -4 4H262z" fill="#19a98a"/>
+    <text x="288.8" y="96" font-size="16">2</text>
+    <text x="740.0" y="111" font-size="16">50</text>
+    <text x="26" y="151">Circle swap, 6</text>
+    <path d="M262 130h80.6q4 0 4 4v5q0 4 -4 4H262z" fill="#c98500"/><path d="M262 145h456.6q4 0 4 4v5q0 4 -4 4H262z" fill="#19a98a"/>
+    <text x="354.6" y="142" font-size="16">9</text>
+    <text x="730.6" y="157" font-size="16">49</text>
+    <text x="26" y="197">Four-way, 4</text>
+    <path d="M262 176h278.0q4 0 4 4v5q0 4 -4 4H262z" fill="#c98500"/><path d="M262 191h456.6q4 0 4 4v5q0 4 -4 4H262z" fill="#19a98a"/>
+    <text x="552.0" y="188" font-size="16">30</text>
+    <text x="730.6" y="203" font-size="16">49</text>
+    <text x="26" y="243">Crossing, 3</text>
+    <path d="M262 222h466.0q4 0 4 4v5q0 4 -4 4H262z" fill="#c98500"/><path d="M262 237h466.0q4 0 4 4v5q0 4 -4 4H262z" fill="#19a98a"/>
+    <text x="740.0" y="234" font-size="16">50</text>
+    <text x="740.0" y="249" font-size="16">50</text>
+    <text x="26" y="289">Crossing mirrored, 3</text>
+    <path d="M262 268h466.0q4 0 4 4v5q0 4 -4 4H262z" fill="#c98500"/><path d="M262 283h466.0q4 0 4 4v5q0 4 -4 4H262z" fill="#19a98a"/>
+    <text x="740.0" y="280" font-size="16">50</text>
+    <text x="740.0" y="295" font-size="16">50</text>
+    <text x="26" y="335">Random, 5</text>
+    <path d="M262 314h419.0q4 0 4 4v5q0 4 -4 4H262z" fill="#c98500"/><path d="M262 329h419.0q4 0 4 4v5q0 4 -4 4H262z" fill="#19a98a"/>
+    <text x="693.0" y="326" font-size="16">45</text>
+    <text x="693.0" y="341" font-size="16">45</text>
+    <text x="26" y="381">Random, 10</text>
+    <path d="M262 360h362.6q4 0 4 4v5q0 4 -4 4H262z" fill="#c98500"/><path d="M262 375h334.4q4 0 4 4v5q0 4 -4 4H262z" fill="#19a98a"/>
+    <text x="636.6" y="372" font-size="16">39</text>
+    <text x="608.4" y="387" font-size="16">36</text>
+    <path d="M262 78V402" stroke="#36475b"/>
   </g>
 </svg>
