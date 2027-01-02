@@ -9,6 +9,7 @@ Updated: 2027-01-02. This page points to evidence already present in the reposit
 
 | Experiment | Environment and setup recorded | Result recorded | Evidence and reproduction | Limits / missing provenance |
 |---|---|---|---|---|
+| Jan 2 evening | Unit 1, 2.6 kg, 120 s forward | Nominal offsets, steering reduced mean absolute lateral displacement from 93.1 to 12.2 cm. One-second load exceedances rose from 1,687 to 1,750 environments. | [44 trials](../experiments/eve-0102/README.md) | Interim simulation results |
 | Jan 2 daytime | Unit 1, 2.6 kg, 120 s | Halved zero offsets, 0/32,768 nonpositive forward displacements, 13,367 lateral offsets over 1 m | [38 trials](../experiments/day-0102/README.md) | Simulation only |
 | Jan 2 overnight snapshot | Isaac Lab, 2.6 kg, 120 s and separate C++ disk simulation | 3 of 8,192 had no net forward progress. 60,000 crossing trials analyzed. | [Report in Korean and CSVs](../experiments/night-0102/README.md) | No hardware validation |
 | BAEKGU Unit 1 robot-side code | CPU, MuJoCo, 2.6 kg, 50 s demo, three servo pairs | Upright, sat down and stopped in 60/60 | [Record, Korean](../experiments/unit1-runtime-0101/README.md) | 55/60 at 2.9 kg. No hardware test |

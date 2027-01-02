@@ -6,6 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2027-01-02 daily summary
 
+- Documented steering correction, one-second loads by mass and the deferred 50,000-environment run in [44 evening trials](experiments/eve-0102/README.md).
 - Added [38 Unit 1 daytime trials](experiments/day-0102/README.md) and pre-print checks. Smaller simulated zero offsets improved forward progress but lateral drift persisted.
 - Added to the [README](README.en.md): an [animation of six robots swapping places in the planar simulation, Korean](experiments/swarm-control/equal_margin_20270101.md#움직이는-그림), the debugging of a permanent stop caused by one odd message, and commands to run the comparison. The zero-fall result is now labeled as forward walking only, next to the falls seen when walking backward and turning. Legacy notes moved down. `scenario_eval` gained an optional path output; its results are unchanged.
 - Added an [overnight snapshot](experiments/night-0102/README.md) with Unit 1 endurance exceptions, fit-check parts and planar crossing results.
