@@ -27,6 +27,19 @@ struct BrakeAwareConfig {
   double plan_extra{0.05};        // m, room left when choosing a way round; not a safety distance
   double conflict_weight{0.3};
   double side_weight{0.2};       // preference for passing on the right
+  double wait_weight{0.15};      // cost of standing still while the goal is far; else waiting behind a parked robot is cheapest
+  double speed_ratio{1.0};       // measured speed / commanded speed of the own body; only used to look ahead
+};
+
+// How much of its commanded speed the own body really reaches, smoothed. A walking robot is slower than its command; a plan
+// with the commanded speed passes too early in front of others. Unknown (standing, starting) = the last value, at first 1.
+class SpeedRatio {
+ public:
+  // Both velocities in the same frame. Only the part of the measured one along the command counts.
+  double update(double cmd_vx, double cmd_vy, double vx, double vy, double dt);
+  double value() const { return value_; }
+ private:
+  double value_{1.0};
 };
 
 ControlOutput calculate_brake_aware(const State & self, const Goal & goal, const std::vector<State> & neighbors,

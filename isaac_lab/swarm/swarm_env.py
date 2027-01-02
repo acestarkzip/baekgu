@@ -245,7 +245,7 @@ class SwarmEnv(DirectMARLEnv):
         self._reward, failed, timeout = self.task.advance(*self._state())
         new = self.task.finished[before:]
         mean = lambda k: torch.tensor(sum(float(r[k]) for r in new) / len(new))  # noqa: E731
-        self.extras["log"] = {f"Episode/{k}": mean(k) for k in ("fall", "collision", "gap_rmse", "slot_rmse", "seconds")} if new else {}
+        self.extras["log"] = {f"Episode/{k}": mean(k) for k in ("fall", "collision", "gap_rmse", "slot_rmse", "seconds") if k in new[0]} if new else {}
         return {a: failed for a in self.cfg.possible_agents}, {a: timeout for a in self.cfg.possible_agents}
 
     def _get_rewards(self):

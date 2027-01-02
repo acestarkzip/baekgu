@@ -79,6 +79,8 @@ for x in crossing scenario; do g++ -std=c++17 -O2 -I$D/include -I$G/include $D/e
 /tmp/scenario_eval fourway4 brake 0.05 5 0.3 0.6 0.02 7001 50
 ```
 
+**2027-01-02부터:** `brake`의 기본 동작이 바뀌었다 ([ORCA 비교](orca_comparison_20270102.md)). 이 기록의 수치를 다시 내려면 `brake` 명령 끝에 `ratio=0 wait=0`을 붙인다.
+
 회차별 결과: [교차 40회](brake_aware_crossing_20261230.csv), [배치·지연 1,300회](brake_aware_scenarios_20261230.csv). 계산 시간은 공유 클라우드 CPU에서 로봇당 약 10~20 μs다.
 
 **쓸 곳:** 여러 이동 로봇이 교차로에서 가속도 한계를 지키며 비켜 가는 분산 제어.

@@ -80,14 +80,65 @@ TEST(BrakeAware, TooCloseRobotsOnlyMoveApart) {
   }
 }
 
+TEST(BrakeAware, FourSlowBodiesCrossWhenTheyKnowTheirOwnSpeed) {
+  // Bodies that only do 60 % of the command block each other at the crossing if they plan with the commanded speed.
+  const std::vector<Goal> goal{{1.4, 0}, {-1.4, 0}, {0, 1.4}, {0, -1.4}};
+  auto crosses = [&](bool measure) {
+    std::vector<State> s{{-1.419, 0.025, 0, 0, 0}, {1.364, 0.031, 0, 0, 0}, {-0.002, -1.433, 0, 0, 0}, {-0.033, 1.431, 0, 0, 0}};
+    std::vector<baekgu_safety::CommandGuard> guard(4);
+    std::vector<SpeedRatio> ratio(4);
+    std::vector<State> sent = s;
+    BrakeAwareConfig config;
+    config.margin = 0.05;
+    if (!measure) config.wait_weight = 0;  // the controller before 2027-01-02
+    for (int k = 0; k < 5000; ++k) {
+      auto next = s;
+      bool there = true;
+      for (std::size_t i = 0; i < 4; ++i) {
+        std::vector<State> others;
+        for (std::size_t j = 0; j < 4; ++j) if (j != i) others.push_back(s[j]);
+        State me = s[i];
+        me.vx = sent[i].vx; me.vy = sent[i].vy;
+        if (measure) config.speed_ratio = ratio[i].update(me.vx, me.vy, s[i].vx, s[i].vy, kDt);
+        const auto after = guard[i].step(guard_input(calculate_brake_aware(me, goal[i], others, config).command, k));
+        sent[i].vx = after.cmd[0]; sent[i].vy = after.cmd[1];
+        next[i].vx = 0.6 * after.cmd[0]; next[i].vy = 0.6 * after.cmd[1];
+        next[i].x += kDt * next[i].vx; next[i].y += kDt * next[i].vy;
+        there = there && std::hypot(next[i].x - goal[i].x, next[i].y - goal[i].y) < 0.12;
+      }
+      s = next;
+      EXPECT_GE(nearest(s), 0.6);
+      if (there) return true;
+    }
+    return false;
+  };
+  EXPECT_FALSE(crosses(false));
+  EXPECT_TRUE(crosses(true));
+}
+
+TEST(SpeedRatio, LearnsASlowBodyAndIgnoresStandingAndBrokenNumbers) {
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  SpeedRatio r;
+  EXPECT_EQ(r.value(), 1.0);
+  r.update(0, 0, 0, 0, kDt);
+  r.update(0.2, 0, nan, 0, kDt);
+  r.update(0.2, 0, 0.1, 0, nan);
+  EXPECT_EQ(r.value(), 1.0);
+  for (int k = 0; k < 500; ++k) r.update(0.2, 0.1, 0.12, 0.06, kDt);
+  EXPECT_NEAR(r.value(), 0.6, 1e-3);
+  for (int k = 0; k < 500; ++k) r.update(0.2, 0, 0, 0.5, kDt);  // pushed sideways: never below the lower bound
+  EXPECT_NEAR(r.value(), 0.3, 1e-3);
+}
+
 TEST(BrakeAware, FailsClosed) {
   const double nan = std::numeric_limits<double>::quiet_NaN();
   const State me{};
-  BrakeAwareConfig bad_accel, bad_margin, tiny_step;
-  bad_accel.accel = 0; bad_margin.margin = -0.1; tiny_step.accel = 1e-6;
+  BrakeAwareConfig bad_accel, bad_margin, tiny_step, bad_ratio, bad_wait;
+  bad_accel.accel = 0; bad_margin.margin = -0.1; tiny_step.accel = 1e-6; bad_ratio.speed_ratio = 0; bad_wait.wait_weight = nan;
   for (const auto & out : {calculate_brake_aware(me, {nan, 0}, {}), calculate_brake_aware(me, {1, 0}, {{1, 0, nan, 0, 0}}),
                            calculate_brake_aware(me, {1, 0}, {}, bad_accel), calculate_brake_aware(me, {1, 0}, {}, bad_margin),
-                           calculate_brake_aware(me, {1, 0}, {}, tiny_step)}) {
+                           calculate_brake_aware(me, {1, 0}, {}, tiny_step),
+                           calculate_brake_aware(me, {1, 0}, {}, bad_ratio), calculate_brake_aware(me, {1, 0}, {}, bad_wait)}) {
     EXPECT_EQ(out.result, Result::invalid_input);
     EXPECT_EQ(out.command.vx, 0); EXPECT_EQ(out.command.vy, 0); EXPECT_EQ(out.command.wz, 0);
   }

@@ -61,6 +61,8 @@ Ubuntu ROS 2 Jazzy에서 안전 노드와 군집제어 패키지 시험 21건을
 ros2 run baekgu_swarm_ros2 swarm_scenario_eval fourway4 brake 0.05 5 0.3 0.6 0.02 20000 1000
 ```
 
+이 기록 뒤에 제어기를 고쳤다. 위 수치를 다시 내려면 `brake` 명령 끝에 `ratio=0 wait=0`을 붙인다 ([고친 결과](../swarm-control/orca_comparison_20270102.md)).
+
 전체 재집계는 swarm.csv의 각 행에서 앞 7개 열을 순서대로 사용한다. late_ms는 20으로 나눈 스텝 수로 바꾼다. 시작 시드를 20000부터 20990까지 10씩 늘리고 매번 10회씩 별도 CSV에 저장한다. 이 폴더에서 다음 명령으로 [집계 도구](summarize.py)를 실행한다. 원시 파일은 로컬에 보관한다.
 
 ```bash

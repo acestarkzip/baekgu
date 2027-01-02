@@ -144,7 +144,7 @@ class SwarmNode : public rclcpp::Node {
         for (std::size_t i = 1; i < buffers_.size(); ++i) states.push_back(buffers_[i].state());
         const auto output = use_cbf_
             ? baekgu_swarm::calculate(buffers_[0].state(), goal_, states, distance_, alpha_)
-            : baekgu_swarm::calculate_brake_aware(planning_state(wall), goal_, states, brake_);
+            : plan(wall, states);
         if (output.result == baekgu_swarm::Result::ok) {
           cmd.twist.linear.x = output.command.vx;
           cmd.twist.linear.y = output.command.vy;
@@ -158,8 +158,12 @@ class SwarmNode : public rclcpp::Node {
     command_pub_->publish(cmd);
     status_pub_->publish(status);
   }
-  State planning_state(std::int64_t wall) const {
-    State me = buffers_[0].state();
+  baekgu_swarm::ControlOutput plan(std::int64_t wall, const std::vector<State> & others) {
+    const State measured = buffers_[0].state(), me = planning_state(measured, wall);
+    brake_.speed_ratio = ratio_.update(me.vx, me.vy, measured.vx, measured.vy, 0.01);  // one timer tick
+    return baekgu_swarm::calculate_brake_aware(me, goal_, others, brake_);
+  }
+  State planning_state(State me, std::int64_t wall) const {
     if (guard_output_ns_ < 0 || wall - guard_output_ns_ >= baekgu_swarm::kTimeoutNs) return me;  // nothing heard: measured speed
     const double c = std::cos(me.yaw), s = std::sin(me.yaw);
     me.vx = c * guard_output_.vx - s * guard_output_.vy;
@@ -189,6 +193,7 @@ class SwarmNode : public rclcpp::Node {
   double distance_{0.6}, alpha_{1.0};
   bool use_cbf_{false};
   baekgu_swarm::BrakeAwareConfig brake_{};
+  baekgu_swarm::SpeedRatio ratio_;
   baekgu_swarm::Command guard_output_{};
   std::int64_t guard_output_ns_{-1};
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr guard_output_sub_;

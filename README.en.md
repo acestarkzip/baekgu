@@ -50,9 +50,11 @@ With a safety margin, the original control barrier function (CBF) controller kee
   <a href="experiments/swarm-control/equal_margin_20270101.md"><img src="docs/media/crossing-results.en.svg" width="800" alt="Successes out of 50 at the same safety margin, CBF then braking prediction. Head-on with 2 robots: 2 and 50. Circle swap with 6: 9 and 49. Four-way with 4: 30 and 49. Both three-robot crossings: 50 and 50. Random with 5: 45 and 45. Random with 10: 39 and 36."></a>
 </p>
 
-Both controllers used a 2 cm safety margin and the same starting conditions, with 50 trials per layout. A trial passed when all simulated disks stayed **at least 0.60 m apart**, center to center, and reached their goals **within the time limit** (30 s for the three-robot crossing, 60 s otherwise). Neither controller breached the distance. Three-robot crossings succeeded equally often, and mean time fell from 27.0 s to 19.7 s. **Random layouts did not improve.**
+The chart shows the January 1 version. Both controllers used a 2 cm safety margin and the same starting conditions, with 50 trials per layout. A trial passed when all simulated disks stayed **at least 0.60 m apart**, center to center, and reached their goals **within the time limit** (30 s for the three-robot crossing, 60 s otherwise). Neither controller breached the distance. Three-robot crossings succeeded equally often, and mean time fell from 27.0 s to 19.7 s. **Random layouts did not improve.**
 
-**Open problem** · With delay, packet loss, position noise and slower motion combined, only [102 of 1,000](experiments/night-0102/README.md) four-way crossings succeeded. Still to do: resolve right of way, compare with a published avoidance algorithm (ORCA), and test three walking quadrupeds in simulation.
+**Slow bodies no longer block each other** · With delay, packet loss, position noise and slower motion combined, successful four-way crossings rose [from 102 to 1,000 of 1,000](experiments/swarm-control/orca_comparison_20270102.md) (Korean). The controller now accounts for a robot moving slower than commanded. Against the published ORCA algorithm the success rate is similar: 5,471 and 5,369 of 5,600 trials.
+
+**Open problems** · With late or lost messages the distance was breached in 6 of 5,600 trials (ORCA: 0). Three walking quadrupeds crossing in simulation are still to be tested.
 
 [C++ controller](robot/swarm_ros2/src/brake_aware.cpp) · [Earlier failure analysis](experiments/swarm-control/cbf_guard_crossing_20261230.md) · [Trial data](experiments/swarm-control/equal_margin_20270101.csv) · [Reproduction commands](experiments/swarm-control/equal_margin_20270101.md#재현)
 
