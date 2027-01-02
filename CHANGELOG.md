@@ -6,6 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2027-01-02 daily summary
 
+- Added [38 Unit 1 daytime trials](experiments/day-0102/README.md) and pre-print checks. Smaller simulated zero offsets improved forward progress but lateral drift persisted.
 - Added to the [README](README.en.md): an [animation of six robots swapping places in the planar simulation, Korean](experiments/swarm-control/equal_margin_20270101.md#움직이는-그림), the debugging of a permanent stop caused by one odd message, and commands to run the comparison. The zero-fall result is now labeled as forward walking only, next to the falls seen when walking backward and turning. Legacy notes moved down. `scenario_eval` gained an optional path output; its results are unchanged.
 - Added an [overnight snapshot](experiments/night-0102/README.md) with Unit 1 endurance exceptions, fit-check parts and planar crossing results.
 - Replaced the README headline "three-robot crossings, 0/40 → 40/40" with a [comparison at the same safety margin, Korean](experiments/swarm-control/equal_margin_20270101.md). The CBF failures were shortfalls of at most 0.6 mm, and a 1 mm margin already gives 40/40. At 2 cm: head-on with 2 robots 2 → 50, circle swap with 6 robots 9 → 49, random with 10 robots 39 → 36 (50 trials each, planar model).

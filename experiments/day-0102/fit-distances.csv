@@ -1,0 +1,29 @@
+id,name,other_id,other,gap_mm,static_only
+0,안쪽 어깨틀과 엉덩이 서보 자리,28,서보 STS3215-C018,0.0,zero_requires_review
+0,안쪽 어깨틀과 엉덩이 서보 자리,29,서보 STS3215-C018,0.0,zero_requires_review
+1,안쪽 어깨틀과 엉덩이 서보 자리,30,서보 STS3215-C018,0.0,zero_requires_review
+1,안쪽 어깨틀과 엉덩이 서보 자리,31,서보 STS3215-C018,0.0,zero_requires_review
+28,서보 STS3215-C018,185,다리 서보 통,0.8,separated
+29,서보 STS3215-C018,331,다리 서보 통.62,0.8,separated
+30,서보 STS3215-C018,411,다리 서보 통.79,0.8,separated
+31,서보 STS3215-C018,289,다리 서보 통.78,0.8,separated
+168,서보 STS3215-C018,185,다리 서보 통,0.0,zero_requires_review
+169,서보 STS3215-C018,185,다리 서보 통,0.0,zero_requires_review
+187,허벅지,188,어깨 로커,0.54,separated
+187,허벅지,192,긴 링크,0.44,separated
+188,어깨 로커,190,무릎 서보 암,0.55244,separated
+229,서보 STS3215-C018,289,다리 서보 통.78,0.0,zero_requires_review
+230,서보 STS3215-C018,289,다리 서보 통.78,0.0,zero_requires_review
+247,허벅지,248,어깨 로커,0.54,separated
+247,허벅지,252,긴 링크,0.44,separated
+248,어깨 로커,250,무릎 서보 암,0.55244,separated
+331,다리 서보 통.62,342,서보 STS3215-C018,0.0,zero_requires_review
+331,다리 서보 통.62,343,서보 STS3215-C018,0.0,zero_requires_review
+333,허벅지.64,334,어깨 로커.65,0.54,separated
+333,허벅지.64,338,긴 링크.69,0.44,separated
+334,어깨 로커.65,336,무릎 서보 암.67,0.55244,separated
+393,허벅지.64,394,어깨 로커.65,0.54,separated
+393,허벅지.64,398,긴 링크.69,0.44,separated
+394,어깨 로커.65,396,무릎 서보 암.67,0.55244,separated
+402,서보 STS3215-C018,411,다리 서보 통.79,0.0,zero_requires_review
+403,서보 STS3215-C018,411,다리 서보 통.79,0.0,zero_requires_review
