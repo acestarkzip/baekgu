@@ -33,9 +33,20 @@ struct Halfspace { double a, b, c; std::size_t step; };  // a*dx + b*dy >= c for
 bool valid_config(const BrakeAwareConfig & c) {
   for (double v : {c.minimum_distance, c.accel, c.dt, c.goal_gain, c.horizon_s})
     if (!std::isfinite(v) || v <= 0 || v > 1e6) return false;
-  for (double v : {c.margin, c.plan_extra, c.conflict_weight, c.side_weight})
+  for (double v : {c.margin, c.plan_extra, c.conflict_weight, c.side_weight, c.wait_weight})
     if (!std::isfinite(v) || v < 0 || v > 1e6) return false;
+  if (!std::isfinite(c.speed_ratio) || c.speed_ratio < 0.1 || c.speed_ratio > 2) return false;
   return kMaxVx / (c.accel * c.dt) < kMaxSteps - 3;
+}
+
+double SpeedRatio::update(double cmd_vx, double cmd_vy, double vx, double vy, double dt) {
+  constexpr double kSlowest = 0.05, kTime = 1.0;  // m/s, s
+  const double commanded = std::hypot(cmd_vx, cmd_vy);
+  if (!std::isfinite(commanded) || !std::isfinite(vx) || !std::isfinite(vy) || !std::isfinite(dt) || dt <= 0 ||
+      commanded < kSlowest) return value_;
+  const double ratio = (cmd_vx * vx + cmd_vy * vy) / (commanded * commanded);
+  value_ += std::min(1.0, dt / kTime) * (std::clamp(ratio, 0.3, 1.2) - value_);
+  return value_;
 }
 
 ControlOutput calculate_brake_aware(const State & self, const Goal & goal, const std::vector<State> & neighbors,
@@ -57,10 +68,12 @@ ControlOutput calculate_brake_aware(const State & self, const Goal & goal, const
   for (const auto & n : neighbors)
     seen.push_back({to_body({n.x - self.x, n.y - self.y}, c, s), to_body({n.vx, n.vy}, c, s)});
   const double clear = distance + cfg.plan_extra;
+  const double wanted = std::hypot(target.x, target.y);
   auto cost = [&](Vec u) {
     double total = std::hypot(u.x - target.x, u.y - target.y);
+    if (wanted > 1e-9) total += cfg.wait_weight * std::min(1.0, wanted / kMaxVy) * std::max(0.0, 1.0 - std::hypot(u.x, u.y) / std::min(wanted, kMaxVy));
     for (const auto & [r, v] : seen) {
-      const Vec w{u.x - v.x, u.y - v.y};
+      const Vec w{cfg.speed_ratio * u.x - v.x, cfg.speed_ratio * u.y - v.y};
       const double speed2 = w.x * w.x + w.y * w.y, closing = r.x * w.x + r.y * w.y;
       if (closing <= 0 || speed2 < 1e-12) continue;
       const double cross = r.x * w.y - r.y * w.x;  // same sign for both robots; < 0 passes on the right

@@ -6,6 +6,7 @@ Changes merged into main; the Korean page is the main one. Entries are grouped b
 
 ## 2027-01-02 daily summary
 
+- Added a [comparison with the published ORCA algorithm, Korean](experiments/swarm-control/orca_comparison_20270102.md) and fixed the controller for bodies slower than their command: four-way crossings under combined disturbances 102 → 1,000 of 1,000. Over seven layouts and four conditions the success rate is similar to ORCA, with 6 distance breaches against 0. Added code that connects three walking robots in Isaac Lab to the C++ controller; the Isaac Lab run itself is NOT_RUN.
 - Documented steering correction, one-second loads by mass and the deferred 50,000-environment run in [44 evening trials](experiments/eve-0102/README.md).
 - Added [38 Unit 1 daytime trials](experiments/day-0102/README.md) and pre-print checks. Smaller simulated zero offsets improved forward progress but lateral drift persisted.
 - Added to the [README](README.en.md): an [animation of six robots swapping places in the planar simulation, Korean](experiments/swarm-control/equal_margin_20270101.md#움직이는-그림), the debugging of a permanent stop caused by one odd message, and commands to run the comparison. The zero-fall result is now labeled as forward walking only, next to the falls seen when walking backward and turning. Legacy notes moved down. `scenario_eval` gained an optional path output; its results are unchanged.

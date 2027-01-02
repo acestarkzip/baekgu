@@ -7,7 +7,7 @@ Ubuntu 24.04 / Jazzy CI의 단일 가상 시험에서, 오도메트리 발행 �
 ## 구성과 설계
 
 - `controller.cpp`: ROS에 의존하지 않는 2차원 제어 라이브러리. 목표 방향 속도를 기준으로 이웃별 거리 제약과 속도 제한을 동시에 만족하는 속도를 계산한다.
-- `brake_aware.cpp`: **기본 회피 방식.** 안전 노드의 가속도 한계를 알고, 두 로봇이 지금 멈출 때의 경로 사이에서 자기 쪽만 쓴다. 오른쪽으로 비켜 간다. 이전 CBF는 `avoidance:=cbf` 파라미터로 고른다. 여유 거리는 `distance_margin`(기본 0.02 m)이다. [시험 기록](../../experiments/swarm-control/brake_aware_crossing_20261230.md)
+- `brake_aware.cpp`: **기본 회피 방식.** 안전 노드의 가속도 한계를 알고, 두 로봇이 지금 멈출 때의 경로 사이에서 자기 쪽만 쓴다. 오른쪽으로 비켜 간다. 이전 CBF는 `avoidance:=cbf` 파라미터로 고른다. 자기 몸이 명령보다 느리면 실제 속도의 비율을 재서 앞을 내다본다. 여유 거리는 `distance_margin`(기본 0.02 m)이다. [시험 기록](../../experiments/swarm-control/brake_aware_crossing_20261230.md)
 - `swarm_node.cpp`: 로봇당 하나의 `rclcpp` 노드. 자신의 오도메트리와 모든 지정 이웃의 오도메트리를 구독하고 자신의 속도만 발행한다. 목표 좌표는 각 노드의 파라미터로 지정한다.
 - `simple_sim.cpp`: 물리·발 접촉·장애물을 구현하지 않은 평면 단순 모델. 백구·황구·흑구를 나란히 이동시킨다.
 - 각 로봇의 경로는 `swarm_controller → cmd_vel_in (TwistStamped) → command_guard_node → cmd_vel (Twist) → simple_sim`이다. 명령 시각은 군집 제어기에서 붙이며, 재발행해 오래된 명령을 새 명령으로 바꾸는 브리지는 없다. 안전 노드는 [기존 C++ 패키지](../ros2/README.md)를 재사용한다.
@@ -51,7 +51,7 @@ colcon test-result --verbose
 - 안전 노드 연결 전 단순 모델 3대: GitHub Actions에서 gtest 8개와 launch 통합 시험 1개 통과 ([이전 실행](https://github.com/acestarkzip/baekgu/actions/runs/52621715405), 커밋 `88e6747`).
 - 안전 노드 연결 후 단순 모델 3대: GitHub Actions의 Ubuntu 24.04 / ROS 2 Jazzy에서 gtest 8개와 통합 시험 1개 통과 ([실행 기록](https://github.com/acestarkzip/baekgu/actions/runs/52646535572), 커밋 `df72595`). 사용자 우분투 장비는 NOT_RUN.
 - 2~10대의 정면·교차로·원형·무작위 배치: 단순 모델에서 실행함. 10대 무작위는 36/50회 성공 ([같은 여유 비교](../../experiments/swarm-control/equal_margin_20270101.md)).
-- 지연·유실·느린 이동·위치 잡음: 3~5대, 단순 모델에서 실행함. 모두 겹친 4대 사거리는 4/50회 성공 ([시험 기록](../../experiments/swarm-control/brake_aware_crossing_20261230.md)).
+- 지연·유실·느린 이동·위치 잡음: 3~5대, 단순 모델에서 실행함. 모두 겹친 4대 사거리는 1,000/1,000회 성공하지만 다른 배치에서 거리 침범이 5,600회 중 6회 있었다 ([ORCA 비교](../../experiments/swarm-control/orca_comparison_20270102.md)).
 - 좁은 길, 10대에서의 지연·유실, ROS 2 노드로 연결한 4대 이상: **NOT_RUN**.
-- Isaac Sim 물리 시뮬레이션에서 걷는 로봇 연결: **NOT_RUN**.
+- Isaac Lab에서 걷는 3대 연결: [코드와 대역 시험](../../isaac_lab/swarm/README.md#7-걷는-3대의-교차-준비)만 있고 Isaac Lab 실행은 **NOT_RUN**.
 - 실물 로봇 및 안전성: **NOT_RUN**. 실물 서보 시험은 사용자 승인 후에만 진행한다.
